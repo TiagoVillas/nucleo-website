@@ -44,16 +44,27 @@ function ProjectCard({ project }: { project: Project }) {
 
       {/* Content */}
       <div className="flex flex-col flex-grow p-5">
-        {project.category && (
-          <span
-            className="text-xs font-semibold uppercase tracking-wide mb-2"
-            style={{ color: "var(--color-primary)" }}
-          >
-            {project.category.name}
-          </span>
-        )}
+        <div className="flex items-center justify-between mb-2">
+          {project.category && (
+            <span
+              className="text-xs font-semibold uppercase tracking-wide"
+              style={{ color: "var(--color-primary)" }}
+            >
+              {project.category.name}
+            </span>
+          )}
+          {project.temporada && (
+            <span
+              className="text-xs font-medium"
+              style={{ color: "var(--color-text-secondary)" }}
+            >
+              {project.temporada}
+            </span>
+          )}
+        </div>
+
         <h3
-          className="text-base font-semibold leading-snug"
+          className="text-base font-semibold leading-snug mb-2"
           style={{
             fontFamily: "var(--font-poppins), sans-serif",
             color: "var(--color-text)",
@@ -61,9 +72,10 @@ function ProjectCard({ project }: { project: Project }) {
         >
           {project.title}
         </h3>
+
         {project.description && (
           <p
-            className="text-sm leading-relaxed mt-2 line-clamp-2"
+            className="text-sm leading-relaxed line-clamp-2 mb-4"
             style={{
               fontFamily: "var(--font-inter), sans-serif",
               color: "var(--color-text-secondary)",
@@ -71,6 +83,47 @@ function ProjectCard({ project }: { project: Project }) {
           >
             {project.description}
           </p>
+        )}
+
+        {/* Metrics */}
+        {(project.cidades || project.publico) && (
+          <div
+            className="flex items-center gap-4 mt-auto pt-4 border-t"
+            style={{ borderColor: "#e5e7eb" }}
+          >
+            {project.cidades && (
+              <div>
+                <p
+                  className="text-base font-bold leading-none"
+                  style={{ color: "var(--color-primary)" }}
+                >
+                  {project.cidades.toLocaleString("pt-BR")}
+                </p>
+                <p
+                  className="text-xs mt-0.5"
+                  style={{ color: "var(--color-text-secondary)" }}
+                >
+                  cidades
+                </p>
+              </div>
+            )}
+            {project.publico && (
+              <div>
+                <p
+                  className="text-base font-bold leading-none"
+                  style={{ color: "var(--color-primary)" }}
+                >
+                  {project.publico.toLocaleString("pt-BR")}
+                </p>
+                <p
+                  className="text-xs mt-0.5"
+                  style={{ color: "var(--color-text-secondary)" }}
+                >
+                  pessoas impactadas
+                </p>
+              </div>
+            )}
+          </div>
         )}
       </div>
     </Link>
