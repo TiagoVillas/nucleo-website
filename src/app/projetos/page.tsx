@@ -2,6 +2,8 @@ import { getProjects } from "@/services/projects";
 import ProjectsGrid from "@/components/projetos/ProjectsGrid";
 import type { Project } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Projetos Realizados | Núcleo Cultural",
   description:
@@ -12,8 +14,8 @@ export default async function ProjetosPage() {
   let projects: Project[] = [];
   try {
     projects = await getProjects();
-  } catch {
-    // Se Supabase indisponível, mostra estado vazio
+  } catch (err) {
+    console.error("[projetos] Erro ao buscar projetos:", err);
   }
 
   return (
