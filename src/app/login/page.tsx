@@ -53,21 +53,19 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-64px-200px)] flex">
+    <div className="min-h-[calc(100vh-64px)] flex">
       {/* Left panel — branding */}
       <div
         className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12"
         style={{ backgroundColor: "var(--color-bg-dark)" }}
       >
         <Image
-          src="/nucleo_logo_white.png"
+          src="/nucleo_logo.png"
           alt="Núcleo Cultural"
           width={120}
           height={40}
           className="object-contain"
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src = "/nucleo_logo.png";
-          }}
+          style={{ filter: "brightness(0) invert(1)" }}
         />
         <div>
           <h2

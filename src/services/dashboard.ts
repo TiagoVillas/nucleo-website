@@ -1,5 +1,16 @@
 import { supabase } from '@/lib/supabase'
-import type { ProjectInstance, Presentation, ProjectMetrics } from '@/types'
+import type { Client, ProjectInstance, Presentation, ProjectMetrics } from '@/types'
+
+export async function getClientByUserId(userId: string) {
+  const { data, error } = await supabase
+    .from('client_users')
+    .select('client:clients(*)')
+    .eq('user_id', userId)
+    .single()
+
+  if (error) throw error
+  return data.client as unknown as Client
+}
 
 export async function getClientInstances(clientId: string) {
   const { data, error } = await supabase
