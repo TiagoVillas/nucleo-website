@@ -64,6 +64,13 @@ export type Presentation = {
   created_at: string
 }
 
+export type Sponsor = {
+  id: string
+  name: string
+  logo_url: string
+  created_at: string
+}
+
 export type ProjectMetrics = {
   id: string
   project_instance_id: string

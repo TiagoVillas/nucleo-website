@@ -82,7 +82,7 @@ export default function ServicesSection() {
               variants={cardVariants}
               className="group flex flex-col p-8 rounded-xl border bg-white transition-all duration-200 hover:shadow-lg"
               style={{
-                borderColor: "var(--color-bg-alt)",
+                borderColor: "#b0b8c1",
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLDivElement).style.borderColor =
@@ -90,10 +90,10 @@ export default function ServicesSection() {
               }}
               onMouseLeave={(e) => {
                 (e.currentTarget as HTMLDivElement).style.borderColor =
-                  "var(--color-bg-alt)";
+                  "#b0b8c1";
               }}
             >
-              <span className="text-4xl mb-5">{service.icon}</span>
+              <span className="text-4xl mb-5 text-center block">{service.icon}</span>
               <h3
                 className="text-xl font-semibold mb-3"
                 style={{

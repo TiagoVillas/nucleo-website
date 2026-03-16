@@ -48,11 +48,10 @@ export default function ExpertiseSection() {
           </p>
         </div>
 
-        {/* Horizontal scroll row */}
+        {/* Grid — 3 cols mobile, 5 cols on md+ */}
         <div
           ref={ref}
-          className="flex gap-4 overflow-x-auto pb-2"
-          style={{ scrollbarWidth: "none" }}
+          className="grid grid-cols-3 md:grid-cols-5 gap-[30px] justify-items-center"
         >
           {EXPERTISE_ITEMS.map((item, i) => (
             <motion.div
@@ -60,35 +59,36 @@ export default function ExpertiseSection() {
               initial={{ opacity: 0, y: 16 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.35, delay: i * 0.06 }}
-              className="flex flex-col items-center gap-3 flex-shrink-0 cursor-default transition-all duration-200 hover:scale-[1.04] hover:shadow-md"
-              style={{ width: "112px" }}
+              className="flex flex-col items-center cursor-default w-full"
+              style={{ maxWidth: "112px" }}
             >
               {/* Icon card */}
               <div
-                className="w-full rounded-2xl flex items-center justify-center border"
-                style={{
-                  aspectRatio: "1",
-                  backgroundColor: item.bg,
-                  borderColor: "#e5e7eb",
-                }}
+                className="w-full rounded-2xl flex flex-col items-center border bg-white p-3 gap-2 transition-all duration-200 hover:scale-[1.04] hover:shadow-md hover:border-[#b0b8c1]"
+                style={{ borderColor: "#e5e7eb" }}
               >
-                <img
-                  src={item.image}
-                  alt={item.label}
-                  className="w-14 h-14 object-contain"
-                />
-              </div>
+                <div
+                  className="w-full rounded-xl flex items-center justify-center"
+                  style={{ backgroundColor: item.bg, aspectRatio: "1" }}
+                >
+                  <img
+                    src={item.image}
+                    alt={item.label}
+                    className="w-10 h-10 object-contain"
+                  />
+                </div>
 
-              {/* Label */}
-              <span
-                className="text-sm font-semibold text-center leading-tight"
-                style={{
-                  fontFamily: "var(--font-inter), sans-serif",
-                  color: "var(--color-text)",
-                }}
-              >
-                {item.label}
-              </span>
+                {/* Label */}
+                <span
+                  className="text-sm font-semibold text-center leading-tight"
+                  style={{
+                    fontFamily: "var(--font-inter), sans-serif",
+                    color: "var(--color-text)",
+                  }}
+                >
+                  {item.label}
+                </span>
+              </div>
             </motion.div>
           ))}
         </div>

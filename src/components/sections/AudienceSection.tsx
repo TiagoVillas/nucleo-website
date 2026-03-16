@@ -3,22 +3,54 @@
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 
+const EMAIL = "contato@nucleocultural.com";
+
 const AUDIENCE_CARDS = [
   {
     image: "/empresa-patrocinadoras.png",
     title: "Empresas Patrocinadoras",
     description:
       "Utilize Leis de Incentivo Fiscal com segurança jurídica, alinhamento estratégico e impacto social mensurável.",
-    ctaHref: "#contato",
-    ctaLabel: "Saiba mais",
+    ctaLabel: "Entre em Contato",
+    ctaHref:
+      `mailto:${EMAIL}` +
+      `?subject=${encodeURIComponent("Interesse em Patrocinar um Projeto")}` +
+      `&body=${encodeURIComponent(
+        "Olá, equipe Núcleo Cultural!\n\n" +
+        "Tenho interesse em patrocinar um projeto por meio das Leis de Incentivo Fiscal e gostaria de conhecer as oportunidades disponíveis.\n\n" +
+        "Seguem minhas informações para contato:\n\n" +
+        "Nome: \n" +
+        "Empresa: \n" +
+        "Cargo: \n" +
+        "Telefone: \n" +
+        "Cidade/Estado: \n\n" +
+        "Aguardo o retorno de vocês.\n\n" +
+        "Atenciosamente,"
+      )}`,
   },
   {
     image: "/proponente-projeto.png",
     title: "Proponentes de Projetos",
     description:
       "Estruturamos, aprovamos e captamos recursos para projetos culturais e sociais.",
-    ctaHref: "#contato",
-    ctaLabel: "Saiba mais",
+    ctaLabel: "Entre em Contato",
+    ctaHref:
+      `mailto:${EMAIL}` +
+      `?subject=${encodeURIComponent("Interesse em Inscrever um Projeto")}` +
+      `&body=${encodeURIComponent(
+        "Olá, equipe Núcleo Cultural!\n\n" +
+        "Tenho interesse em inscrever um projeto cultural/social e gostaria de entender como funciona o processo de estruturação e captação de recursos.\n\n" +
+        "Seguem as informações do projeto:\n\n" +
+        "Nome do projeto: \n" +
+        "Área de atuação (teatro, música, esporte etc.): \n" +
+        "Breve descrição: \n\n" +
+        "Minhas informações para contato:\n\n" +
+        "Nome: \n" +
+        "Telefone: \n" +
+        "Cidade/Estado: \n\n" +
+        "Aguardo o retorno de vocês.\n\n" +
+        "Atenciosamente,"
+      )}`,
   },
 ];
 

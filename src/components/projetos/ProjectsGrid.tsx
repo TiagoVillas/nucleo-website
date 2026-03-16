@@ -12,7 +12,18 @@ function ProjectCard({ project }: { project: Project }) {
       style={{ borderColor: "#e5e7eb" }}
     >
       {/* Cover image */}
-      <div className="overflow-hidden bg-gray-100" style={{ aspectRatio: "4/3" }}>
+      <div className="relative overflow-hidden bg-gray-100" style={{ aspectRatio: "4/3" }}>
+        {project.category && (
+          <span
+            className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full text-xs font-semibold"
+            style={{
+              backgroundColor: "var(--color-primary)",
+              color: "#ffffff",
+            }}
+          >
+            {project.category.name}
+          </span>
+        )}
         {project.cover_image ? (
           <img
             src={project.cover_image}
@@ -44,24 +55,14 @@ function ProjectCard({ project }: { project: Project }) {
 
       {/* Content */}
       <div className="flex flex-col flex-grow p-5">
-        <div className="flex items-center justify-between mb-2">
-          {project.category && (
-            <span
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: "var(--color-primary)" }}
-            >
-              {project.category.name}
-            </span>
-          )}
-          {project.temporada && (
-            <span
-              className="text-xs font-medium"
-              style={{ color: "var(--color-text-secondary)" }}
-            >
-              {project.temporada}
-            </span>
-          )}
-        </div>
+        {project.temporada && (
+          <p
+            className="text-xs font-medium mb-2"
+            style={{ color: "var(--color-text-secondary)" }}
+          >
+            {project.temporada}
+          </p>
+        )}
 
         <h3
           className="text-base font-semibold leading-snug mb-2"
@@ -148,7 +149,7 @@ export default function ProjectsGrid({ projects }: { projects: Project[] }) {
       : projects.filter((p) => p.category?.id === activeCategory);
 
   return (
-    <div className="max-w-5xl mx-auto px-6 pb-24">
+    <div className="max-w-7xl mx-auto px-4 pb-24">
       {/* Category filters */}
       {categories.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-10">
@@ -207,7 +208,7 @@ export default function ProjectsGrid({ projects }: { projects: Project[] }) {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {filtered.map((project) => (
             <ProjectCard key={project.id} project={project} />
           ))}

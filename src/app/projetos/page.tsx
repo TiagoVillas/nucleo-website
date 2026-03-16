@@ -1,4 +1,4 @@
-import { getProjects } from "@/services/projects";
+import { getCompletedProjects } from "@/services/projects";
 import ProjectsGrid from "@/components/projetos/ProjectsGrid";
 import type { Project } from "@/types";
 
@@ -13,7 +13,7 @@ export const metadata = {
 export default async function ProjetosPage() {
   let projects: Project[] = [];
   try {
-    projects = await getProjects();
+    projects = await getCompletedProjects();
   } catch (err) {
     console.error("[projetos] Erro ao buscar projetos:", err);
   }

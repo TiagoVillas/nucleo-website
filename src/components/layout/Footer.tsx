@@ -6,8 +6,8 @@ const navLinks = [
   { label: "Login", href: "/login" },
 ];
 
-const INSTAGRAM_URL = "https://instagram.com/nucleocultural";
-const LINKEDIN_URL = "https://linkedin.com/company/nucleocultural";
+const INSTAGRAM_URL = "https://www.instagram.com/nucleocultural_";
+const LINKEDIN_URL = "https://br.linkedin.com/in/ricardo-gramani-83b55749";
 
 function InstagramIcon() {
   return (

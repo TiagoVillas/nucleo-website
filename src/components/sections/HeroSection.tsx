@@ -2,62 +2,33 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
+import type { Project } from "@/types";
 
-const projectSlides = [
-  {
-    id: 1,
-    title: "Festival de Teatro",
-    category: "Teatro",
-    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=250&fit=crop&auto=format",
-  },
-  {
-    id: 2,
-    title: "Feira Literária",
-    category: "Livros",
-    image: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=250&fit=crop&auto=format",
-  },
-  {
-    id: 3,
-    title: "Copa Cultural",
-    category: "Esporte",
-    image: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=250&fit=crop&auto=format",
-  },
-  {
-    id: 4,
-    title: "Circo Social",
-    category: "Circo",
-    image: "https://images.unsplash.com/photo-1547658719-da2b51169166?w=400&h=250&fit=crop&auto=format",
-  },
-  {
-    id: 5,
-    title: "Arte em Exposição",
-    category: "Exposições",
-    image: "https://images.unsplash.com/photo-1541367777708-7905fe3296c0?w=400&h=250&fit=crop&auto=format",
-  },
-  {
-    id: 6,
-    title: "Oficinas Culturais",
-    category: "Oficinas",
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=250&fit=crop&auto=format",
-  },
-  {
-    id: 7,
-    title: "Show de Música",
-    category: "Músicas",
-    image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=250&fit=crop&auto=format",
-  },
-  {
-    id: 8,
-    title: "Produção Audiovisual",
-    category: "Audiovisual",
-    image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400&h=250&fit=crop&auto=format",
-  },
+const FALLBACK_SLIDES = [
+  { id: "f1", title: "Festival de Teatro",     category: "Teatro",     image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=250&fit=crop&auto=format" },
+  { id: "f2", title: "Feira Literária",         category: "Livros",     image: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=250&fit=crop&auto=format" },
+  { id: "f3", title: "Copa Cultural",           category: "Esporte",    image: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=250&fit=crop&auto=format" },
+  { id: "f4", title: "Circo Social",            category: "Circo",      image: "https://images.unsplash.com/photo-1547658719-da2b51169166?w=400&h=250&fit=crop&auto=format" },
+  { id: "f5", title: "Arte em Exposição",       category: "Exposições", image: "https://images.unsplash.com/photo-1541367777708-7905fe3296c0?w=400&h=250&fit=crop&auto=format" },
+  { id: "f6", title: "Oficinas Culturais",      category: "Oficinas",   image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=250&fit=crop&auto=format" },
+  { id: "f7", title: "Show de Música",          category: "Músicas",    image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=250&fit=crop&auto=format" },
+  { id: "f8", title: "Produção Audiovisual",    category: "Audiovisual",image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400&h=250&fit=crop&auto=format" },
 ];
 
-// Duplicate for seamless infinite loop
-const allSlides = [...projectSlides, ...projectSlides];
+type Slide = { id: string; title: string; category: string; image: string };
 
-export default function HeroSection() {
+function projectsToSlides(projects: Project[]): Slide[] {
+  return projects.map((p) => ({
+    id: p.id,
+    title: p.title,
+    category: p.category?.name ?? "",
+    image: p.cover_image!,
+  }));
+}
+
+export default function HeroSection({ projects = [] }: { projects?: Project[] }) {
+  const base: Slide[] = projects.length > 0 ? projectsToSlides(projects) : FALLBACK_SLIDES;
+  const allSlides = [...base, ...base];
   return (
     <section
       className="flex flex-col justify-center pt-20 pb-0 overflow-hidden min-h-[90vh]"
@@ -183,17 +154,6 @@ export default function HeroSection() {
                   <span className="text-white text-sm font-semibold leading-tight">
                     {slide.title}
                   </span>
-                </div>
-                {/* Subtle category badge always visible */}
-                <div
-                  className="absolute top-3 left-3 px-2 py-1 rounded-full text-xs font-semibold"
-                  style={{
-                    backgroundColor: "rgba(149,193,61,0.9)",
-                    color: "white",
-                    fontFamily: "var(--font-inter), sans-serif",
-                  }}
-                >
-                  {slide.category}
                 </div>
               </div>
             ))}

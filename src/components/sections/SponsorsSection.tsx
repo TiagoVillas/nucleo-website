@@ -1,25 +1,14 @@
 "use client";
 
 import { useInView } from "react-intersection-observer";
+import type { Sponsor } from "@/types";
 
-// Placeholder sponsors — will be replaced with real logos from Supabase (Phase 5)
-const sponsors = [
-  { id: 1, name: "Bradesco" },
-  { id: 2, name: "Vale" },
-  { id: 3, name: "Petrobras" },
-  { id: 4, name: "Itaú" },
-  { id: 5, name: "Ambev" },
-  { id: 6, name: "Natura" },
-  { id: 7, name: "Embraer" },
-  { id: 8, name: "Vivo" },
-  { id: 9, name: "Banco do Brasil" },
-  { id: 10, name: "Correios" },
-];
-
-const allSponsors = [...sponsors, ...sponsors];
-
-export default function SponsorsSection() {
+export default function SponsorsSection({ sponsors = [] }: { sponsors?: Sponsor[] }) {
   const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.1 });
+
+  if (sponsors.length === 0) return null;
+
+  const allSponsors = [...sponsors, ...sponsors];
 
   return (
     <section
@@ -36,7 +25,7 @@ export default function SponsorsSection() {
             opacity: inView ? 1 : 0,
           }}
         >
-          Empresas que já patrocinaram projetos
+          Patrocinadores
         </p>
       </div>
 
@@ -61,23 +50,17 @@ export default function SponsorsSection() {
             {allSponsors.map((sponsor, index) => (
               <div
                 key={`${sponsor.id}-${index}`}
-                className="flex-shrink-0 mx-6 flex items-center justify-center rounded-xl px-8 py-5 transition-all duration-300 cursor-default group"
+                className="flex-shrink-0 mx-3 flex items-center justify-center px-6 py-4"
                 style={{
                   minWidth: "160px",
-                  border: "1.5px solid #e5e7eb",
-                  backgroundColor: "#fff",
+                  height: "80px",
                 }}
               >
-                <span
-                  className="font-semibold text-sm whitespace-nowrap transition-colors duration-300 group-hover:text-[#95c13d]"
-                  style={{
-                    fontFamily: "var(--font-poppins), sans-serif",
-                    color: "#9ca3af",
-                    letterSpacing: "0.02em",
-                  }}
-                >
-                  {sponsor.name}
-                </span>
+                <img
+                  src={sponsor.logo_url}
+                  alt={sponsor.name}
+                  className="max-h-10 max-w-[120px] object-contain grayscale hover:grayscale-0 transition-all duration-300"
+                />
               </div>
             ))}
           </div>

@@ -53,6 +53,10 @@ function CountUp({
 const BG_MUTED = "#f0f0f0";
 const BG_GREEN = "var(--color-primary-light)";
 
+// Card borders
+const BORDER_MUTED = "#d0d0d0";
+const BORDER_GREEN = "var(--color-primary)";
+
 function NumberCard({
   target,
   suffix,
@@ -61,6 +65,7 @@ function NumberCard({
   inView,
   size = "md",
   bg = BG_GREEN,
+  borderColor,
   style,
   className,
 }: {
@@ -71,6 +76,7 @@ function NumberCard({
   inView: boolean;
   size?: "sm" | "md" | "lg";
   bg?: string;
+  borderColor?: string;
   style?: React.CSSProperties;
   className?: string;
 }) {
@@ -85,8 +91,8 @@ function NumberCard({
 
   return (
     <div
-      className={`rounded-2xl flex flex-col items-center justify-center text-center p-8 cursor-default transition-all duration-300 hover:scale-[1.03] hover:shadow-xl ${className ?? ""}`}
-      style={{ backgroundColor: bg, ...style }}
+      className={`rounded-2xl flex flex-col items-center justify-center text-center p-8 cursor-default transition-all duration-300 hover:scale-[1.03] hover:shadow-xl border ${className ?? ""}`}
+      style={{ backgroundColor: bg, borderColor, ...style }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -116,9 +122,10 @@ function NumberCard({
 function MapCard({ inView }: { inView: boolean }) {
   return (
     <div
-      className="rounded-2xl flex flex-col items-center justify-center text-center p-8 gap-3 cursor-default hover:scale-[1.03] hover:shadow-xl"
+      className="rounded-2xl flex flex-col items-center justify-center text-center p-8 gap-3 cursor-default hover:scale-[1.03] hover:shadow-xl border"
       style={{
         backgroundColor: BG_MUTED,
+        borderColor: BORDER_MUTED,
         opacity: inView ? 1 : 0,
         transition: "opacity 0.6s, transform 0.3s, box-shadow 0.3s",
       }}
@@ -178,10 +185,7 @@ export default function MetricsSection() {
         </div>
 
         {/* Bento grid */}
-        <div
-          className="grid gap-3"
-          style={{ gridTemplateColumns: "repeat(3, 1fr)" }}
-        >
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {/* Row 1 — 3 equal small cards */}
           <NumberCard
             target={12}
@@ -189,6 +193,7 @@ export default function MetricsSection() {
             inView={inView}
             size="sm"
             bg={BG_MUTED}
+            borderColor={BORDER_MUTED}
           />
           <MapCard inView={inView} />
           <NumberCard
@@ -198,6 +203,7 @@ export default function MetricsSection() {
             inView={inView}
             size="sm"
             bg={BG_MUTED}
+            borderColor={BORDER_MUTED}
           />
 
           {/* Row 2 — 271 left, 672k tall right (spans rows 2-3) */}
@@ -207,6 +213,7 @@ export default function MetricsSection() {
             inView={inView}
             size="md"
             bg={BG_GREEN}
+            borderColor={BORDER_GREEN}
           />
           <NumberCard
             target={672}
@@ -215,7 +222,8 @@ export default function MetricsSection() {
             inView={inView}
             size="lg"
             bg={BG_GREEN}
-            style={{ gridColumn: "2 / 4", gridRow: "2 / 4" }}
+            borderColor={BORDER_GREEN}
+            className="col-span-2 md:col-span-2 md:row-span-2"
           />
 
           {/* Row 3 — 325 left */}
@@ -225,6 +233,7 @@ export default function MetricsSection() {
             inView={inView}
             size="md"
             bg={BG_GREEN}
+            borderColor={BORDER_GREEN}
           />
 
           {/* Row 4 — 3 equal small cards */}
@@ -234,6 +243,7 @@ export default function MetricsSection() {
             inView={inView}
             size="sm"
             bg={BG_MUTED}
+            borderColor={BORDER_MUTED}
           />
           <NumberCard
             target={134}
@@ -241,6 +251,7 @@ export default function MetricsSection() {
             inView={inView}
             size="sm"
             bg={BG_MUTED}
+            borderColor={BORDER_MUTED}
           />
           <NumberCard
             target={51}
@@ -248,6 +259,7 @@ export default function MetricsSection() {
             inView={inView}
             size="sm"
             bg={BG_MUTED}
+            borderColor={BORDER_MUTED}
           />
         </div>
       </div>

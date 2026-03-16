@@ -32,3 +32,14 @@ export async function getAvailableProjects() {
   if (error) throw error
   return data as Project[]
 }
+
+export async function getCompletedProjects() {
+  const { data, error } = await supabase
+    .from('projects')
+    .select('*, category:categories(*)')
+    .eq('is_available', false)
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return data as Project[]
+}

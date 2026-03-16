@@ -26,7 +26,7 @@ html {
 }
 
 .marquee-track {
-  animation: marquee 30s linear infinite;
+  animation: marquee 75s linear infinite;
   display: flex;
   width: max-content;
 }
