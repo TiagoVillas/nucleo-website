@@ -124,7 +124,7 @@ export default function HeroSection({ projects = [] }: { projects?: Project[] })
 
         {/* Scrolling track */}
         <div className="overflow-hidden">
-          <div className="marquee-track pb-6">
+          <div className="marquee-track marquee-track--projects pb-6">
             {allSlides.map((slide, index) => (
               <div
                 key={`${slide.id}-${index}`}

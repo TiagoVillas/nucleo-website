@@ -26,13 +26,20 @@ html {
 }
 
 .marquee-track {
-  animation: marquee 75s linear infinite;
   display: flex;
   width: max-content;
 }
 
 .marquee-track:hover {
   animation-play-state: paused;
+}
+
+.marquee-track--projects {
+  animation: marquee 150s linear infinite;
+}
+
+.marquee-track--sponsors {
+  animation: marquee 75s linear infinite;
 }
 
 body {

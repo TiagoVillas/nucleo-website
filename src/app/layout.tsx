@@ -19,6 +19,11 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: "Núcleo",
   description: "Projetos de impacto social",
+  openGraph: {
+    title: "Núcleo",
+    description: "Projetos de impacto social",
+    images: [{ url: "/webshare.png" }],
+  },
 };
 
 export default function RootLayout({

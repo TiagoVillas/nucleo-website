@@ -46,7 +46,7 @@ export default function SponsorsSection({ sponsors = [] }: { sponsors?: Sponsor[
         />
 
         <div className="overflow-hidden">
-          <div className="marquee-track">
+          <div className="marquee-track marquee-track--sponsors">
             {allSponsors.map((sponsor, index) => (
               <div
                 key={`${sponsor.id}-${index}`}
