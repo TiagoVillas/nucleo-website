@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -18,22 +19,35 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       setError("Email ou senha incorretos.");
-    } else {
-      router.push("/dashboard");
+      setLoading(false);
+      return;
     }
-    setLoading(false);
+    // Honor ?next= from middleware, otherwise redirect based on role
+    const next = searchParams.get('next');
+    if (next) {
+      router.push(next);
+      return;
+    }
+    const { data: clientUser } = await supabase
+      .from('client_users')
+      .select('role')
+      .eq('user_id', data.user.id)
+      .single();
+    router.push(clientUser?.role === 'admin' ? '/admin' : '/dashboard');
   }
 
   async function handleGoogleLogin() {
     setError("");
+    const next = searchParams.get('next');
+    const callbackUrl = next
+      ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`
+      : `${window.location.origin}/auth/callback`;
     await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
+      options: { redirectTo: callbackUrl },
     });
   }
 
