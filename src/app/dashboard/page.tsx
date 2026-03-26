@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-browser";
 import { getClientByUserId } from "@/services/dashboard";
 import { getClientInstances } from "@/services/dashboard";
 import type { Client, ProjectInstance } from "@/types";

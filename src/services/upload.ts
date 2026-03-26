@@ -1,5 +1,5 @@
 // Browser singleton — esta função deve ser chamada apenas em Client Components
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabase-browser'
 
 const BUCKET = 'project-images'
 const MAX_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB

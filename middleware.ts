@@ -41,7 +41,7 @@ export async function middleware(request: NextRequest) {
 
     // Edge cases: sem row em client_users OU role !== 'admin'
     if (!clientUser || clientUser.role !== 'admin') {
-      return NextResponse.redirect(new URL('/', request.url))
+      return NextResponse.redirect(new URL('/dashboard', request.url))
     }
 
     return response

@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabase-browser'
 import type { Client, ProjectInstance, Presentation, ProjectMetrics } from '@/types'
 
 export async function getClientByUserId(userId: string) {
