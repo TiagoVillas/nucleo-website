@@ -1,10 +1,11 @@
+// Browser singleton — esta função deve ser chamada apenas em Client Components
 import { supabase } from '@/lib/supabase'
 
 const BUCKET = 'project-images'
 const MAX_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
-type UploadFolder = 'projects' | 'presentations' | 'sponsors'
+export type UploadFolder = 'projects' | 'presentations' | 'sponsors'
 
 const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
