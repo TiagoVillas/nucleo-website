@@ -43,25 +43,27 @@ export default function PresentationsPage() {
   const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
-    getInstancesByProject(projectId).then((data) => {
-      setInstances(data)
-      setLoadingPage(false)
-    })
+    getInstancesByProject(projectId)
+      .then((data) => setInstances(data))
+      .catch(() => {})
+      .finally(() => setLoadingPage(false))
   }, [projectId])
 
   useEffect(() => {
     if (!selectedInstanceId) { setPresentations([]); return }
     setLoadingPresentations(true)
-    getPresentationsByInstance(selectedInstanceId).then((data) => {
-      setPresentations(data)
-      setLoadingPresentations(false)
-    })
+    getPresentationsByInstance(selectedInstanceId)
+      .then((data) => setPresentations(data))
+      .catch(() => setPresentations([]))
+      .finally(() => setLoadingPresentations(false))
     setMetricsSuccess('')
     setMetricsError('')
-    getMetricsByInstance(selectedInstanceId).then((data) => {
-      if (data) setMetrics(data)
-      else setMetrics({ people_impacted: 0, cities_count: 0, presentations_count: 0 })
-    })
+    getMetricsByInstance(selectedInstanceId)
+      .then((data) => {
+        if (data) setMetrics(data)
+        else setMetrics({ people_impacted: 0, cities_count: 0, presentations_count: 0 })
+      })
+      .catch(() => setMetricsError('Erro ao carregar métricas.'))
   }, [selectedInstanceId])
 
   async function handleSubmit(e: React.FormEvent) {
@@ -74,7 +76,8 @@ export default function PresentationsPage() {
       const data: PresentationFormData = { project_instance_id: selectedInstanceId, ...form, image }
       if (editingId) {
         await updatePresentation(editingId, data)
-        setPresentations((prev) => prev.map((p) => p.id === editingId ? { ...p, ...data } : p))
+        const refreshed = await getPresentationsByInstance(selectedInstanceId)
+        setPresentations(refreshed)
       } else {
         const created = await createPresentation(data)
         setPresentations((prev) => [created, ...prev])
@@ -154,14 +157,14 @@ export default function PresentationsPage() {
           <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 24, marginBottom: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h2 style={{ fontSize: 16, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Apresentações</h2>
-              <button onClick={() => { setShowForm((v) => !v); setEditingId(null); setForm(emptyForm()) }} style={{ padding: '6px 14px', borderRadius: 6, border: 'none', background: '#95c13d', color: 'white', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+              <button onClick={() => { setShowForm((v) => !v); setEditingId(null); setForm(emptyForm()); setFormError('') }} style={{ padding: '6px 14px', borderRadius: 6, border: 'none', background: '#95c13d', color: 'white', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
                 {showForm ? '✕ Cancelar' : '+ Nova Apresentação'}
               </button>
             </div>
             {deleteError && <p style={{ color: '#e53e3e', fontSize: 13, marginBottom: 12 }}>{deleteError}</p>}
 
             {showForm && (
-              <form onSubmit={handleSubmit} style={{ background: '#f8f9fa', borderRadius: 6, padding: 16, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <form key={editingId ?? 'new'} onSubmit={handleSubmit} style={{ background: '#f8f9fa', borderRadius: 6, padding: 16, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
                     <label style={labelStyle}>Título</label>
