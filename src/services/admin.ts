@@ -28,19 +28,21 @@ export type ClientFormData = {
 }
 
 export async function getProjectById(id: string): Promise<Project | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('projects')
     .select('*, category:categories(*)')
     .eq('id', id)
     .single()
+  if (error && error.code !== 'PGRST116') throw new Error(error.message)
   return data
 }
 
 export async function getCategories(): Promise<Category[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('categories')
     .select('*')
     .order('name')
+  if (error) throw new Error(error.message)
   return data ?? []
 }
 
@@ -71,11 +73,12 @@ export async function deleteProject(id: string): Promise<void> {
 }
 
 export async function getInstancesByProject(projectId: string): Promise<ProjectInstance[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('project_instances')
     .select('*, client:clients(*)')
     .eq('project_id', projectId)
     .order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
   return data ?? []
 }
 
@@ -90,10 +93,11 @@ export async function createInstance(data: InstanceFormData): Promise<ProjectIns
 }
 
 export async function getClients(): Promise<Client[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('clients')
     .select('*')
     .order('name')
+  if (error) throw new Error(error.message)
   return data ?? []
 }
 

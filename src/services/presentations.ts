@@ -20,11 +20,12 @@ export type MetricsFormData = {
 }
 
 export async function getPresentationsByInstance(instanceId: string): Promise<Presentation[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('presentations')
     .select('*')
     .eq('project_instance_id', instanceId)
     .order('presentation_date', { ascending: false })
+  if (error) throw new Error(error.message)
   return data ?? []
 }
 
@@ -55,12 +56,16 @@ export async function deletePresentation(id: string): Promise<void> {
 }
 
 export async function getMetricsByInstance(instanceId: string): Promise<MetricsFormData | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('project_metrics')
     .select('people_impacted, cities_count, presentations_count')
     .eq('project_instance_id', instanceId)
     .single()
-  return data ?? null
+  if (error) {
+    if (error.code === 'PGRST116') return null
+    throw new Error(error.message)
+  }
+  return data
 }
 
 export async function upsertMetrics(instanceId: string, data: MetricsFormData): Promise<void> {
