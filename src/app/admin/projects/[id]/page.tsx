@@ -27,6 +27,7 @@ export default function EditProjectPage() {
   const [instanceError, setInstanceError] = useState('')
   const [showInstanceForm, setShowInstanceForm] = useState(false)
   const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
 
   const [form, setForm] = useState<Omit<ProjectFormData, 'cover_image'> & { cover_image: string }>({
     title: '', slug: '', description: '', category_id: '', cover_image: '', temporada: '', is_available: true,
@@ -151,8 +152,46 @@ export default function EditProjectPage() {
 
         <div>
           <label style={labelStyle}>Imagem de Capa</label>
-          {form.cover_image && <img src={form.cover_image} alt="Capa atual" style={{ height: 60, borderRadius: 4, marginBottom: 8, display: 'block' }} />}
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImageFile(e.target.files?.[0] ?? null)} style={{ fontSize: 14 }} />
+          {/* Preview: mostra nova imagem selecionada ou a atual */}
+          {(imagePreview || form.cover_image) && (
+            <div style={{ marginBottom: 10, position: 'relative', display: 'inline-block' }}>
+              <img
+                src={imagePreview ?? form.cover_image}
+                alt="Capa"
+                style={{ height: 140, maxWidth: '100%', borderRadius: 6, objectFit: 'cover', border: '1px solid #e0e0e0', display: 'block' }}
+              />
+              {imagePreview && (
+                <span style={{ position: 'absolute', top: 6, left: 6, background: '#95c13d', color: 'white', fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4 }}>
+                  NOVA
+                </span>
+              )}
+            </div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <label style={{ cursor: 'pointer', padding: '7px 14px', borderRadius: 6, border: '1px solid #ddd', fontSize: 13, background: '#f8f9fa', color: '#444', fontWeight: 500 }}>
+              {imageFile ? imageFile.name : (form.cover_image ? 'Trocar imagem' : 'Selecionar imagem')}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null
+                  setImageFile(file)
+                  setImagePreview(file ? URL.createObjectURL(file) : null)
+                }}
+              />
+            </label>
+            {imageFile && (
+              <button
+                type="button"
+                onClick={() => { setImageFile(null); setImagePreview(null) }}
+                style={{ fontSize: 12, color: '#e53e3e', background: 'none', border: 'none', cursor: 'pointer' }}
+              >
+                ✕ Cancelar
+              </button>
+            )}
+          </div>
+          <p style={{ fontSize: 11, color: '#aaa', marginTop: 4 }}>JPG, PNG ou WebP · máx 5 MB</p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
