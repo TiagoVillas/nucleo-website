@@ -14,7 +14,10 @@ export default function AdminClientsPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    getClients().then((data) => { setClients(data); setLoading(false) })
+    getClients()
+      .then((data) => setClients(data))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Erro ao carregar clientes.'))
+      .finally(() => setLoading(false))
   }, [])
 
   async function handleSubmit(e: React.FormEvent) {
@@ -41,7 +44,7 @@ export default function AdminClientsPage() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1a1a1a' }}>Clientes</h1>
-        <button onClick={() => setShowForm((v) => !v)} style={{ background: '#95c13d', color: 'white', padding: '8px 16px', borderRadius: 6, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}>
+        <button onClick={() => { setShowForm((v) => !v); setError('') }} style={{ background: '#95c13d', color: 'white', padding: '8px 16px', borderRadius: 6, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}>
           {showForm ? '✕ Cancelar' : '+ Novo Cliente'}
         </button>
       </div>
