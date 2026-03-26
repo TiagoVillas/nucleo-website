@@ -19,6 +19,7 @@ export default function EditProjectPage() {
   const [instances, setInstances] = useState<ProjectInstance[]>([])
   const [clients, setClients] = useState<Client[]>([])
   const [loadingPage, setLoadingPage] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [savingProject, setSavingProject] = useState(false)
   const [savingInstance, setSavingInstance] = useState(false)
   const [projectError, setProjectError] = useState('')
@@ -52,8 +53,8 @@ export default function EditProjectPage() {
         setCategories(cats)
         setInstances(insts)
         setClients(cls)
-      } catch {
-        // Page will show "Projeto não encontrado." — loading must still clear
+      } catch (err) {
+        setLoadError(err instanceof Error ? err.message : 'Erro ao carregar projeto.')
       } finally {
         setLoadingPage(false)
       }
@@ -100,6 +101,7 @@ export default function EditProjectPage() {
   }
 
   if (loadingPage) return <p style={{ color: '#555' }}>Carregando...</p>
+  if (loadError) return <p style={{ color: '#e53e3e' }}>{loadError}</p>
   if (!project) return <p style={{ color: '#e53e3e' }}>Projeto não encontrado.</p>
 
   const inputStyle: React.CSSProperties = { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 14, boxSizing: 'border-box' }

@@ -38,9 +38,11 @@ export default function PresentationsPage() {
   const [formError, setFormError] = useState('')
   const [metrics, setMetrics] = useState<MetricsFormData>({ people_impacted: 0, cities_count: 0, presentations_count: 0 })
   const [savingMetrics, setSavingMetrics] = useState(false)
+  const [loadingMetrics, setLoadingMetrics] = useState(false)
   const [metricsError, setMetricsError] = useState('')
   const [metricsSuccess, setMetricsSuccess] = useState('')
   const [deleteError, setDeleteError] = useState('')
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   useEffect(() => {
     getInstancesByProject(projectId)
@@ -58,12 +60,14 @@ export default function PresentationsPage() {
       .finally(() => setLoadingPresentations(false))
     setMetricsSuccess('')
     setMetricsError('')
+    setLoadingMetrics(true)
     getMetricsByInstance(selectedInstanceId)
       .then((data) => {
         if (data) setMetrics(data)
         else setMetrics({ people_impacted: 0, cities_count: 0, presentations_count: 0 })
       })
       .catch(() => setMetricsError('Erro ao carregar métricas.'))
+      .finally(() => setLoadingMetrics(false))
   }, [selectedInstanceId])
 
   async function handleSubmit(e: React.FormEvent) {
@@ -96,11 +100,14 @@ export default function PresentationsPage() {
   async function handleDelete(id: string) {
     if (!confirm('Excluir esta apresentação?')) return
     setDeleteError('')
+    setDeletingId(id)
     try {
       await deletePresentation(id)
       setPresentations((prev) => prev.filter((p) => p.id !== id))
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : 'Erro ao excluir.')
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -231,7 +238,7 @@ export default function PresentationsPage() {
                     </div>
                     <div style={{ display: 'flex', gap: 12 }}>
                       <button onClick={() => handleEdit(p)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16 }}>✏️</button>
-                      <button onClick={() => handleDelete(p.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: '#e53e3e' }}>🗑️</button>
+                      <button onClick={() => handleDelete(p.id)} disabled={deletingId === p.id} style={{ background: 'none', border: 'none', cursor: deletingId === p.id ? 'default' : 'pointer', fontSize: 16, color: '#e53e3e', opacity: deletingId === p.id ? 0.5 : 1 }}>🗑️</button>
                     </div>
                   </div>
                 ))}
@@ -240,26 +247,26 @@ export default function PresentationsPage() {
           </div>
 
           {/* Métricas */}
-          <form onSubmit={handleSaveMetrics} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 24 }}>
+          <form onSubmit={handleSaveMetrics} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 24, opacity: loadingMetrics ? 0.6 : 1 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, color: '#1a1a1a', marginBottom: 16 }}>Métricas da Instância</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
               <div>
                 <label style={labelStyle}>Pessoas impactadas</label>
-                <input type="number" style={inputStyle} value={metrics.people_impacted} onChange={(e) => setMetrics((p) => ({ ...p, people_impacted: Number(e.target.value) }))} min={0} />
+                <input type="number" style={inputStyle} value={metrics.people_impacted} onChange={(e) => setMetrics((p) => ({ ...p, people_impacted: Number(e.target.value) }))} min={0} disabled={loadingMetrics} />
               </div>
               <div>
                 <label style={labelStyle}>Cidades</label>
-                <input type="number" style={inputStyle} value={metrics.cities_count} onChange={(e) => setMetrics((p) => ({ ...p, cities_count: Number(e.target.value) }))} min={0} />
+                <input type="number" style={inputStyle} value={metrics.cities_count} onChange={(e) => setMetrics((p) => ({ ...p, cities_count: Number(e.target.value) }))} min={0} disabled={loadingMetrics} />
               </div>
               <div>
                 <label style={labelStyle}>Apresentações</label>
-                <input type="number" style={inputStyle} value={metrics.presentations_count} onChange={(e) => setMetrics((p) => ({ ...p, presentations_count: Number(e.target.value) }))} min={0} />
+                <input type="number" style={inputStyle} value={metrics.presentations_count} onChange={(e) => setMetrics((p) => ({ ...p, presentations_count: Number(e.target.value) }))} min={0} disabled={loadingMetrics} />
               </div>
             </div>
             {metricsError && <p style={{ color: '#e53e3e', fontSize: 13, marginTop: 8 }}>{metricsError}</p>}
             {metricsSuccess && <p style={{ color: '#95c13d', fontSize: 13, marginTop: 8 }}>{metricsSuccess}</p>}
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
-              <button type="submit" disabled={savingMetrics} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: savingMetrics ? '#aaa' : '#1a1a1a', color: 'white', cursor: savingMetrics ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
+              <button type="submit" disabled={savingMetrics || loadingMetrics} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: savingMetrics || loadingMetrics ? '#aaa' : '#1a1a1a', color: 'white', cursor: savingMetrics || loadingMetrics ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
                 {savingMetrics ? 'Salvando...' : 'Salvar Métricas'}
               </button>
             </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { getAdminCounts } from '@/services/admin'
 import Link from 'next/link'
 
 export default function AdminPage() {
@@ -11,16 +11,8 @@ export default function AdminPage() {
   useEffect(() => {
     async function fetchCounts() {
       try {
-        const [p, i, c] = await Promise.all([
-          supabase.from('projects').select('id', { count: 'exact', head: true }),
-          supabase.from('project_instances').select('id', { count: 'exact', head: true }),
-          supabase.from('clients').select('id', { count: 'exact', head: true }),
-        ])
-        setCounts({
-          projects: p.count ?? 0,
-          instances: i.count ?? 0,
-          clients: c.count ?? 0,
-        })
+        const counts = await getAdminCounts()
+        setCounts(counts)
       } finally {
         setLoading(false)
       }

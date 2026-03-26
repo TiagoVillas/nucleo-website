@@ -110,3 +110,15 @@ export async function createClient(data: ClientFormData): Promise<Client> {
   if (error) throw new Error(error.message)
   return client
 }
+
+export async function getAdminCounts(): Promise<{ projects: number; instances: number; clients: number }> {
+  const [p, i, c] = await Promise.all([
+    supabase.from('projects').select('id', { count: 'exact', head: true }),
+    supabase.from('project_instances').select('id', { count: 'exact', head: true }),
+    supabase.from('clients').select('id', { count: 'exact', head: true }),
+  ])
+  if (p.error) throw new Error(p.error.message)
+  if (i.error) throw new Error(i.error.message)
+  if (c.error) throw new Error(c.error.message)
+  return { projects: p.count ?? 0, instances: i.count ?? 0, clients: c.count ?? 0 }
+}
