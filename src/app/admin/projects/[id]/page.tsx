@@ -38,20 +38,25 @@ export default function EditProjectPage() {
 
   useEffect(() => {
     async function load() {
-      const [p, cats, insts, cls] = await Promise.all([
-        getProjectById(projectId),
-        getCategories(),
-        getInstancesByProject(projectId),
-        getClients(),
-      ])
-      if (p) {
-        setProject(p)
-        setForm({ title: p.title, slug: p.slug, description: p.description ?? '', category_id: p.category_id ?? '', cover_image: p.cover_image ?? '', temporada: p.temporada ?? '', is_available: p.is_available })
+      try {
+        const [p, cats, insts, cls] = await Promise.all([
+          getProjectById(projectId),
+          getCategories(),
+          getInstancesByProject(projectId),
+          getClients(),
+        ])
+        if (p) {
+          setProject(p)
+          setForm({ title: p.title, slug: p.slug, description: p.description ?? '', category_id: p.category_id ?? '', cover_image: p.cover_image ?? '', temporada: p.temporada ?? '', is_available: p.is_available })
+        }
+        setCategories(cats)
+        setInstances(insts)
+        setClients(cls)
+      } catch {
+        // Page will show "Projeto não encontrado." — loading must still clear
+      } finally {
+        setLoadingPage(false)
       }
-      setCategories(cats)
-      setInstances(insts)
-      setClients(cls)
-      setLoadingPage(false)
     }
     load()
   }, [projectId])
@@ -65,7 +70,6 @@ export default function EditProjectPage() {
       let cover_image = form.cover_image
       if (imageFile) cover_image = await uploadImage(imageFile, 'projects')
       await updateProject(projectId, { ...form, cover_image: cover_image || null, description: form.description || null, category_id: form.category_id || null, temporada: form.temporada || null })
-      setProjectError('')
       setProjectSuccess('Projeto salvo com sucesso!')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao salvar.'
