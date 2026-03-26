@@ -23,16 +23,21 @@ export async function middleware(request: NextRequest) {
     if (!user) {
       const redirectUrl = request.nextUrl.clone()
       redirectUrl.pathname = '/login'
-      redirectUrl.searchParams.set('next', pathname)
+      const nextPath = pathname + request.nextUrl.search
+      redirectUrl.searchParams.set('next', nextPath)
       return NextResponse.redirect(redirectUrl)
     }
 
     // Buscar role do usuário na tabela client_users
-    const { data: clientUser } = await supabase
+    const { data: clientUser, error: roleError } = await supabase
       .from('client_users')
       .select('role')
       .eq('user_id', user.id)
       .single()
+
+    if (roleError && roleError.code !== 'PGRST116') {
+      console.error('[middleware] role lookup failed', roleError.message)
+    }
 
     // Edge cases: sem row em client_users OU role !== 'admin'
     if (!clientUser || clientUser.role !== 'admin') {
@@ -47,7 +52,8 @@ export async function middleware(request: NextRequest) {
     if (!user) {
       const redirectUrl = request.nextUrl.clone()
       redirectUrl.pathname = '/login'
-      redirectUrl.searchParams.set('next', pathname)
+      const nextPath = pathname + request.nextUrl.search
+      redirectUrl.searchParams.set('next', nextPath)
       return NextResponse.redirect(redirectUrl)
     }
     return response
@@ -60,5 +66,5 @@ export async function middleware(request: NextRequest) {
 export const config = {
   // Middleware roda APENAS nestas rotas.
   // Assets estáticos, _next/*, e rotas públicas ficam de fora.
-  matcher: ['/admin/:path*', '/dashboard/:path*'],
+  matcher: ['/admin', '/admin/:path*', '/dashboard', '/dashboard/:path*'],
 }
