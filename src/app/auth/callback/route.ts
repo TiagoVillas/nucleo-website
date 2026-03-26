@@ -31,7 +31,22 @@ export async function GET(request: NextRequest) {
       }
     )
 
-    await supabase.auth.exchangeCodeForSession(code)
+    const { data: { user } } = await supabase.auth.exchangeCodeForSession(code)
+
+    // Se não há ?next= explícito, decide o destino com base na role do usuário
+    if (user && !searchParams.get('next')) {
+      const { data: clientUser } = await supabase
+        .from('client_users')
+        .select('role')
+        .eq('user_id', user.id)
+        .single()
+
+      const destination = clientUser?.role === 'admin' ? '/admin' : '/dashboard'
+      return NextResponse.redirect(`${origin}${destination}`, {
+        headers: response.headers,
+      })
+    }
+
     return response
   }
 
