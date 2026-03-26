@@ -12,21 +12,25 @@ export default function AdminProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   useEffect(() => {
-    getProjects().then((data) => {
-      setProjects(data)
-      setLoading(false)
-    })
+    getProjects()
+      .then((data) => setProjects(data))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Erro ao carregar projetos.'))
+      .finally(() => setLoading(false))
   }, [])
 
   async function handleDelete(id: string, title: string) {
     if (!confirm(`Excluir o projeto "${title}"? Esta ação não pode ser desfeita.`)) return
+    setDeletingId(id)
     try {
       await deleteProject(id)
       setProjects((prev) => prev.filter((p) => p.id !== id))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao excluir projeto.')
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -86,7 +90,8 @@ export default function AdminProjectsPage() {
                       >✏️</button>
                       <button
                         onClick={() => handleDelete(project.id, project.title)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#e53e3e', fontSize: 16 }}
+                        disabled={deletingId === project.id}
+                        style={{ background: 'none', border: 'none', cursor: deletingId === project.id ? 'default' : 'pointer', color: '#e53e3e', fontSize: 16, opacity: deletingId === project.id ? 0.4 : 1 }}
                         title="Excluir"
                       >🗑️</button>
                     </div>
