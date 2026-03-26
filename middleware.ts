@@ -2,19 +2,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSupabaseMiddlewareClient } from '@/lib/supabase-server'
 
+const ROLE_COOKIE = 'x-user-role'
+
 export async function middleware(request: NextRequest) {
-  // Criar response base — será retornada (passthrough) ou substituída (redirect)
   const response = NextResponse.next({
     request: { headers: request.headers },
   })
 
-  // OBRIGATÓRIO: criar client e chamar getUser() em CADA request.
-  // Isso aciona o setAll() callback que renova o cookie de sessão.
-  // Pular este passo causa perda de sessão.
+  // OBRIGATÓRIO: getUser() em cada request para renovar o cookie de sessão.
   const supabase = createSupabaseMiddlewareClient(request, response)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { data: { user } } = await supabase.auth.getUser()
 
   const { pathname } = request.nextUrl
 
@@ -23,27 +20,35 @@ export async function middleware(request: NextRequest) {
     if (!user) {
       const redirectUrl = request.nextUrl.clone()
       redirectUrl.pathname = '/login'
-      const nextPath = pathname + request.nextUrl.search
-      redirectUrl.searchParams.set('next', nextPath)
+      redirectUrl.searchParams.set('next', pathname + request.nextUrl.search)
       return NextResponse.redirect(redirectUrl)
     }
 
-    // Buscar role do usuário na tabela client_users
-    const { data: clientUser, error: roleError } = await supabase
+    // Usa cookie de role se disponível (evita query ao banco em cada request)
+    const cachedRole = request.cookies.get(ROLE_COOKIE)?.value
+
+    if (cachedRole === 'admin') {
+      return response
+    }
+
+    // Sem cache — busca no banco e seta o cookie
+    const { data: clientUser } = await supabase
       .from('client_users')
       .select('role')
       .eq('user_id', user.id)
       .single()
 
-    if (roleError && roleError.code !== 'PGRST116') {
-      console.error('[middleware] role lookup failed', roleError.message)
-    }
-
-    // Edge cases: sem row em client_users OU role !== 'admin'
     if (!clientUser || clientUser.role !== 'admin') {
       return NextResponse.redirect(new URL('/dashboard', request.url))
     }
 
+    // Guarda a role num cookie para os próximos requests (1 hora)
+    response.cookies.set(ROLE_COOKIE, 'admin', {
+      httpOnly: true,
+      sameSite: 'lax',
+      maxAge: 60 * 60,
+      path: '/',
+    })
     return response
   }
 
@@ -52,8 +57,7 @@ export async function middleware(request: NextRequest) {
     if (!user) {
       const redirectUrl = request.nextUrl.clone()
       redirectUrl.pathname = '/login'
-      const nextPath = pathname + request.nextUrl.search
-      redirectUrl.searchParams.set('next', nextPath)
+      redirectUrl.searchParams.set('next', pathname + request.nextUrl.search)
       return NextResponse.redirect(redirectUrl)
     }
     return response
@@ -64,7 +68,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Middleware roda APENAS nestas rotas.
-  // Assets estáticos, _next/*, e rotas públicas ficam de fora.
   matcher: ['/admin', '/admin/:path*', '/dashboard', '/dashboard/:path*'],
 }
