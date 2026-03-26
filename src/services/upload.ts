@@ -41,7 +41,8 @@ export async function uploadImage(file: File, folder: UploadFolder): Promise<str
     .upload(path, file)
 
   if (uploadError) {
-    throw new Error(uploadError.message)
+    console.error('[uploadImage] storage error:', uploadError)
+    throw new Error('Erro ao enviar imagem. Tente novamente.')
   }
 
   // Obter URL pública
