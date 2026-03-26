@@ -10,17 +10,20 @@ export default function AdminPage() {
 
   useEffect(() => {
     async function fetchCounts() {
-      const [p, i, c] = await Promise.all([
-        supabase.from('projects').select('id', { count: 'exact', head: true }),
-        supabase.from('project_instances').select('id', { count: 'exact', head: true }),
-        supabase.from('clients').select('id', { count: 'exact', head: true }),
-      ])
-      setCounts({
-        projects: p.count ?? 0,
-        instances: i.count ?? 0,
-        clients: c.count ?? 0,
-      })
-      setLoading(false)
+      try {
+        const [p, i, c] = await Promise.all([
+          supabase.from('projects').select('id', { count: 'exact', head: true }),
+          supabase.from('project_instances').select('id', { count: 'exact', head: true }),
+          supabase.from('clients').select('id', { count: 'exact', head: true }),
+        ])
+        setCounts({
+          projects: p.count ?? 0,
+          instances: i.count ?? 0,
+          clients: c.count ?? 0,
+        })
+      } finally {
+        setLoading(false)
+      }
     }
     fetchCounts()
   }, [])
