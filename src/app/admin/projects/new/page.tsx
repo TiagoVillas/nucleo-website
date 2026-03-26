@@ -24,7 +24,9 @@ export default function NewProjectPage() {
   const [imageFile, setImageFile] = useState<File | null>(null)
 
   useEffect(() => {
-    getCategories().then(setCategories)
+    getCategories()
+      .then(setCategories)
+      .catch((err) => setError(err instanceof Error ? err.message : 'Erro ao carregar categorias.'))
   }, [])
 
   function handleTitleChange(title: string) {
