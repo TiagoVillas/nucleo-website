@@ -17,15 +17,19 @@ export default function AdminSidebar() {
   }, [])
 
   async function handleLogout() {
-    await supabase.auth.signOut()
+    try {
+      await supabase.auth.signOut()
+    } catch {
+      // signOut failed — proceed to redirect anyway to clear client state
+    }
     router.push('/login')
   }
 
   const linkStyle = (path: string): React.CSSProperties => ({
     padding: '6px 10px',
     borderRadius: 4,
-    background: pathname.startsWith(path) ? '#333' : 'transparent',
-    color: pathname.startsWith(path) ? 'white' : '#ccc',
+    background: pathname === path || pathname.startsWith(path + '/') ? '#333' : 'transparent',
+    color: pathname === path || pathname.startsWith(path + '/') ? 'white' : '#ccc',
     textDecoration: 'none',
     display: 'flex',
     gap: 6,
@@ -33,7 +37,7 @@ export default function AdminSidebar() {
   })
 
   return (
-    <aside style={{
+    <aside aria-label="Navegação administrativa" style={{
       width: 180,
       background: '#1a1a1a',
       color: '#ccc',
@@ -48,18 +52,21 @@ export default function AdminSidebar() {
         ⬡ Núcleo Admin
       </div>
 
-      <Link href="/admin/projects" style={linkStyle('/admin/projects')}>
-        📁 Projetos
-      </Link>
-      <Link href="/admin/clients" style={linkStyle('/admin/clients')}>
-        👥 Clientes
-      </Link>
+      <nav>
+        <Link href="/admin/projects" style={linkStyle('/admin/projects')}>
+          📁 Projetos
+        </Link>
+        <Link href="/admin/clients" style={linkStyle('/admin/clients')}>
+          👥 Clientes
+        </Link>
+      </nav>
 
       <div style={{ marginTop: 'auto', borderTop: '1px solid #333', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ color: '#888', fontSize: 11, padding: '4px 10px', wordBreak: 'break-all' }}>
           {email}
         </span>
         <button
+          type="button"
           onClick={handleLogout}
           style={{ padding: '6px 10px', color: '#888', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontSize: 14 }}
         >
