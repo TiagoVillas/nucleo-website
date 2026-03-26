@@ -13,6 +13,7 @@ export default function AdminProjectsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     getProjects()
@@ -36,11 +37,22 @@ export default function AdminProjectsPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1a1a1a' }}>Projetos</h1>
         <Link href="/admin/projects/new" style={{ background: '#95c13d', color: 'white', padding: '8px 16px', borderRadius: 6, textDecoration: 'none', fontWeight: 600, fontSize: 14 }}>
           + Novo Projeto
         </Link>
+      </div>
+
+      <div style={{ position: 'relative', marginBottom: 20 }}>
+        <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#aaa', fontSize: 15, pointerEvents: 'none' }}>🔍</span>
+        <input
+          type="text"
+          placeholder="Buscar por título ou categoria..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ width: '100%', padding: '9px 12px 9px 36px', border: '1px solid #e0e0e0', borderRadius: 6, fontSize: 14, boxSizing: 'border-box', outline: 'none', background: 'white' }}
+        />
       </div>
 
       {error && <p style={{ color: '#e53e3e', marginBottom: 16 }}>{error}</p>}
@@ -59,14 +71,19 @@ export default function AdminProjectsPage() {
               </tr>
             </thead>
             <tbody>
-              {projects.length === 0 && (
-                <tr>
-                  <td colSpan={4} style={{ padding: '20px 16px', color: '#888', textAlign: 'center' }}>
-                    Nenhum projeto cadastrado.
-                  </td>
-                </tr>
-              )}
-              {projects.map((project) => (
+              {(() => {
+                const filtered = projects.filter((p) => {
+                  const q = search.toLowerCase()
+                  return p.title.toLowerCase().includes(q) || (p.category?.name ?? '').toLowerCase().includes(q)
+                })
+                if (filtered.length === 0) return (
+                  <tr>
+                    <td colSpan={4} style={{ padding: '20px 16px', color: '#888', textAlign: 'center' }}>
+                      {search ? `Nenhum projeto encontrado para "${search}".` : 'Nenhum projeto cadastrado.'}
+                    </td>
+                  </tr>
+                )
+                return filtered.map((project) => (
                 <tr key={project.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
                   <td style={{ padding: '12px 16px', fontWeight: 500, color: '#1a1a1a' }}>{project.title}</td>
                   <td style={{ padding: '12px 16px', color: '#555' }}>{project.category?.name ?? '—'}</td>
@@ -97,7 +114,8 @@ export default function AdminProjectsPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+              ))
+              })()}
             </tbody>
           </table>
         </div>
