@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase-browser";
 import {
   getClientByUserId,
   getClientInstances,
+  getAllInstances,
   getMetricsByInstances,
   getCompletedCountByInstances,
 } from "@/services/dashboard";
@@ -14,6 +15,7 @@ import type { Client, ProjectInstance, ProjectMetrics } from "@/types";
 
 export default function DashboardPage() {
   const router = useRouter();
+  const [isAdmin, setIsAdmin] = useState(false);
   const [client, setClient] = useState<Client | null>(null);
   const [instances, setInstances] = useState<ProjectInstance[]>([]);
   const [metricsMap, setMetricsMap] = useState<Record<string, ProjectMetrics>>({});
@@ -29,28 +31,57 @@ export default function DashboardPage() {
       setUserEmail(user.email ?? null);
 
       try {
-        const clientData = await getClientByUserId(user.id);
-        if (!clientData) {
-          // Usuário autenticado mas sem cliente vinculado — estado normal, mostra vazio
-          setLoading(false);
-          return;
-        }
-        setClient(clientData);
-        const instancesData = await getClientInstances(clientData.id);
-        setInstances(instancesData);
+        // Verifica se é admin
+        const { data: roleData } = await supabase
+          .from('client_users')
+          .select('role')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        const admin = roleData?.role === 'admin';
+        setIsAdmin(admin);
 
-        if (instancesData.length > 0) {
-          const ids = instancesData.map((i) => i.id);
-          const [metricsResult, completedResult] = await Promise.allSettled([
-            getMetricsByInstances(ids),
-            getCompletedCountByInstances(ids),
-          ]);
-          const metricsList = metricsResult.status === 'fulfilled' ? metricsResult.value : [];
-          const completed = completedResult.status === 'fulfilled' ? completedResult.value : {};
-          const mMap: Record<string, ProjectMetrics> = {};
-          for (const m of metricsList) mMap[m.project_instance_id] = m;
-          setMetricsMap(mMap);
-          setCompletedMap(completed);
+        if (admin) {
+          // Admin vê todas as instâncias de todos os clientes
+          const instancesData = await getAllInstances();
+          setInstances(instancesData);
+
+          if (instancesData.length > 0) {
+            const ids = instancesData.map((i) => i.id);
+            const [metricsResult, completedResult] = await Promise.allSettled([
+              getMetricsByInstances(ids),
+              getCompletedCountByInstances(ids),
+            ]);
+            const metricsList = metricsResult.status === 'fulfilled' ? metricsResult.value : [];
+            const completed = completedResult.status === 'fulfilled' ? completedResult.value : {};
+            const mMap: Record<string, ProjectMetrics> = {};
+            for (const m of metricsList) mMap[m.project_instance_id] = m;
+            setMetricsMap(mMap);
+            setCompletedMap(completed);
+          }
+        } else {
+          // Cliente normal — vê só os seus projetos
+          const clientData = await getClientByUserId(user.id);
+          if (!clientData) {
+            setLoading(false);
+            return;
+          }
+          setClient(clientData);
+          const instancesData = await getClientInstances(clientData.id);
+          setInstances(instancesData);
+
+          if (instancesData.length > 0) {
+            const ids = instancesData.map((i) => i.id);
+            const [metricsResult, completedResult] = await Promise.allSettled([
+              getMetricsByInstances(ids),
+              getCompletedCountByInstances(ids),
+            ]);
+            const metricsList = metricsResult.status === 'fulfilled' ? metricsResult.value : [];
+            const completed = completedResult.status === 'fulfilled' ? completedResult.value : {};
+            const mMap: Record<string, ProjectMetrics> = {};
+            for (const m of metricsList) mMap[m.project_instance_id] = m;
+            setMetricsMap(mMap);
+            setCompletedMap(completed);
+          }
         }
       } catch (err) {
         console.error('[dashboard] load error:', err)
@@ -89,10 +120,12 @@ export default function DashboardPage() {
             className="text-3xl font-bold mb-1"
             style={{ color: "var(--color-text)", fontFamily: "var(--font-poppins)" }}
           >
-            Olá, {client?.name ?? "bem-vindo"}
+            {isAdmin ? "Visão geral" : `Olá, ${client?.name ?? "bem-vindo"}`}
           </h1>
           <p className="text-sm" style={{ color: "var(--color-text-secondary)" }}>
-            Acompanhe aqui os projetos monitorados pela sua organização.
+            {isAdmin
+              ? "Todos os projetos monitorados por todos os clientes."
+              : "Acompanhe aqui os projetos monitorados pela sua organização."}
           </p>
         </div>
 
@@ -100,7 +133,7 @@ export default function DashboardPage() {
           className="text-sm font-semibold uppercase tracking-widest mb-6"
           style={{ color: "var(--color-text-secondary)" }}
         >
-          Projetos monitorados
+          {isAdmin ? `Todos os projetos — ${instances.length}` : "Projetos monitorados"}
         </h2>
 
         {instances.length === 0 ? (
@@ -163,14 +196,24 @@ export default function DashboardPage() {
                   {/* Conteúdo */}
                   <div className="flex flex-col justify-between p-4 flex-1 min-w-0">
                     <div>
-                      {project?.category && (
-                        <span
-                          className="inline-block text-xs px-2 py-0.5 rounded-full mb-1"
-                          style={{ backgroundColor: "var(--color-primary-light)", color: "var(--color-primary-dark)" }}
-                        >
-                          {project.category.name}
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                        {project?.category && (
+                          <span
+                            className="text-xs px-2 py-0.5 rounded-full"
+                            style={{ backgroundColor: "var(--color-primary-light)", color: "var(--color-primary-dark)" }}
+                          >
+                            {project.category.name}
+                          </span>
+                        )}
+                        {isAdmin && instance.client && (
+                          <span
+                            className="text-xs px-2 py-0.5 rounded-full font-medium"
+                            style={{ backgroundColor: "#f3f4f6", color: "#6b7280" }}
+                          >
+                            {instance.client.name}
+                          </span>
+                        )}
+                      </div>
                       <h3 className="font-semibold text-base leading-snug mb-1" style={{ color: "var(--color-text)" }}>
                         {project?.title ?? "Projeto"}
                       </h3>
