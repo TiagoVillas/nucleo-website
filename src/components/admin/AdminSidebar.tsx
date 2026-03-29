@@ -89,6 +89,9 @@ export default function AdminSidebar({ onClose, isMobile }: Props) {
         <NavItem href="/admin/clients" active={isActive('/admin/clients')} icon="👥" onClick={isMobile ? onClose : () => {}}>
           Clientes
         </NavItem>
+        <NavItem href="/admin/admins" active={isActive('/admin/admins')} icon="🔑" onClick={isMobile ? onClose : () => {}}>
+          Admins
+        </NavItem>
       </nav>
 
       {/* Footer */}
