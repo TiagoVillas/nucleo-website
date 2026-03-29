@@ -6,9 +6,10 @@ import { motion, AnimatePresence } from "framer-motion";
 interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
+  isLoggedIn?: boolean;
 }
 
-export default function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
+export default function MobileMenu({ isOpen, onClose, isLoggedIn = false }: MobileMenuProps) {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -84,10 +85,10 @@ export default function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
               </Link>
             </nav>
 
-            {/* Login CTA */}
+            {/* Login / Dashboard CTA */}
             <div className="px-6 py-6 border-t border-gray-100">
               <Link
-                href="/login"
+                href={isLoggedIn ? "/dashboard" : "/login"}
                 onClick={onClose}
                 className="block w-full text-center py-3 px-6 rounded-lg font-semibold text-base transition-all duration-200 border-2"
                 style={{
@@ -95,7 +96,7 @@ export default function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                   color: "var(--color-primary)",
                 }}
               >
-                Login
+                {isLoggedIn ? "Dashboard" : "Login"}
               </Link>
             </div>
           </motion.div>

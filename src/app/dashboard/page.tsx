@@ -20,11 +20,13 @@ export default function DashboardPage() {
   const [completedMap, setCompletedMap] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [userEmail, setUserEmail] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); router.push("/login"); return; }
+      setUserEmail(user.email ?? null);
 
       try {
         const clientData = await getClientByUserId(user.id);
@@ -80,7 +82,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-64px)]" style={{ backgroundColor: "var(--color-bg-alt)" }}>
+    <div className="min-h-[calc(100vh-64px)] relative" style={{ backgroundColor: "var(--color-bg-alt)" }}>
       <div className="max-w-5xl mx-auto px-6 py-12">
         <div className="mb-10">
           <h1
@@ -207,6 +209,28 @@ export default function DashboardPage() {
             })}
           </div>
         )}
+      </div>
+
+      {/* User info + logout — fixed bottom-left */}
+      <div
+        className="fixed bottom-5 left-5 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border"
+        style={{ backgroundColor: "var(--color-bg)", borderColor: "#e5e7eb" }}
+      >
+        <div className="flex flex-col min-w-0">
+          <span className="text-xs font-medium truncate max-w-[160px]" style={{ color: "var(--color-text-secondary)" }}>
+            {userEmail}
+          </span>
+        </div>
+        <button
+          onClick={async () => {
+            await supabase.auth.signOut();
+            router.push("/login");
+          }}
+          className="text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
+          style={{ backgroundColor: "var(--color-bg-alt)", color: "var(--color-text-secondary)" }}
+        >
+          Sair
+        </button>
       </div>
     </div>
   );

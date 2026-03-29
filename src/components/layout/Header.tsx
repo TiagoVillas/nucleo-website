@@ -2,16 +2,28 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabase-browser";
 import MobileMenu from "./MobileMenu";
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setIsLoggedIn(!!user);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsLoggedIn(!!session?.user);
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
   return (
@@ -49,8 +61,8 @@ export default function Header() {
                 Projetos Disponíveis
               </Link>
               <Link
-                href="/login"
-                className="px-5 py-2 rounded-lg text-sm font-semibold border-2 transition-all duration-200 hover:bg-primary hover:text-white"
+                href={isLoggedIn ? "/dashboard" : "/login"}
+                className="px-5 py-2 rounded-lg text-sm font-semibold border-2 transition-all duration-200"
                 style={{
                   borderColor: "var(--color-primary)",
                   color: "var(--color-primary)",
@@ -64,7 +76,7 @@ export default function Header() {
                   (e.currentTarget as HTMLAnchorElement).style.color = "var(--color-primary)";
                 }}
               >
-                Login
+                {isLoggedIn ? "Dashboard" : "Login"}
               </Link>
             </nav>
 
@@ -95,7 +107,7 @@ export default function Header() {
         </div>
       </header>
 
-      <MobileMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
+      <MobileMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} isLoggedIn={isLoggedIn} />
     </>
   );
 }
