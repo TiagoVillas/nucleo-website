@@ -1,3 +1,4 @@
+import 'server-only'
 import { createClient } from '@supabase/supabase-js'
 
 // Este arquivo só deve ser importado em Server Components ou Server Actions.
