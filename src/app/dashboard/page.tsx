@@ -19,11 +19,12 @@ export default function DashboardPage() {
   const [metricsMap, setMetricsMap] = useState<Record<string, ProjectMetrics>>({});
   const [completedMap, setCompletedMap] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push("/login"); return; }
+      if (!user) { setLoading(false); router.push("/login"); return; }
 
       try {
         const clientData = await getClientByUserId(user.id);
@@ -42,14 +43,26 @@ export default function DashboardPage() {
           setMetricsMap(mMap);
           setCompletedMap(completed);
         }
-      } catch {
-        // usuário sem cliente associado ainda
+      } catch (err) {
+        // Only show error for unexpected failures (client not linked = normal, show empty state)
+        const msg = err instanceof Error ? err.message : ''
+        if (!msg.includes('JSON object requested') && !msg.includes('PGRST116')) {
+          setError('Não foi possível carregar os projetos. Tente novamente.')
+        }
       }
 
       setLoading(false);
     }
     load();
   }, [router]);
+
+  if (error) {
+    return (
+      <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
+        <p className="text-sm" style={{ color: "var(--color-text-secondary)" }}>{error}</p>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -114,9 +127,12 @@ export default function DashboardPage() {
               return (
                 <div
                   key={instance.id}
+                  role="button"
+                  tabIndex={0}
                   className="bg-white rounded-xl border overflow-hidden cursor-pointer hover:shadow-md transition-shadow flex"
                   style={{ borderColor: "#eeeeee", minHeight: 120 }}
                   onClick={() => router.push(`/dashboard/projeto/${instance.id}`)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') router.push(`/dashboard/projeto/${instance.id}`) }}
                 >
                   {/* Imagem de capa */}
                   <div className="relative shrink-0" style={{ width: "35%", minWidth: 120, maxWidth: 200 }}>
