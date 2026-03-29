@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase-browser'
-import type { Project, ProjectInstance, Client, Category } from '@/types'
+import type { Project, ProjectInstance, Client, Category, ClientUser } from '@/types'
 
 export type ProjectFormData = {
   title: string
@@ -121,4 +121,94 @@ export async function getAdminCounts(): Promise<{ projects: number; instances: n
   if (i.error) throw new Error(i.error.message)
   if (c.error) throw new Error(c.error.message)
   return { projects: p.count ?? 0, instances: i.count ?? 0, clients: c.count ?? 0 }
+}
+
+// --- Categories ---
+
+export async function createCategory(data: { name: string; slug: string }): Promise<Category> {
+  const { data: category, error } = await supabase
+    .from('categories')
+    .insert(data)
+    .select()
+    .single()
+  if (error) throw new Error(error.message)
+  return category
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('categories')
+    .delete()
+    .eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+// --- Clients (detail) ---
+
+export async function getClientById(id: string): Promise<Client | null> {
+  const { data, error } = await supabase
+    .from('clients')
+    .select('*')
+    .eq('id', id)
+    .single()
+  if (error && error.code !== 'PGRST116') throw new Error(error.message)
+  return data
+}
+
+export async function updateClient(id: string, data: ClientFormData): Promise<void> {
+  const { error } = await supabase
+    .from('clients')
+    .update(data)
+    .eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+export async function deleteClient(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('clients')
+    .delete()
+    .eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+export async function getClientUsers(clientId: string): Promise<ClientUser[]> {
+  const { data, error } = await supabase
+    .from('client_users')
+    .select('*')
+    .eq('client_id', clientId)
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return data ?? []
+}
+
+export async function unlinkClientUser(clientUserId: string): Promise<void> {
+  const { error } = await supabase
+    .from('client_users')
+    .delete()
+    .eq('id', clientUserId)
+  if (error) throw new Error(error.message)
+}
+
+// --- Instances ---
+
+export async function updateInstance(
+  id: string,
+  data: Omit<InstanceFormData, 'project_id'>
+): Promise<ProjectInstance> {
+  const { data: instance, error } = await supabase
+    .from('project_instances')
+    .update(data)
+    .eq('id', id)
+    .select('*, client:clients(*)')
+    .single()
+  if (error) throw new Error(error.message)
+  return instance
+}
+
+export async function deleteInstance(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('project_instances')
+    .delete()
+    .eq('id', id)
+  if (error) throw new Error(error.message)
 }
