@@ -39,12 +39,14 @@ export default function DashboardPage() {
 
         if (instancesData.length > 0) {
           const ids = instancesData.map((i) => i.id);
-          const [metrics, completed] = await Promise.all([
+          const [metricsResult, completedResult] = await Promise.allSettled([
             getMetricsByInstances(ids),
             getCompletedCountByInstances(ids),
           ]);
+          const metricsList = metricsResult.status === 'fulfilled' ? metricsResult.value : [];
+          const completed = completedResult.status === 'fulfilled' ? completedResult.value : {};
           const mMap: Record<string, ProjectMetrics> = {};
-          for (const m of metrics) mMap[m.project_instance_id] = m;
+          for (const m of metricsList) mMap[m.project_instance_id] = m;
           setMetricsMap(mMap);
           setCompletedMap(completed);
         }
