@@ -44,14 +44,16 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(redirectUrl)
     }
 
-    // Usa cookie de role se disponível (evita query ao banco em cada request)
+    // Usa cookie de role se disponível — formato "userId:admin" para evitar
+    // que o cookie de uma sessão admin anterior vaze para outro usuário.
     const cachedRole = request.cookies.get(ROLE_COOKIE)?.value
+    const [cachedUserId, cachedRoleValue] = (cachedRole ?? '').split(':')
 
-    if (cachedRole === 'admin') {
+    if (cachedUserId === user.id && cachedRoleValue === 'admin') {
       return response
     }
 
-    // Sem cache — busca no banco e seta o cookie
+    // Sem cache válido — busca no banco e seta o cookie
     const { data: clientUser } = await supabase
       .from('client_users')
       .select('role')
@@ -62,8 +64,8 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/dashboard', request.url))
     }
 
-    // Guarda a role num cookie para os próximos requests (1 hora)
-    response.cookies.set(ROLE_COOKIE, 'admin', {
+    // Guarda userId:role num cookie para os próximos requests (1 hora)
+    response.cookies.set(ROLE_COOKIE, `${user.id}:admin`, {
       httpOnly: true,
       sameSite: 'lax',
       maxAge: 60 * 60,
