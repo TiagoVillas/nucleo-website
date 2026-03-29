@@ -61,6 +61,7 @@ export default function ProjetoClientePage({ params }: { params: { id: string } 
         setMetrics(m);
         setPresentations(p);
       } catch {
+        setLoading(false);
         router.push("/dashboard");
       }
 
