@@ -6,7 +6,12 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase-browser'
 
-export default function AdminSidebar() {
+type Props = {
+  onClose: () => void
+  isMobile: boolean
+}
+
+export default function AdminSidebar({ onClose, isMobile }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const [email, setEmail] = useState('')
@@ -42,29 +47,43 @@ export default function AdminSidebar() {
         borderRight: '1px solid #222',
       }}
     >
-      {/* Logo */}
-      <div style={{ padding: '28px 24px 20px', borderBottom: '1px solid #222' }}>
-        <Image
-          src="/nucleo_logo.png"
-          alt="Núcleo Cultural"
-          width={110}
-          height={36}
-          style={{ objectFit: 'contain', filter: 'brightness(0) invert(1)' }}
-        />
-        <div style={{ marginTop: 6, fontSize: 11, color: '#555', letterSpacing: 1, textTransform: 'uppercase' }}>
-          Painel Admin
+      {/* Logo + botão fechar no mobile */}
+      <div style={{ padding: '28px 24px 20px', borderBottom: '1px solid #222', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <div>
+          <Image
+            src="/nucleo_logo.png"
+            alt="Núcleo Cultural"
+            width={110}
+            height={36}
+            style={{ objectFit: 'contain', filter: 'brightness(0) invert(1)' }}
+          />
+          <div style={{ marginTop: 6, fontSize: 11, color: '#555', letterSpacing: 1, textTransform: 'uppercase' }}>
+            Painel Admin
+          </div>
         </div>
+        {isMobile && (
+          <button
+            onClick={onClose}
+            style={{ background: 'none', border: 'none', color: '#888', fontSize: 20, cursor: 'pointer', padding: 4, lineHeight: 1 }}
+            aria-label="Fechar menu"
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       {/* Nav */}
       <nav style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
-        <NavItem href="/admin" active={pathname === '/admin'} icon="▤">
+        <NavItem href="/admin" active={pathname === '/admin'} icon="▤" onClick={onClose}>
           Dashboard
         </NavItem>
-        <NavItem href="/admin/projects" active={isActive('/admin/projects')} icon="📁">
+        <NavItem href="/admin/projects" active={isActive('/admin/projects')} icon="📁" onClick={onClose}>
           Projetos
         </NavItem>
-        <NavItem href="/admin/clients" active={isActive('/admin/clients')} icon="👥">
+        <NavItem href="/admin/categories" active={isActive('/admin/categories')} icon="🏷️" onClick={onClose}>
+          Categorias
+        </NavItem>
+        <NavItem href="/admin/clients" active={isActive('/admin/clients')} icon="👥" onClick={onClose}>
           Clientes
         </NavItem>
       </nav>
@@ -106,16 +125,19 @@ function NavItem({
   href,
   active,
   icon,
+  onClick,
   children,
 }: {
   href: string
   active: boolean
   icon: string
+  onClick: () => void
   children: React.ReactNode
 }) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       style={{
         display: 'flex',
         alignItems: 'center',
