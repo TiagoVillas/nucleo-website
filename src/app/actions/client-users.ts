@@ -8,6 +8,7 @@ export async function linkClientUser(
 ): Promise<{ success: true } | { error: string }> {
   try {
     // Buscar todos os usuários e filtrar por email
+    // Nota: busca no máximo 1000 usuários. Adequado para uso atual (dezenas de clientes).
     const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers({
       perPage: 1000,
     })
@@ -47,10 +48,11 @@ export async function getClientUserEmails(
   userIds: string[]
 ): Promise<Record<string, string>> {
   if (userIds.length === 0) return {}
+  // Nota: busca no máximo 1000 usuários. Adequado para uso atual (dezenas de clientes).
   const { data: { users }, error } = await supabaseAdmin.auth.admin.listUsers({
     perPage: 1000,
   })
-  if (error) throw new Error(error.message)
+  if (error) return {}
   const result: Record<string, string> = {}
   for (const user of users) {
     if (userIds.includes(user.id)) {
