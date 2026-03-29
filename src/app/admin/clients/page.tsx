@@ -1,12 +1,249 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { getClients, createClient } from '@/services/admin'
-import { useIsMobile } from '@/hooks/useIsMobile'
-import type { Client } from '@/types'
+import { getClients, createClient, getClientById, updateClient, deleteClient, getClientUsers } from '@/services/admin'
+import { linkClientUser, getClientUserEmails, unlinkClientUser } from '@/app/actions/client-users'
+import type { Client, ClientUser } from '@/types'
 import type { ClientFormData } from '@/services/admin'
 
+function TrashIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#e53e3e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14H6L5 6" />
+      <path d="M10 11v6" /><path d="M14 11v6" />
+      <path d="M9 6V4h6v2" />
+    </svg>
+  )
+}
+
+const inputStyle: React.CSSProperties = {
+  width: '100%', padding: '8px 12px', border: '1px solid #ddd',
+  borderRadius: 6, fontSize: 14, boxSizing: 'border-box',
+}
+const labelStyle: React.CSSProperties = {
+  display: 'block', fontSize: 13, color: '#555', marginBottom: 4, fontWeight: 500,
+}
+
+// ─── Modal de edição de cliente ───────────────────────────────────────────────
+function ClientEditModal({ clientId, onClose, onDeleted }: {
+  clientId: string
+  onClose: (updated?: Client) => void
+  onDeleted: (id: string) => void
+}) {
+  const [client, setClient] = useState<Client | null>(null)
+  const [clientUsers, setClientUsers] = useState<ClientUser[]>([])
+  const [userEmails, setUserEmails] = useState<Record<string, string>>({})
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+
+  const [form, setForm] = useState<ClientFormData>({ name: '', company: null, email: null })
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [saveSuccess, setSaveSuccess] = useState('')
+
+  const [linkEmail, setLinkEmail] = useState('')
+  const [linking, setLinking] = useState(false)
+  const [linkError, setLinkError] = useState('')
+  const [linkSuccess, setLinkSuccess] = useState('')
+  const [unlinkingId, setUnlinkingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [c, users] = await Promise.all([getClientById(clientId), getClientUsers(clientId)])
+        if (!c) { setLoadError('Cliente não encontrado.'); return }
+        setClient(c)
+        setForm({ name: c.name, company: c.company, email: c.email })
+        setClientUsers(users)
+        if (users.length > 0) {
+          const emails = await getClientUserEmails(users.map((u) => u.user_id))
+          setUserEmails(emails)
+        }
+      } catch (err) {
+        setLoadError(err instanceof Error ? err.message : 'Erro ao carregar cliente.')
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+
+    // Fecha com Escape
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [clientId, onClose])
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.name.trim()) { setSaveError('Nome é obrigatório.'); return }
+    setSaving(true); setSaveError(''); setSaveSuccess('')
+    try {
+      await updateClient(clientId, { name: form.name, company: form.company || null, email: form.email || null })
+      const updated = { ...client!, name: form.name, company: form.company || null, email: form.email || null }
+      setClient(updated)
+      setSaveSuccess('Salvo com sucesso!')
+      onClose(updated)
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Erro ao salvar.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!confirm(`Excluir o cliente "${client?.name}"? Esta ação não pode ser desfeita.`)) return
+    try {
+      await deleteClient(clientId)
+      onDeleted(clientId)
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Erro ao excluir cliente.')
+    }
+  }
+
+  async function handleLink(e: React.FormEvent) {
+    e.preventDefault()
+    if (!linkEmail.trim()) return
+    setLinking(true); setLinkError(''); setLinkSuccess('')
+    try {
+      const result = await linkClientUser(clientId, linkEmail.trim())
+      if ('error' in result) {
+        setLinkError(result.error)
+      } else {
+        setLinkSuccess('Usuário vinculado com sucesso!')
+        setLinkEmail('')
+        const users = await getClientUsers(clientId)
+        setClientUsers(users)
+        if (users.length > 0) {
+          const emails = await getClientUserEmails(users.map((u) => u.user_id))
+          setUserEmails(emails)
+        }
+      }
+    } catch (err) {
+      setLinkError(err instanceof Error ? err.message : 'Erro ao vincular.')
+    } finally {
+      setLinking(false)
+    }
+  }
+
+  async function handleUnlink(cuId: string) {
+    setLinkSuccess('')
+    if (!confirm('Desvincular este usuário?')) return
+    setUnlinkingId(cuId)
+    const result = await unlinkClientUser(cuId)
+    if ('error' in result) {
+      setLinkError(result.error)
+    } else {
+      const removed = clientUsers.find((u) => u.id === cuId)
+      setClientUsers((prev) => prev.filter((u) => u.id !== cuId))
+      if (removed) setUserEmails((prev) => { const n = { ...prev }; delete n[removed.user_id]; return n })
+    }
+    setUnlinkingId(null)
+  }
+
+  return (
+    <div
+      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+      onClick={() => onClose()}
+    >
+      <div
+        style={{ background: 'white', borderRadius: 10, width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: 'white', zIndex: 1 }}>
+          <h2 style={{ fontSize: 17, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>
+            {loading ? 'Carregando...' : (client?.name ?? '—')}
+          </h2>
+          <button onClick={() => onClose()} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: '#888', lineHeight: 1, padding: '0 4px' }}>✕</button>
+        </div>
+
+        <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {loadError && <p style={{ color: '#e53e3e', fontSize: 13 }}>{loadError}</p>}
+
+          {!loading && client && (
+            <>
+              {/* Dados */}
+              <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: 1, margin: 0 }}>Dados do Cliente</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+                  <div>
+                    <label style={labelStyle}>Nome *</label>
+                    <input style={inputStyle} value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} required />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Empresa</label>
+                    <input style={inputStyle} value={form.company ?? ''} onChange={(e) => setForm((p) => ({ ...p, company: e.target.value || null }))} />
+                  </div>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <label style={labelStyle}>Email</label>
+                    <input type="email" style={inputStyle} value={form.email ?? ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value || null }))} />
+                  </div>
+                </div>
+                {saveError && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{saveError}</p>}
+                {saveSuccess && <p style={{ color: '#7aa832', fontSize: 13, margin: 0 }}>{saveSuccess}</p>}
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button type="submit" disabled={saving} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
+                    {saving ? 'Salvando...' : 'Salvar'}
+                  </button>
+                </div>
+              </form>
+
+              <hr style={{ border: 'none', borderTop: '1px solid #f0f0f0', margin: 0 }} />
+
+              {/* Usuários */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: 1, margin: 0 }}>Usuários com Acesso</h3>
+                {clientUsers.length === 0 ? (
+                  <p style={{ color: '#888', fontSize: 13 }}>Nenhum usuário vinculado.</p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {clientUsers.map((cu) => (
+                      <div key={cu.id} style={{ background: '#f8f9fa', borderRadius: 6, padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: 13, color: '#1a1a1a', wordBreak: 'break-all' }}>{userEmails[cu.user_id] ?? cu.user_id}</span>
+                        <button
+                          onClick={() => handleUnlink(cu.id)}
+                          disabled={unlinkingId === cu.id}
+                          style={{ flexShrink: 0, border: '1px solid #e0e0e0', borderRadius: 5, padding: '3px 8px', background: 'white', cursor: unlinkingId === cu.id ? 'default' : 'pointer', color: '#e53e3e', fontSize: 12, opacity: unlinkingId === cu.id ? 0.4 : 1 }}
+                        >
+                          Desvincular
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <form onSubmit={handleLink} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input type="email" placeholder="email@exemplo.com" value={linkEmail} onChange={(e) => setLinkEmail(e.target.value)} style={{ ...inputStyle, flex: '1 1 180px' }} />
+                  <button type="submit" disabled={linking} style={{ padding: '8px 14px', borderRadius: 6, border: 'none', background: linking ? '#aaa' : '#1a1a1a', color: 'white', cursor: linking ? 'default' : 'pointer', fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap' }}>
+                    {linking ? '...' : 'Vincular'}
+                  </button>
+                </form>
+                {linkError && <p style={{ color: '#e53e3e', fontSize: 12, margin: 0 }}>{linkError}</p>}
+                {linkSuccess && <p style={{ color: '#7aa832', fontSize: 12, margin: 0 }}>{linkSuccess}</p>}
+              </div>
+
+              <hr style={{ border: 'none', borderTop: '1px solid #fecaca', margin: 0 }} />
+
+              {/* Excluir */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                <p style={{ fontSize: 13, color: '#888', margin: 0 }}>Excluir remove todos os dados associados.</p>
+                <button onClick={handleDelete} style={{ padding: '7px 16px', borderRadius: 6, border: 'none', background: '#e53e3e', color: 'white', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>
+                  Excluir cliente
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Página principal ─────────────────────────────────────────────────────────
 export default function AdminClientsPage() {
   const [clients, setClients] = useState<Client[]>([])
   const [loading, setLoading] = useState(true)
@@ -14,8 +251,8 @@ export default function AdminClientsPage() {
   const [form, setForm] = useState<ClientFormData>({ name: '', company: null, email: null })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const isMobile = useIsMobile()
-  const router = useRouter()
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [editingClientId, setEditingClientId] = useState<string | null>(null)
 
   useEffect(() => {
     getClients()
@@ -27,8 +264,7 @@ export default function AdminClientsPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.name.trim()) { setError('Nome é obrigatório.'); return }
-    setSaving(true)
-    setError('')
+    setSaving(true); setError('')
     try {
       const client = await createClient({ name: form.name, company: form.company || null, email: form.email || null })
       setClients((prev) => [client, ...prev])
@@ -41,14 +277,40 @@ export default function AdminClientsPage() {
     }
   }
 
-  const inputStyle: React.CSSProperties = { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 14, boxSizing: 'border-box' }
-  const labelStyle: React.CSSProperties = { display: 'block', fontSize: 13, color: '#555', marginBottom: 4, fontWeight: 500 }
+  async function handleDelete(e: React.MouseEvent, id: string, name: string) {
+    e.stopPropagation()
+    if (!confirm(`Excluir o cliente "${name}"? Esta ação não pode ser desfeita.`)) return
+    setDeletingId(id)
+    try {
+      await deleteClient(id)
+      setClients((prev) => prev.filter((c) => c.id !== id))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao excluir cliente.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  function handleModalClose(updated?: Client) {
+    if (updated) {
+      setClients((prev) => prev.map((c) => c.id === updated.id ? updated : c))
+    }
+    setEditingClientId(null)
+  }
+
+  function handleDeleted(id: string) {
+    setClients((prev) => prev.filter((c) => c.id !== id))
+    setEditingClientId(null)
+  }
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1a1a1a' }}>Clientes</h1>
-        <button onClick={() => { setShowForm((v) => !v); setError('') }} style={{ background: '#95c13d', color: 'white', padding: '8px 16px', borderRadius: 6, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}>
+        <button
+          onClick={() => { setShowForm((v) => !v); setError('') }}
+          style={{ background: '#95c13d', color: 'white', padding: '8px 16px', borderRadius: 6, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}
+        >
           {showForm ? '✕ Cancelar' : '+ Novo Cliente'}
         </button>
       </div>
@@ -56,7 +318,7 @@ export default function AdminClientsPage() {
       {showForm && (
         <form onSubmit={handleSubmit} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 20, marginBottom: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Novo Cliente</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
             <div>
               <label style={labelStyle}>Nome *</label>
               <input style={inputStyle} value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} required />
@@ -79,6 +341,8 @@ export default function AdminClientsPage() {
         </form>
       )}
 
+      {error && !showForm && <p style={{ color: '#e53e3e', marginBottom: 16 }}>{error}</p>}
+
       {loading ? (
         <p style={{ color: '#555' }}>Carregando...</p>
       ) : (
@@ -99,17 +363,24 @@ export default function AdminClientsPage() {
                 </tr>
               )}
               {clients.map((c) => (
-                <tr key={c.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                <tr
+                  key={c.id}
+                  onClick={() => setEditingClientId(c.id)}
+                  style={{ borderBottom: '1px solid #f0f0f0', cursor: 'pointer' }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = '#fafafa')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                >
                   <td style={{ padding: '12px 16px', fontWeight: 500, color: '#1a1a1a' }}>{c.name}</td>
                   <td style={{ padding: '12px 16px', color: '#555' }}>{c.company ?? '—'}</td>
                   <td style={{ padding: '12px 16px', color: '#555' }}>{c.email ?? '—'}</td>
                   <td style={{ padding: '12px 16px' }}>
                     <button
-                      onClick={() => router.push(`/admin/clients/${c.id}`)}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#555', fontSize: 16 }}
-                      title="Editar cliente"
+                      onClick={(e) => handleDelete(e, c.id, c.name)}
+                      disabled={deletingId === c.id}
+                      style={{ background: 'none', border: 'none', cursor: deletingId === c.id ? 'default' : 'pointer', opacity: deletingId === c.id ? 0.4 : 1, padding: 4, display: 'flex', alignItems: 'center' }}
+                      title="Excluir"
                     >
-                      ✏️
+                      <TrashIcon />
                     </button>
                   </td>
                 </tr>
@@ -117,6 +388,14 @@ export default function AdminClientsPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {editingClientId && (
+        <ClientEditModal
+          clientId={editingClientId}
+          onClose={handleModalClose}
+          onDeleted={handleDeleted}
+        />
       )}
     </div>
   )

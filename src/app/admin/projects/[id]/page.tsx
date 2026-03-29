@@ -187,7 +187,7 @@ export default function EditProjectPage() {
   if (!project) return <p style={{ color: '#e53e3e', padding: 16 }}>Projeto não encontrado.</p>
 
   return (
-    <div style={{ maxWidth: 760, width: '100%' }}>
+    <div style={{ width: '100%' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
         <button

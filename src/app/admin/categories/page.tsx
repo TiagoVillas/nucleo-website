@@ -2,8 +2,18 @@
 
 import { useEffect, useState } from 'react'
 import { getCategories, createCategory, deleteCategory } from '@/services/admin'
-import { useIsMobile } from '@/hooks/useIsMobile'
 import type { Category } from '@/types'
+
+function TrashIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e53e3e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14H6L5 6" />
+      <path d="M10 11v6" /><path d="M14 11v6" />
+      <path d="M9 6V4h6v2" />
+    </svg>
+  )
+}
 
 function generateSlug(name: string): string {
   return name
@@ -16,7 +26,6 @@ function generateSlug(name: string): string {
 }
 
 export default function AdminCategoriesPage() {
-  const isMobile = useIsMobile()
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -94,7 +103,7 @@ export default function AdminCategoriesPage() {
           style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 20, marginBottom: 24, display: 'flex', flexDirection: 'column', gap: 14 }}
         >
           <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Nova Categoria</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
             <div>
               <label style={labelStyle}>Nome *</label>
               <input
@@ -157,10 +166,10 @@ export default function AdminCategoriesPage() {
                     <button
                       onClick={() => handleDelete(cat.id, cat.name)}
                       disabled={deletingId === cat.id}
-                      style={{ background: 'none', border: 'none', cursor: deletingId === cat.id ? 'default' : 'pointer', color: '#e53e3e', fontSize: 16, opacity: deletingId === cat.id ? 0.4 : 1 }}
+                      style={{ background: 'none', border: 'none', cursor: deletingId === cat.id ? 'default' : 'pointer', opacity: deletingId === cat.id ? 0.4 : 1, padding: 4, display: 'flex', alignItems: 'center' }}
                       title="Excluir"
                     >
-                      🗑️
+                      <TrashIcon />
                     </button>
                   </td>
                 </tr>
