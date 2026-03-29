@@ -129,6 +129,7 @@ export default function EditProjectPage() {
   async function handleSaveEditInstance(e: React.FormEvent) {
     e.preventDefault()
     if (!editingInstanceId) return
+    if (!editInstanceForm.client_id) { setEditInstanceError('Selecione um cliente.'); return }
     setSavingEditInstance(true)
     setEditInstanceError('')
     try {
@@ -143,6 +144,7 @@ export default function EditProjectPage() {
       })
       setInstances((prev) => prev.map((inst) => inst.id === editingInstanceId ? updated : inst))
       setEditingInstanceId(null)
+      setEditSponsorLogoFile(null)
     } catch (err) {
       setEditInstanceError(err instanceof Error ? err.message : 'Erro ao salvar instância.')
     } finally {
