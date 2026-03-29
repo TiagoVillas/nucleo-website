@@ -88,20 +88,25 @@ export default function ClientDetailPage() {
     setLinking(true)
     setLinkError('')
     setLinkSuccess('')
-    const result = await linkClientUser(clientId, linkEmail.trim())
-    if ('error' in result) {
-      setLinkError(result.error)
-    } else {
-      setLinkSuccess('Usuário vinculado com sucesso!')
-      setLinkEmail('')
-      const users = await getClientUsers(clientId)
-      setClientUsers(users)
-      if (users.length > 0) {
-        const emails = await getClientUserEmails(users.map((u) => u.user_id))
-        setUserEmails(emails)
+    try {
+      const result = await linkClientUser(clientId, linkEmail.trim())
+      if ('error' in result) {
+        setLinkError(result.error)
+      } else {
+        setLinkSuccess('Usuário vinculado com sucesso!')
+        setLinkEmail('')
+        const users = await getClientUsers(clientId)
+        setClientUsers(users)
+        if (users.length > 0) {
+          const emails = await getClientUserEmails(users.map((u) => u.user_id))
+          setUserEmails(emails)
+        }
       }
+    } catch (err) {
+      setLinkError(err instanceof Error ? err.message : 'Erro ao vincular.')
+    } finally {
+      setLinking(false)
     }
-    setLinking(false)
   }
 
   async function handleUnlink(clientUserId: string) {
@@ -111,7 +116,15 @@ export default function ClientDetailPage() {
     if ('error' in result) {
       setLinkError(result.error)
     } else {
+      const removed = clientUsers.find((u) => u.id === clientUserId)
       setClientUsers((prev) => prev.filter((u) => u.id !== clientUserId))
+      if (removed) {
+        setUserEmails((prev) => {
+          const next = { ...prev }
+          delete next[removed.user_id]
+          return next
+        })
+      }
     }
     setUnlinkingId(null)
   }
