@@ -49,6 +49,7 @@ export default function ProjetoClientePage({ params }: { params: Promise<{ id: s
 
       try {
         const clientData = await getClientByUserId(user.id);
+        if (!clientData) { router.push("/dashboard"); return; }
         const instances = await getClientInstances(clientData.id);
         const found = instances.find((i) => i.id === id);
         if (!found) { router.push("/dashboard"); return; }
