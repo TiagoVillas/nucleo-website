@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase-browser";
@@ -34,7 +34,8 @@ function formatDate(dateStr: string | null) {
   });
 }
 
-export default function ProjetoClientePage({ params }: { params: { id: string } }) {
+export default function ProjetoClientePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const router = useRouter();
   const [instance, setInstance] = useState<ProjectInstance | null>(null);
   const [metrics, setMetrics] = useState<ProjectMetrics | null>(null);
@@ -49,14 +50,14 @@ export default function ProjetoClientePage({ params }: { params: { id: string } 
       try {
         const clientData = await getClientByUserId(user.id);
         const instances = await getClientInstances(clientData.id);
-        const found = instances.find((i) => i.id === params.id);
+        const found = instances.find((i) => i.id === id);
         if (!found) { router.push("/dashboard"); return; }
 
         setInstance(found);
 
         const [m, p] = await Promise.all([
-          getInstanceMetrics(params.id),
-          getInstancePresentations(params.id),
+          getInstanceMetrics(id),
+          getInstancePresentations(id),
         ]);
         setMetrics(m);
         setPresentations(p);
@@ -68,7 +69,7 @@ export default function ProjetoClientePage({ params }: { params: { id: string } 
       setLoading(false);
     }
     load();
-  }, [params.id, router]);
+  }, [id, router]);
 
   if (loading) {
     return (

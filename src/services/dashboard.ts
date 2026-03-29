@@ -15,7 +15,7 @@ export async function getClientByUserId(userId: string) {
 export async function getClientInstances(clientId: string) {
   const { data, error } = await supabase
     .from('project_instances')
-    .select('*, project:projects(*), client:clients(*)')
+    .select('*, project:projects(*, category:categories(*)), client:clients(*)')
     .eq('client_id', clientId)
     .order('created_at', { ascending: false })
 
