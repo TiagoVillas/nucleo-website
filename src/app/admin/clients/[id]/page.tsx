@@ -110,6 +110,7 @@ export default function ClientDetailPage() {
   }
 
   async function handleUnlink(clientUserId: string) {
+    setLinkSuccess('')
     if (!confirm('Desvincular este usuário?')) return
     setUnlinkingId(clientUserId)
     const result = await unlinkClientUser(clientUserId)
