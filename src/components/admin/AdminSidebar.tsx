@@ -74,16 +74,16 @@ export default function AdminSidebar({ onClose, isMobile }: Props) {
 
       {/* Nav */}
       <nav style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
-        <NavItem href="/admin" active={pathname === '/admin'} icon="▤" onClick={onClose}>
+        <NavItem href="/admin" active={pathname === '/admin'} icon="▤" onClick={isMobile ? onClose : () => {}}>
           Dashboard
         </NavItem>
-        <NavItem href="/admin/projects" active={isActive('/admin/projects')} icon="📁" onClick={onClose}>
+        <NavItem href="/admin/projects" active={isActive('/admin/projects')} icon="📁" onClick={isMobile ? onClose : () => {}}>
           Projetos
         </NavItem>
-        <NavItem href="/admin/categories" active={isActive('/admin/categories')} icon="🏷️" onClick={onClose}>
+        <NavItem href="/admin/categories" active={isActive('/admin/categories')} icon="🏷️" onClick={isMobile ? onClose : () => {}}>
           Categorias
         </NavItem>
-        <NavItem href="/admin/clients" active={isActive('/admin/clients')} icon="👥" onClick={onClose}>
+        <NavItem href="/admin/clients" active={isActive('/admin/clients')} icon="👥" onClick={isMobile ? onClose : () => {}}>
           Clientes
         </NavItem>
       </nav>
