@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { getClients, createClient } from '@/services/admin'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import type { Client } from '@/types'
@@ -14,6 +15,7 @@ export default function AdminClientsPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const isMobile = useIsMobile()
+  const router = useRouter()
 
   useEffect(() => {
     getClients()
@@ -87,12 +89,13 @@ export default function AdminClientsPage() {
                 <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Nome</th>
                 <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Empresa</th>
                 <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Email</th>
+                <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Ações</th>
               </tr>
             </thead>
             <tbody>
               {clients.length === 0 && (
                 <tr>
-                  <td colSpan={3} style={{ padding: '20px 16px', color: '#888', textAlign: 'center' }}>Nenhum cliente cadastrado.</td>
+                  <td colSpan={4} style={{ padding: '20px 16px', color: '#888', textAlign: 'center' }}>Nenhum cliente cadastrado.</td>
                 </tr>
               )}
               {clients.map((c) => (
@@ -100,6 +103,15 @@ export default function AdminClientsPage() {
                   <td style={{ padding: '12px 16px', fontWeight: 500, color: '#1a1a1a' }}>{c.name}</td>
                   <td style={{ padding: '12px 16px', color: '#555' }}>{c.company ?? '—'}</td>
                   <td style={{ padding: '12px 16px', color: '#555' }}>{c.email ?? '—'}</td>
+                  <td style={{ padding: '12px 16px' }}>
+                    <button
+                      onClick={() => router.push(`/admin/clients/${c.id}`)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#555', fontSize: 16 }}
+                      title="Editar cliente"
+                    >
+                      ✏️
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
