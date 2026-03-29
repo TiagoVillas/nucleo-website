@@ -23,24 +23,55 @@ export async function getClientInstances(clientId: string) {
   return data as ProjectInstance[]
 }
 
-export async function getInstancePresentations(instanceId: string) {
+export async function getInstancePresentations(instanceId: string): Promise<Presentation[]> {
   const { data, error } = await supabase
     .from('presentations')
     .select('*')
     .eq('project_instance_id', instanceId)
-    .order('presentation_date', { ascending: false })
+    .order('presentation_date', { ascending: true })
 
   if (error) throw error
-  return data as Presentation[]
+  return data ?? []
 }
 
-export async function getInstanceMetrics(instanceId: string) {
+export async function getInstanceMetrics(instanceId: string): Promise<ProjectMetrics | null> {
   const { data, error } = await supabase
     .from('project_metrics')
     .select('*')
     .eq('project_instance_id', instanceId)
-    .single()
+    .maybeSingle()
 
   if (error) throw error
-  return data as ProjectMetrics
+  return data
+}
+
+// Busca métricas de várias instâncias de uma vez (para o dashboard)
+export async function getMetricsByInstances(
+  instanceIds: string[]
+): Promise<ProjectMetrics[]> {
+  if (instanceIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('project_metrics')
+    .select('*')
+    .in('project_instance_id', instanceIds)
+  if (error) throw error
+  return data ?? []
+}
+
+// Retorna { [instanceId]: completedCount } para várias instâncias
+export async function getCompletedCountByInstances(
+  instanceIds: string[]
+): Promise<Record<string, number>> {
+  if (instanceIds.length === 0) return {}
+  const { data, error } = await supabase
+    .from('presentations')
+    .select('project_instance_id')
+    .in('project_instance_id', instanceIds)
+    .eq('status', 'completed')
+  if (error) throw error
+  const result: Record<string, number> = {}
+  for (const row of data ?? []) {
+    result[row.project_instance_id] = (result[row.project_instance_id] ?? 0) + 1
+  }
+  return result
 }
