@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react'
 import { getAdminCounts } from '@/services/admin'
 import Link from 'next/link'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 export default function AdminPage() {
   const [counts, setCounts] = useState({ projects: 0, instances: 0, clients: 0 })
   const [loading, setLoading] = useState(true)
+  const isMobile = useIsMobile()
 
   useEffect(() => {
     async function fetchCounts() {
@@ -32,7 +34,7 @@ export default function AdminPage() {
   return (
     <div>
       <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1a1a1a', marginBottom: 24 }}>Dashboard</h1>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 16 }}>
         {card(counts.projects, 'Projetos', '/admin/projects')}
         {card(counts.instances, 'Instâncias', '/admin/projects')}
         {card(counts.clients, 'Clientes', '/admin/clients')}

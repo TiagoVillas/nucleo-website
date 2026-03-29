@@ -60,7 +60,7 @@ export default function AdminProjectsPage() {
       {loading ? (
         <p style={{ color: '#555' }}>Carregando...</p>
       ) : (
-        <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', overflow: 'hidden' }}>
+        <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', overflow: 'hidden', overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
             <thead>
               <tr style={{ background: '#f8f9fa', borderBottom: '1px solid #e0e0e0' }}>

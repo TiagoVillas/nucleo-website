@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { getProjectById, getCategories, updateProject, getInstancesByProject, createInstance, getClients } from '@/services/admin'
 import { uploadImage } from '@/services/upload'
 import { generateSlug } from '@/utils/slug'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import type { Project, Category, ProjectInstance, Client } from '@/types'
 import type { ProjectFormData, InstanceFormData } from '@/services/admin'
 
@@ -21,6 +22,7 @@ export default function EditProjectPage() {
   const [loadingPage, setLoadingPage] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [savingProject, setSavingProject] = useState(false)
+  const isMobile = useIsMobile()
   const [savingInstance, setSavingInstance] = useState(false)
   const [projectError, setProjectError] = useState('')
   const [projectSuccess, setProjectSuccess] = useState('')
@@ -136,7 +138,7 @@ export default function EditProjectPage() {
           <textarea style={{ ...inputStyle, minHeight: 80, resize: 'vertical' }} value={form.description ?? ''} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16 }}>
           <div>
             <label style={labelStyle}>Categoria</label>
             <select style={inputStyle} value={form.category_id ?? ''} onChange={(e) => setForm((p) => ({ ...p, category_id: e.target.value }))}>
@@ -222,7 +224,7 @@ export default function EditProjectPage() {
 
         {showInstanceForm && (
           <form onSubmit={handleCreateInstance} style={{ background: '#f8f9fa', borderRadius: 6, padding: 16, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
               <div>
                 <label style={labelStyle}>Cliente *</label>
                 <select style={inputStyle} value={instanceForm.client_id} onChange={(e) => setInstanceForm((p) => ({ ...p, client_id: e.target.value }))} required>

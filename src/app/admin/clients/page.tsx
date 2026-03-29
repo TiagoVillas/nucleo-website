@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { getClients, createClient } from '@/services/admin'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import type { Client } from '@/types'
 import type { ClientFormData } from '@/services/admin'
 
@@ -12,6 +13,7 @@ export default function AdminClientsPage() {
   const [form, setForm] = useState<ClientFormData>({ name: '', company: null, email: null })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const isMobile = useIsMobile()
 
   useEffect(() => {
     getClients()
@@ -52,7 +54,7 @@ export default function AdminClientsPage() {
       {showForm && (
         <form onSubmit={handleSubmit} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 20, marginBottom: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Novo Cliente</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 14 }}>
             <div>
               <label style={labelStyle}>Nome *</label>
               <input style={inputStyle} value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} required />
@@ -78,7 +80,7 @@ export default function AdminClientsPage() {
       {loading ? (
         <p style={{ color: '#555' }}>Carregando...</p>
       ) : (
-        <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', overflow: 'hidden' }}>
+        <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', overflow: 'hidden', overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
             <thead>
               <tr style={{ background: '#f8f9fa', borderBottom: '1px solid #e0e0e0' }}>

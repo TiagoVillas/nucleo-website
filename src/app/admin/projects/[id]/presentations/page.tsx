@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { getInstancesByProject } from '@/services/admin'
 import { getPresentationsByInstance, getMetricsByInstance, createPresentation, updatePresentation, deletePresentation, upsertMetrics } from '@/services/presentations'
 import { uploadImage } from '@/services/upload'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import type { ProjectInstance, Presentation } from '@/types'
 import type { PresentationFormData, MetricsFormData } from '@/services/presentations'
 
@@ -43,6 +44,7 @@ export default function PresentationsPage() {
   const [metricsSuccess, setMetricsSuccess] = useState('')
   const [deleteError, setDeleteError] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const isMobile = useIsMobile()
 
   useEffect(() => {
     getInstancesByProject(projectId)
@@ -172,7 +174,7 @@ export default function PresentationsPage() {
 
             {showForm && (
               <form key={editingId ?? 'new'} onSubmit={handleSubmit} style={{ background: '#f8f9fa', borderRadius: 6, padding: 16, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
                   <div>
                     <label style={labelStyle}>Título</label>
                     <input style={inputStyle} value={form.title ?? ''} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value || null }))} />
@@ -249,7 +251,7 @@ export default function PresentationsPage() {
           {/* Métricas */}
           <form onSubmit={handleSaveMetrics} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 24, opacity: loadingMetrics ? 0.6 : 1 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, color: '#1a1a1a', marginBottom: 16 }}>Métricas da Instância</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 16 }}>
               <div>
                 <label style={labelStyle}>Pessoas impactadas</label>
                 <input type="number" style={inputStyle} value={metrics.people_impacted} onChange={(e) => setMetrics((p) => ({ ...p, people_impacted: Number(e.target.value) }))} min={0} disabled={loadingMetrics} />
