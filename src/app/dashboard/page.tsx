@@ -28,6 +28,11 @@ export default function DashboardPage() {
 
       try {
         const clientData = await getClientByUserId(user.id);
+        if (!clientData) {
+          // Usuário autenticado mas sem cliente vinculado — estado normal, mostra vazio
+          setLoading(false);
+          return;
+        }
         setClient(clientData);
         const instancesData = await getClientInstances(clientData.id);
         setInstances(instancesData);
@@ -43,12 +48,8 @@ export default function DashboardPage() {
           setMetricsMap(mMap);
           setCompletedMap(completed);
         }
-      } catch (err) {
-        // Only show error for unexpected failures (client not linked = normal, show empty state)
-        const msg = err instanceof Error ? err.message : ''
-        if (!msg.includes('JSON object requested') && !msg.includes('PGRST116')) {
-          setError('Não foi possível carregar os projetos. Tente novamente.')
-        }
+      } catch {
+        setError('Não foi possível carregar os projetos. Tente novamente.')
       }
 
       setLoading(false);

@@ -1,15 +1,15 @@
 import { supabase } from '@/lib/supabase-browser'
 import type { Client, ProjectInstance, Presentation, ProjectMetrics } from '@/types'
 
-export async function getClientByUserId(userId: string) {
+export async function getClientByUserId(userId: string): Promise<Client | null> {
   const { data, error } = await supabase
     .from('client_users')
     .select('client:clients(*)')
     .eq('user_id', userId)
-    .single()
+    .maybeSingle()
 
   if (error) throw error
-  return data.client as unknown as Client
+  return (data?.client as unknown as Client) ?? null
 }
 
 export async function getClientInstances(clientId: string) {
