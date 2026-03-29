@@ -48,7 +48,8 @@ export default function DashboardPage() {
           setMetricsMap(mMap);
           setCompletedMap(completed);
         }
-      } catch {
+      } catch (err) {
+        console.error('[dashboard] load error:', err)
         setError('Não foi possível carregar os projetos. Tente novamente.')
       }
 
