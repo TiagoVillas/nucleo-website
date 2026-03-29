@@ -2,37 +2,52 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { supabase } from "@/lib/supabase-browser";
-import { getClientByUserId } from "@/services/dashboard";
-import { getClientInstances } from "@/services/dashboard";
-import type { Client, ProjectInstance } from "@/types";
+import {
+  getClientByUserId,
+  getClientInstances,
+  getMetricsByInstances,
+  getCompletedCountByInstances,
+} from "@/services/dashboard";
+import type { Client, ProjectInstance, ProjectMetrics } from "@/types";
 
 export default function DashboardPage() {
   const router = useRouter();
   const [client, setClient] = useState<Client | null>(null);
   const [instances, setInstances] = useState<ProjectInstance[]>([]);
+  const [metricsMap, setMetricsMap] = useState<Record<string, ProjectMetrics>>({});
+  const [completedMap, setCompletedMap] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        router.push("/login");
-        return;
-      }
+      if (!user) { router.push("/login"); return; }
 
       try {
         const clientData = await getClientByUserId(user.id);
         setClient(clientData);
         const instancesData = await getClientInstances(clientData.id);
         setInstances(instancesData);
+
+        if (instancesData.length > 0) {
+          const ids = instancesData.map((i) => i.id);
+          const [metrics, completed] = await Promise.all([
+            getMetricsByInstances(ids),
+            getCompletedCountByInstances(ids),
+          ]);
+          const mMap: Record<string, ProjectMetrics> = {};
+          for (const m of metrics) mMap[m.project_instance_id] = m;
+          setMetricsMap(mMap);
+          setCompletedMap(completed);
+        }
       } catch {
         // usuário sem cliente associado ainda
       }
 
       setLoading(false);
     }
-
     load();
   }, [router]);
 
@@ -48,12 +63,8 @@ export default function DashboardPage() {
   }
 
   return (
-    <div
-      className="min-h-[calc(100vh-64px)]"
-      style={{ backgroundColor: "var(--color-bg-alt)" }}
-    >
+    <div className="min-h-[calc(100vh-64px)]" style={{ backgroundColor: "var(--color-bg-alt)" }}>
       <div className="max-w-5xl mx-auto px-6 py-12">
-        {/* Saudação */}
         <div className="mb-10">
           <h1
             className="text-3xl font-bold mb-1"
@@ -66,7 +77,6 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {/* Projetos */}
         <h2
           className="text-sm font-semibold uppercase tracking-widest mb-6"
           style={{ color: "var(--color-text-secondary)" }}
@@ -95,47 +105,86 @@ export default function DashboardPage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {instances.map((instance) => (
-              <div
-                key={instance.id}
-                className="bg-white rounded-xl p-6 shadow-sm border cursor-pointer hover:shadow-md transition-shadow"
-                style={{ borderColor: "#eeeeee" }}
-                onClick={() => router.push(`/dashboard/projeto/${instance.id}`)}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 className="font-semibold mb-1" style={{ color: "var(--color-text)" }}>
-                      {instance.project?.title ?? "Projeto"}
-                    </h3>
-                    {instance.project?.category && (
-                      <span
-                        className="text-xs px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: "var(--color-primary-light)", color: "var(--color-primary-dark)" }}
+          <div className="flex flex-col gap-4">
+            {instances.map((instance) => {
+              const metrics = metricsMap[instance.id];
+              const completed = completedMap[instance.id] ?? 0;
+              const project = instance.project;
+
+              return (
+                <div
+                  key={instance.id}
+                  className="bg-white rounded-xl border overflow-hidden cursor-pointer hover:shadow-md transition-shadow flex"
+                  style={{ borderColor: "#eeeeee", minHeight: 120 }}
+                  onClick={() => router.push(`/dashboard/projeto/${instance.id}`)}
+                >
+                  {/* Imagem de capa */}
+                  <div className="relative shrink-0" style={{ width: "35%", minWidth: 120, maxWidth: 200 }}>
+                    {project?.cover_image ? (
+                      <Image
+                        src={project.cover_image}
+                        alt={project.title}
+                        fill
+                        className="object-cover"
+                        sizes="200px"
+                      />
+                    ) : (
+                      <div
+                        className="w-full h-full flex items-center justify-center text-2xl font-bold"
+                        style={{ backgroundColor: "var(--color-primary-light)", color: "var(--color-primary)" }}
                       >
-                        {instance.project.category.name}
-                      </span>
+                        {project?.title?.[0]?.toUpperCase() ?? "P"}
+                      </div>
                     )}
                   </div>
-                  <span
-                    className="text-xs px-2 py-1 rounded-full font-medium shrink-0"
-                    style={{
-                      backgroundColor: instance.status === "running" ? "#dcfce7" : instance.status === "planned" ? "#fef9c3" : "#f3f4f6",
-                      color: instance.status === "running" ? "#166534" : instance.status === "planned" ? "#854d0e" : "#374151",
-                    }}
-                  >
-                    {instance.status === "running" ? "Em andamento" : instance.status === "planned" ? "Planejado" : "Concluído"}
-                  </span>
+
+                  {/* Conteúdo */}
+                  <div className="flex flex-col justify-between p-4 flex-1 min-w-0">
+                    <div>
+                      {project?.category && (
+                        <span
+                          className="inline-block text-xs px-2 py-0.5 rounded-full mb-1"
+                          style={{ backgroundColor: "var(--color-primary-light)", color: "var(--color-primary-dark)" }}
+                        >
+                          {project.category.name}
+                        </span>
+                      )}
+                      <h3 className="font-semibold text-base leading-snug mb-1" style={{ color: "var(--color-text)" }}>
+                        {project?.title ?? "Projeto"}
+                      </h3>
+                      {project?.description && (
+                        <p
+                          className="text-xs line-clamp-2"
+                          style={{ color: "var(--color-text-secondary)" }}
+                        >
+                          {project.description}
+                        </p>
+                      )}
+                    </div>
+
+                    {metrics && (
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        <span
+                          className="text-xs px-2 py-0.5 rounded-full font-medium"
+                          style={{
+                            backgroundColor: completed > 0 ? "#dcfce7" : "#f3f4f6",
+                            color: completed > 0 ? "#166534" : "#6b7280",
+                          }}
+                        >
+                          {completed}/{metrics.presentations_count} apresentações concluídas
+                        </span>
+                        <span
+                          className="text-xs px-2 py-0.5 rounded-full font-medium"
+                          style={{ backgroundColor: "#f3f4f6", color: "#6b7280" }}
+                        >
+                          {metrics.people_impacted.toLocaleString("pt-BR")} pessoas impactadas
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                {(instance.start_date || instance.end_date) && (
-                  <p className="text-xs mt-3" style={{ color: "var(--color-text-secondary)" }}>
-                    {instance.start_date && new Date(instance.start_date).toLocaleDateString("pt-BR")}
-                    {instance.start_date && instance.end_date && " → "}
-                    {instance.end_date && new Date(instance.end_date).toLocaleDateString("pt-BR")}
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
