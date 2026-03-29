@@ -36,7 +36,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 transform: sidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
                 transition: 'transform 0.25s ease',
               }
-            : {}
+            : {
+                position: 'sticky',
+                top: 0,
+                height: '100vh',
+                flexShrink: 0,
+                overflowY: 'auto',
+              }
         }
       >
         <AdminSidebar onClose={() => setSidebarOpen(false)} isMobile={isMobile} />

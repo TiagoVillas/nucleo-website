@@ -42,6 +42,7 @@ export default function AdminSidebar({ onClose, isMobile }: Props) {
         background: '#111111',
         display: 'flex',
         flexDirection: 'column',
+        height: '100%',
         minHeight: '100vh',
         flexShrink: 0,
         borderRight: '1px solid #222',
@@ -50,13 +51,15 @@ export default function AdminSidebar({ onClose, isMobile }: Props) {
       {/* Logo + botão fechar no mobile */}
       <div style={{ padding: '28px 24px 20px', borderBottom: '1px solid #222', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div>
-          <Image
-            src="/nucleo_logo.png"
-            alt="Núcleo Cultural"
-            width={110}
-            height={36}
-            style={{ objectFit: 'contain', filter: 'brightness(0) invert(1)' }}
-          />
+          <Link href="/" style={{ display: 'inline-block' }}>
+            <Image
+              src="/nucleo_logo.png"
+              alt="Núcleo Cultural"
+              width={110}
+              height={36}
+              style={{ objectFit: 'contain', filter: 'brightness(0) invert(1)' }}
+            />
+          </Link>
           <div style={{ marginTop: 6, fontSize: 11, color: '#555', letterSpacing: 1, textTransform: 'uppercase' }}>
             Painel Admin
           </div>
