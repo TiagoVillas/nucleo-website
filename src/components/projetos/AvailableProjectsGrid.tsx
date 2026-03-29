@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import type { Project } from "@/types";
+import ProjectModal from "./ProjectModal";
 
-function AvailableProjectCard({ project }: { project: Project }) {
+function AvailableProjectCard({ project, onClick }: { project: Project; onClick: () => void }) {
   return (
-    <div
-      className="group flex flex-col rounded-2xl border overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
+    <button
+      onClick={onClick}
+      className="group flex flex-col rounded-2xl border overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1 text-left w-full"
       style={{ borderColor: "#e5e7eb", backgroundColor: "var(--color-bg)" }}
     >
       {/* Cover image */}
@@ -75,7 +77,7 @@ function AvailableProjectCard({ project }: { project: Project }) {
           </p>
         )}
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -85,6 +87,7 @@ export default function AvailableProjectsGrid({
   projects: Project[];
 }) {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   const categories = Array.from(
     new Map(
@@ -159,9 +162,13 @@ export default function AvailableProjectsGrid({
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {filtered.map((project) => (
-            <AvailableProjectCard key={project.id} project={project} />
+            <AvailableProjectCard key={project.id} project={project} onClick={() => setSelectedProject(project)} />
           ))}
         </div>
+      )}
+
+      {selectedProject && (
+        <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
       )}
     </div>
   );

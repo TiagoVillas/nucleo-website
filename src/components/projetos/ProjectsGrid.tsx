@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import type { Project } from "@/types";
+import ProjectModal from "./ProjectModal";
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({ project, onClick }: { project: Project; onClick: () => void }) {
   return (
-    <Link
-      href={`/projetos/${project.slug}`}
-      className="group flex flex-col rounded-2xl overflow-hidden border transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
+    <button
+      onClick={onClick}
+      className="group flex flex-col rounded-2xl overflow-hidden border transition-all duration-200 hover:shadow-lg hover:-translate-y-1 text-left w-full"
       style={{ borderColor: "#e5e7eb" }}
     >
       {/* Cover image */}
@@ -127,12 +127,13 @@ function ProjectCard({ project }: { project: Project }) {
           </div>
         )}
       </div>
-    </Link>
+    </button>
   );
 }
 
 export default function ProjectsGrid({ projects }: { projects: Project[] }) {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   // Extract unique categories from projects
   const categories = Array.from(
@@ -210,9 +211,13 @@ export default function ProjectsGrid({ projects }: { projects: Project[] }) {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {filtered.map((project) => (
-            <ProjectCard key={project.id} project={project} />
+            <ProjectCard key={project.id} project={project} onClick={() => setSelectedProject(project)} />
           ))}
         </div>
+      )}
+
+      {selectedProject && (
+        <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
       )}
     </div>
   );
