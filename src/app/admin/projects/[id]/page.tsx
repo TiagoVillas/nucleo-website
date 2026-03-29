@@ -6,9 +6,30 @@ import Link from 'next/link'
 import { getProjectById, getCategories, updateProject, getInstancesByProject, createInstance, getClients, updateInstance, deleteInstance } from '@/services/admin'
 import { uploadImage } from '@/services/upload'
 import { generateSlug } from '@/utils/slug'
-import { useIsMobile } from '@/hooks/useIsMobile'
 import type { Project, Category, ProjectInstance, Client } from '@/types'
 import type { ProjectFormData, InstanceFormData } from '@/services/admin'
+
+function TrashIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#e53e3e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14H6L5 6" />
+      <path d="M10 11v6" /><path d="M14 11v6" />
+      <path d="M9 6V4h6v2" />
+    </svg>
+  )
+}
+
+const inputStyle: React.CSSProperties = {
+  width: '100%', padding: '8px 12px', border: '1px solid #ddd',
+  borderRadius: 6, fontSize: 14, boxSizing: 'border-box',
+}
+const labelStyle: React.CSSProperties = {
+  display: 'block', fontSize: 13, color: '#555', marginBottom: 4, fontWeight: 500,
+}
+const STATUS_LABELS: Record<string, string> = {
+  running: 'Em execução', completed: 'Concluída', planned: 'Planejada',
+}
 
 export default function EditProjectPage() {
   const router = useRouter()
@@ -22,7 +43,6 @@ export default function EditProjectPage() {
   const [loadingPage, setLoadingPage] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [savingProject, setSavingProject] = useState(false)
-  const isMobile = useIsMobile()
   const [savingInstance, setSavingInstance] = useState(false)
   const [projectError, setProjectError] = useState('')
   const [projectSuccess, setProjectSuccess] = useState('')
@@ -34,12 +54,10 @@ export default function EditProjectPage() {
   const [form, setForm] = useState<Omit<ProjectFormData, 'cover_image'> & { cover_image: string }>({
     title: '', slug: '', description: '', category_id: '', cover_image: '', temporada: '', is_available: true,
   })
-
   const [instanceForm, setInstanceForm] = useState<Omit<InstanceFormData, 'project_id'>>({
     client_id: '', sponsor_name: '', sponsor_logo: null, start_date: '', end_date: '', status: 'planned',
   })
   const [sponsorLogoFile, setSponsorLogoFile] = useState<File | null>(null)
-
   const [editingInstanceId, setEditingInstanceId] = useState<string | null>(null)
   const [editInstanceForm, setEditInstanceForm] = useState<Omit<InstanceFormData, 'project_id'>>({
     client_id: '', sponsor_name: '', sponsor_logo: null, start_date: '', end_date: '', status: 'planned',
@@ -136,13 +154,12 @@ export default function EditProjectPage() {
       let sponsor_logo = editInstanceForm.sponsor_logo
       if (editSponsorLogoFile) sponsor_logo = await uploadImage(editSponsorLogoFile, 'sponsors')
       const updated = await updateInstance(editingInstanceId, {
-        ...editInstanceForm,
-        sponsor_logo,
+        ...editInstanceForm, sponsor_logo,
         start_date: editInstanceForm.start_date || null,
         end_date: editInstanceForm.end_date || null,
         sponsor_name: editInstanceForm.sponsor_name || null,
       })
-      setInstances((prev) => prev.map((inst) => inst.id === editingInstanceId ? updated : inst))
+      setInstances((prev) => prev.map((i) => i.id === editingInstanceId ? updated : i))
       setEditingInstanceId(null)
       setEditSponsorLogoFile(null)
     } catch (err) {
@@ -157,7 +174,7 @@ export default function EditProjectPage() {
     setDeletingInstanceId(id)
     try {
       await deleteInstance(id)
-      setInstances((prev) => prev.filter((inst) => inst.id !== id))
+      setInstances((prev) => prev.filter((i) => i.id !== id))
     } catch (err) {
       setInstanceError(err instanceof Error ? err.message : 'Erro ao excluir instância.')
     } finally {
@@ -165,25 +182,24 @@ export default function EditProjectPage() {
     }
   }
 
-  if (loadingPage) return <p style={{ color: '#555' }}>Carregando...</p>
-  if (loadError) return <p style={{ color: '#e53e3e' }}>{loadError}</p>
-  if (!project) return <p style={{ color: '#e53e3e' }}>Projeto não encontrado.</p>
-
-  const inputStyle: React.CSSProperties = { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 14, boxSizing: 'border-box' }
-  const labelStyle: React.CSSProperties = { display: 'block', fontSize: 13, color: '#555', marginBottom: 4, fontWeight: 500 }
-
-  const statusLabels: Record<string, string> = { running: 'Em execução', completed: 'Concluída', planned: 'Planejada' }
+  if (loadingPage) return <p style={{ color: '#555', padding: 16 }}>Carregando...</p>
+  if (loadError) return <p style={{ color: '#e53e3e', padding: 16 }}>{loadError}</p>
+  if (!project) return <p style={{ color: '#e53e3e', padding: 16 }}>Projeto não encontrado.</p>
 
   return (
-    <div style={{ maxWidth: 700 }}>
+    <div style={{ maxWidth: 760, width: '100%' }}>
+      {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-        <button onClick={() => router.push('/admin/projects')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#555', fontSize: 20 }}>←</button>
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1a1a1a' }}>Editar Projeto</h1>
+        <button
+          onClick={() => router.push('/admin/projects')}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#555', fontSize: 20, flexShrink: 0 }}
+        >←</button>
+        <h1 style={{ fontSize: 22, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Editar Projeto</h1>
       </div>
 
       {/* Formulário do projeto */}
-      <form onSubmit={handleSaveProject} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 32 }}>
-        <h2 style={{ fontSize: 16, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Dados do Projeto</h2>
+      <form onSubmit={handleSaveProject} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 20, display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 24 }}>
+        <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Dados do Projeto</h2>
 
         <div>
           <label style={labelStyle}>Título *</label>
@@ -200,7 +216,8 @@ export default function EditProjectPage() {
           <textarea style={{ ...inputStyle, minHeight: 80, resize: 'vertical' }} value={form.description ?? ''} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16 }}>
+        {/* Categoria + Temporada lado a lado quando possível */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
           <div>
             <label style={labelStyle}>Categoria</label>
             <select style={inputStyle} value={form.category_id ?? ''} onChange={(e) => setForm((p) => ({ ...p, category_id: e.target.value }))}>
@@ -214,9 +231,9 @@ export default function EditProjectPage() {
           </div>
         </div>
 
+        {/* Imagem de capa */}
         <div>
           <label style={labelStyle}>Imagem de Capa</label>
-          {/* Preview: mostra nova imagem selecionada ou a atual */}
           {(imagePreview || form.cover_image) && (
             <div style={{ marginBottom: 10, position: 'relative', display: 'inline-block' }}>
               <img
@@ -231,8 +248,8 @@ export default function EditProjectPage() {
               )}
             </div>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <label style={{ cursor: 'pointer', padding: '7px 14px', borderRadius: 6, border: '1px solid #ddd', fontSize: 13, background: '#f8f9fa', color: '#444', fontWeight: 500 }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <label style={{ cursor: 'pointer', padding: '7px 14px', borderRadius: 6, border: '1px solid #ddd', fontSize: 13, background: '#f8f9fa', color: '#444', fontWeight: 500, whiteSpace: 'nowrap' }}>
               {imageFile ? imageFile.name : (form.cover_image ? 'Trocar imagem' : 'Selecionar imagem')}
               <input
                 type="file"
@@ -246,11 +263,7 @@ export default function EditProjectPage() {
               />
             </label>
             {imageFile && (
-              <button
-                type="button"
-                onClick={() => { setImageFile(null); setImagePreview(null) }}
-                style={{ fontSize: 12, color: '#e53e3e', background: 'none', border: 'none', cursor: 'pointer' }}
-              >
+              <button type="button" onClick={() => { setImageFile(null); setImagePreview(null) }} style={{ fontSize: 12, color: '#e53e3e', background: 'none', border: 'none', cursor: 'pointer' }}>
                 ✕ Cancelar
               </button>
             )}
@@ -258,68 +271,54 @@ export default function EditProjectPage() {
           <p style={{ fontSize: 11, color: '#aaa', marginTop: 4 }}>JPG, PNG ou WebP · máx 5 MB</p>
         </div>
 
+        {/* Disponível */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <label style={{ ...labelStyle, marginBottom: 0 }}>Disponível</label>
-          <button type="button" onClick={() => setForm((p) => ({ ...p, is_available: !p.is_available }))} style={{ padding: '4px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', background: form.is_available ? '#95c13d' : '#e0e0e0', color: form.is_available ? 'white' : '#555', fontWeight: 600, fontSize: 13 }}>
+          <button
+            type="button"
+            onClick={() => setForm((p) => ({ ...p, is_available: !p.is_available }))}
+            style={{ padding: '4px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', background: form.is_available ? '#95c13d' : '#e0e0e0', color: form.is_available ? 'white' : '#555', fontWeight: 600, fontSize: 13 }}
+          >
             {form.is_available ? 'Sim' : 'Não'}
           </button>
         </div>
 
-        {projectError && <p style={{ color: '#e53e3e', fontSize: 13 }}>{projectError}</p>}
+        {projectError && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{projectError}</p>}
+        {projectSuccess && <p style={{ color: '#95c13d', fontSize: 13, margin: 0 }}>{projectSuccess}</p>}
 
-        {projectSuccess && <p style={{ color: '#95c13d', fontSize: 13, marginBottom: 8 }}>{projectSuccess}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <button type="submit" disabled={savingProject} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: savingProject ? '#aaa' : '#95c13d', color: 'white', cursor: savingProject ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
+          <button
+            type="submit"
+            disabled={savingProject}
+            style={{ padding: '9px 22px', borderRadius: 6, border: 'none', background: savingProject ? '#aaa' : '#95c13d', color: 'white', cursor: savingProject ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}
+          >
             {savingProject ? 'Salvando...' : 'Salvar Projeto'}
           </button>
         </div>
       </form>
 
-      {/* Seção de instâncias */}
-      <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 24 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Instâncias</h2>
-          <button onClick={() => setShowInstanceForm((v) => !v)} style={{ padding: '6px 14px', borderRadius: 6, border: 'none', background: '#1a1a1a', color: 'white', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+      {/* Instâncias */}
+      <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12 }}>
+          <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Instâncias</h2>
+          <button
+            onClick={() => setShowInstanceForm((v) => !v)}
+            style={{ padding: '6px 14px', borderRadius: 6, border: 'none', background: '#1a1a1a', color: 'white', cursor: 'pointer', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}
+          >
             {showInstanceForm ? '✕ Cancelar' : '+ Nova Instância'}
           </button>
         </div>
 
+        {/* Formulário nova instância */}
         {showInstanceForm && (
           <form onSubmit={handleCreateInstance} style={{ background: '#f8f9fa', borderRadius: 6, padding: 16, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
-              <div>
-                <label style={labelStyle}>Cliente *</label>
-                <select style={inputStyle} value={instanceForm.client_id} onChange={(e) => setInstanceForm((p) => ({ ...p, client_id: e.target.value }))} required>
-                  <option value="">Selecionar...</option>
-                  {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Status</label>
-                <select style={inputStyle} value={instanceForm.status} onChange={(e) => setInstanceForm((p) => ({ ...p, status: e.target.value as InstanceFormData['status'] }))}>
-                  <option value="planned">Planejada</option>
-                  <option value="running">Em execução</option>
-                  <option value="completed">Concluída</option>
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Patrocinador</label>
-                <input style={inputStyle} value={instanceForm.sponsor_name ?? ''} onChange={(e) => setInstanceForm((p) => ({ ...p, sponsor_name: e.target.value }))} />
-              </div>
-              <div>
-                <label style={labelStyle}>Logo do Patrocinador</label>
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setSponsorLogoFile(e.target.files?.[0] ?? null)} style={{ fontSize: 13 }} />
-              </div>
-              <div>
-                <label style={labelStyle}>Data Início</label>
-                <input type="date" style={inputStyle} value={instanceForm.start_date ?? ''} onChange={(e) => setInstanceForm((p) => ({ ...p, start_date: e.target.value }))} />
-              </div>
-              <div>
-                <label style={labelStyle}>Data Fim</label>
-                <input type="date" style={inputStyle} value={instanceForm.end_date ?? ''} onChange={(e) => setInstanceForm((p) => ({ ...p, end_date: e.target.value }))} />
-              </div>
-            </div>
-            {instanceError && <p style={{ color: '#e53e3e', fontSize: 13 }}>{instanceError}</p>}
+            <InstanceFields
+              values={instanceForm}
+              clients={clients}
+              onChangeForm={(v) => setInstanceForm(v)}
+              onChangeFile={(f) => setSponsorLogoFile(f)}
+            />
+            {instanceError && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{instanceError}</p>}
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button type="submit" disabled={savingInstance} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: savingInstance ? '#aaa' : '#95c13d', color: 'white', cursor: savingInstance ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
                 {savingInstance ? 'Criando...' : 'Criar Instância'}
@@ -328,6 +327,7 @@ export default function EditProjectPage() {
           </form>
         )}
 
+        {/* Lista de instâncias */}
         {instances.length === 0 ? (
           <p style={{ color: '#888', fontSize: 14 }}>Nenhuma instância criada.</p>
         ) : (
@@ -335,55 +335,23 @@ export default function EditProjectPage() {
             {instances.map((inst) => (
               <div key={inst.id}>
                 {editingInstanceId === inst.id ? (
-                  /* Form de edição inline */
                   <form
                     onSubmit={handleSaveEditInstance}
-                    style={{ background: '#f0f4e8', borderRadius: 6, padding: 16, marginBottom: 8, display: 'flex', flexDirection: 'column', gap: 12, border: '1px solid #c5d89a' }}
+                    style={{ background: '#f0f4e8', borderRadius: 6, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, border: '1px solid #c5d89a' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontWeight: 600, fontSize: 14, color: '#1a1a1a' }}>Editando instância</span>
-                      <button
-                        type="button"
-                        onClick={() => setEditingInstanceId(null)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: 13 }}
-                      >
+                      <button type="button" onClick={() => setEditingInstanceId(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: 13 }}>
                         ✕ Cancelar
                       </button>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
-                      <div>
-                        <label style={labelStyle}>Cliente *</label>
-                        <select style={inputStyle} value={editInstanceForm.client_id} onChange={(e) => setEditInstanceForm((p) => ({ ...p, client_id: e.target.value }))} required>
-                          <option value="">Selecionar...</option>
-                          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                        </select>
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Status</label>
-                        <select style={inputStyle} value={editInstanceForm.status} onChange={(e) => setEditInstanceForm((p) => ({ ...p, status: e.target.value as InstanceFormData['status'] }))}>
-                          <option value="planned">Planejada</option>
-                          <option value="running">Em execução</option>
-                          <option value="completed">Concluída</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Patrocinador</label>
-                        <input style={inputStyle} value={editInstanceForm.sponsor_name ?? ''} onChange={(e) => setEditInstanceForm((p) => ({ ...p, sponsor_name: e.target.value }))} />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Logo do Patrocinador</label>
-                        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setEditSponsorLogoFile(e.target.files?.[0] ?? null)} style={{ fontSize: 13 }} />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Data Início</label>
-                        <input type="date" style={inputStyle} value={editInstanceForm.start_date ?? ''} onChange={(e) => setEditInstanceForm((p) => ({ ...p, start_date: e.target.value }))} />
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Data Fim</label>
-                        <input type="date" style={inputStyle} value={editInstanceForm.end_date ?? ''} onChange={(e) => setEditInstanceForm((p) => ({ ...p, end_date: e.target.value }))} />
-                      </div>
-                    </div>
-                    {editInstanceError && <p style={{ color: '#e53e3e', fontSize: 13 }}>{editInstanceError}</p>}
+                    <InstanceFields
+                      values={editInstanceForm}
+                      clients={clients}
+                      onChangeForm={(v) => setEditInstanceForm(v)}
+                      onChangeFile={(f) => setEditSponsorLogoFile(f)}
+                    />
+                    {editInstanceError && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{editInstanceError}</p>}
                     <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                       <button type="submit" disabled={savingEditInstance} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: savingEditInstance ? '#aaa' : '#95c13d', color: 'white', cursor: savingEditInstance ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
                         {savingEditInstance ? 'Salvando...' : 'Salvar'}
@@ -391,33 +359,38 @@ export default function EditProjectPage() {
                     </div>
                   </form>
                 ) : (
-                  /* Card de exibição */
-                  <div style={{ background: '#f8f9fa', borderRadius: 6, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <div>
+                  <div style={{ background: '#f8f9fa', borderRadius: 6, padding: '12px 14px', border: '1px solid #efefef' }}>
+                    {/* Info */}
+                    <div style={{ marginBottom: 8 }}>
                       <div style={{ fontWeight: 600, fontSize: 14, color: '#1a1a1a' }}>
-                        {inst.sponsor_name ?? 'Sem patrocinador'} — {inst.client?.name ?? ''}
+                        {inst.client?.name ?? '—'}
+                        {inst.sponsor_name && <span style={{ fontWeight: 400, color: '#888', fontSize: 13 }}> · {inst.sponsor_name}</span>}
                       </div>
                       <div style={{ color: '#888', fontSize: 12, marginTop: 2 }}>
-                        {statusLabels[inst.status]} · {inst.start_date ?? '?'} → {inst.end_date ?? '?'}
+                        {STATUS_LABELS[inst.status]} · {inst.start_date ?? '?'} → {inst.end_date ?? '?'}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {/* Ações */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                       <button
                         onClick={() => handleStartEditInstance(inst)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 15 }}
+                        style={{ padding: '4px 12px', borderRadius: 5, border: '1px solid #ddd', background: 'white', cursor: 'pointer', fontSize: 13, color: '#555', fontWeight: 500 }}
                         title="Editar instância"
                       >
-                        ✏️
+                        Editar
                       </button>
                       <button
                         onClick={() => handleDeleteInstance(inst.id)}
                         disabled={deletingInstanceId === inst.id}
-                        style={{ background: 'none', border: 'none', cursor: deletingInstanceId === inst.id ? 'default' : 'pointer', fontSize: 15, color: '#e53e3e', opacity: deletingInstanceId === inst.id ? 0.4 : 1 }}
+                        style={{ padding: '4px 8px', borderRadius: 5, border: '1px solid #fde', background: 'white', cursor: deletingInstanceId === inst.id ? 'default' : 'pointer', opacity: deletingInstanceId === inst.id ? 0.4 : 1, display: 'flex', alignItems: 'center' }}
                         title="Excluir instância"
                       >
-                        🗑️
+                        <TrashIcon />
                       </button>
-                      <Link href={`/admin/projects/${projectId}/presentations?instance=${inst.id}`} style={{ color: '#95c13d', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}>
+                      <Link
+                        href={`/admin/projects/${projectId}/presentations?instance=${inst.id}`}
+                        style={{ padding: '4px 12px', borderRadius: 5, border: '1px solid #c5d89a', background: '#f0f4e8', color: '#7aa832', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}
+                      >
                         Ver apresentações →
                       </Link>
                     </div>
@@ -427,6 +400,55 @@ export default function EditProjectPage() {
             ))}
           </div>
         )}
+      </div>
+    </div>
+  )
+}
+
+// Campos reutilizáveis do formulário de instância
+function InstanceFields({
+  values,
+  clients,
+  onChangeForm,
+  onChangeFile,
+}: {
+  values: Omit<InstanceFormData, 'project_id'>
+  clients: Client[]
+  onChangeForm: (v: Omit<InstanceFormData, 'project_id'>) => void
+  onChangeFile: (f: File | null) => void
+}) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+      <div>
+        <label style={labelStyle}>Cliente *</label>
+        <select style={inputStyle} value={values.client_id} onChange={(e) => onChangeForm({ ...values, client_id: e.target.value })} required>
+          <option value="">Selecionar...</option>
+          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </div>
+      <div>
+        <label style={labelStyle}>Status</label>
+        <select style={inputStyle} value={values.status} onChange={(e) => onChangeForm({ ...values, status: e.target.value as InstanceFormData['status'] })}>
+          <option value="planned">Planejada</option>
+          <option value="running">Em execução</option>
+          <option value="completed">Concluída</option>
+        </select>
+      </div>
+      <div>
+        <label style={labelStyle}>Patrocinador</label>
+        <input style={inputStyle} value={values.sponsor_name ?? ''} onChange={(e) => onChangeForm({ ...values, sponsor_name: e.target.value })} />
+      </div>
+      <div>
+        <label style={labelStyle}>Logo do Patrocinador</label>
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onChangeFile(e.target.files?.[0] ?? null)} style={{ fontSize: 13, width: '100%' }} />
+      </div>
+      <div>
+        <label style={labelStyle}>Data Início</label>
+        <input type="date" style={inputStyle} value={values.start_date ?? ''} onChange={(e) => onChangeForm({ ...values, start_date: e.target.value })} />
+      </div>
+      <div>
+        <label style={labelStyle}>Data Fim</label>
+        <input type="date" style={inputStyle} value={values.end_date ?? ''} onChange={(e) => onChangeForm({ ...values, end_date: e.target.value })} />
       </div>
     </div>
   )
