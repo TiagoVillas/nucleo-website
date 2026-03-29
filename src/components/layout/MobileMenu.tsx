@@ -7,9 +7,10 @@ interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
   isLoggedIn?: boolean;
+  isAdmin?: boolean;
 }
 
-export default function MobileMenu({ isOpen, onClose, isLoggedIn = false }: MobileMenuProps) {
+export default function MobileMenu({ isOpen, onClose, isLoggedIn = false, isAdmin = false }: MobileMenuProps) {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -85,8 +86,18 @@ export default function MobileMenu({ isOpen, onClose, isLoggedIn = false }: Mobi
               </Link>
             </nav>
 
-            {/* Login / Dashboard CTA */}
-            <div className="px-6 py-6 border-t border-gray-100">
+            {/* CTAs */}
+            <div className="px-6 py-6 border-t border-gray-100 flex flex-col gap-3">
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  onClick={onClose}
+                  className="block w-full text-center py-3 px-6 rounded-lg font-semibold text-base transition-all duration-200"
+                  style={{ backgroundColor: "var(--color-bg-alt)", color: "var(--color-text-secondary)" }}
+                >
+                  Admin
+                </Link>
+              )}
               <Link
                 href={isLoggedIn ? "/dashboard" : "/login"}
                 onClick={onClose}

@@ -9,6 +9,7 @@ export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -17,11 +18,25 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setIsLoggedIn(!!user);
-    });
+    async function checkUser(userId: string | null) {
+      if (!userId) {
+        setIsLoggedIn(false);
+        setIsAdmin(false);
+        return;
+      }
+      setIsLoggedIn(true);
+      const { data } = await supabase
+        .from("client_users")
+        .select("role")
+        .eq("user_id", userId)
+        .maybeSingle();
+      setIsAdmin(data?.role === "admin");
+    }
+
+    supabase.auth.getUser().then(({ data: { user } }) => checkUser(user?.id ?? null));
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsLoggedIn(!!session?.user);
+      checkUser(session?.user?.id ?? null);
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -60,6 +75,21 @@ export default function Header() {
               >
                 Projetos Disponíveis
               </Link>
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200"
+                  style={{ backgroundColor: "var(--color-bg-alt)", color: "var(--color-text-secondary)" }}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "#e5e7eb";
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "var(--color-bg-alt)";
+                  }}
+                >
+                  Admin
+                </Link>
+              )}
               <Link
                 href={isLoggedIn ? "/dashboard" : "/login"}
                 className="px-5 py-2 rounded-lg text-sm font-semibold border-2 transition-all duration-200"
@@ -107,7 +137,7 @@ export default function Header() {
         </div>
       </header>
 
-      <MobileMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} isLoggedIn={isLoggedIn} />
+      <MobileMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} isLoggedIn={isLoggedIn} isAdmin={isAdmin} />
     </>
   );
 }
