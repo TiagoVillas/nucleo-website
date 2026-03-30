@@ -27,6 +27,15 @@ export type ClientFormData = {
   email: string | null
 }
 
+export async function getProjects(): Promise<Pick<Project, 'id' | 'title'>[]> {
+  const { data, error } = await supabase
+    .from('projects')
+    .select('id, title')
+    .order('title')
+  if (error) throw new Error(error.message)
+  return data ?? []
+}
+
 export async function getProjectById(id: string): Promise<Project | null> {
   const { data, error } = await supabase
     .from('projects')
