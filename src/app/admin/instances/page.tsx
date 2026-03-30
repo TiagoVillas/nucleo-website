@@ -685,7 +685,7 @@ export default function AdminInstancesPage() {
                     <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color }}>{INST_STATUS_LABEL[inst.status]}</span>
                     {(() => {
                       const m = metricsMap[inst.id]
-                      if (!m) return null
+                      if (!m || m.presentations_count === 0) return null
                       return (
                         <>
                           <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 99, background: '#f3f4f6', color: '#374151', fontWeight: 500 }}>
