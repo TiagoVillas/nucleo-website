@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   getAllInstancesWithDetails,
   getProjects,
@@ -13,6 +12,7 @@ import {
 import {
   getAllPresentationsWithDetails,
   getPresentationsByInstance,
+  getMetricsSummaryForInstances,
   createPresentation,
   updatePresentation,
   upsertMetrics,
@@ -20,7 +20,7 @@ import {
 import { uploadImage } from '@/services/upload'
 import type { ProjectInstance, Client, Presentation } from '@/types'
 import type { InstanceFormData } from '@/services/admin'
-import type { PresentationFormData, PresentationWithDetails } from '@/services/presentations'
+import type { PresentationFormData, PresentationWithDetails, InstanceMetricsSummary } from '@/services/presentations'
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const inputStyle: React.CSSProperties = {
@@ -160,7 +160,6 @@ function InstanceEditModal({
   onSaved: (updated: ProjectInstance) => void
   onDeleted: (id: string) => void
 }) {
-  const router = useRouter()
   const [form, setForm] = useState<InstanceFormData>({
     project_id: instance.project_id, client_id: instance.client_id,
     sponsor_name: instance.sponsor_name, sponsor_logo: instance.sponsor_logo,
@@ -247,14 +246,9 @@ function InstanceEditModal({
           <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <InstanceFormFields values={form} projects={projects} clients={clients} logoFile={logoFile} onChange={setForm} onLogoFileChange={setLogoFile} showProjectField={false} />
             {error && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{error}</p>}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <button type="button" onClick={() => { onClose(); router.push(`/admin/projects/${instance.project_id}/presentations?instance=${instance.id}`) }} style={{ padding: '8px 16px', borderRadius: 6, border: '1px solid #c5d89a', background: '#f0f4e8', cursor: 'pointer', fontSize: 13, color: '#7aa832', fontWeight: 600 }}>
-                Apresentações →
-              </button>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" onClick={handleDelete} style={{ padding: '8px 16px', borderRadius: 6, border: 'none', background: '#fee2e2', color: '#e53e3e', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>Excluir</button>
-                <button type="submit" disabled={saving} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>{saving ? 'Salvando...' : 'Salvar'}</button>
-              </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" onClick={handleDelete} style={{ padding: '8px 16px', borderRadius: 6, border: 'none', background: '#fee2e2', color: '#e53e3e', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>Excluir</button>
+              <button type="submit" disabled={saving} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>{saving ? 'Salvando...' : 'Salvar'}</button>
             </div>
           </form>
         </div>
@@ -601,6 +595,7 @@ function AllPresentationsSection({ instances }: { instances: ProjectInstance[] }
 // ─── Página principal ─────────────────────────────────────────────────────────
 export default function AdminInstancesPage() {
   const [instances, setInstances] = useState<ProjectInstance[]>([])
+  const [metricsMap, setMetricsMap] = useState<Record<string, InstanceMetricsSummary>>({})
   const [projects, setProjects] = useState<{ id: string; title: string }[]>([])
   const [clients, setClients] = useState<Client[]>([])
   const [loading, setLoading] = useState(true)
@@ -612,9 +607,19 @@ export default function AdminInstancesPage() {
   const [formError, setFormError] = useState('')
   const [editingInstance, setEditingInstance] = useState<ProjectInstance | null>(null)
 
+  async function loadAll() {
+    const [inst, proj, cli] = await Promise.all([getAllInstancesWithDetails(), getProjects(), getClients()])
+    setInstances(inst)
+    setProjects(proj)
+    setClients(cli)
+    if (inst.length > 0) {
+      const metrics = await getMetricsSummaryForInstances(inst.map(i => i.id))
+      setMetricsMap(metrics)
+    }
+  }
+
   useEffect(() => {
-    Promise.all([getAllInstancesWithDetails(), getProjects(), getClients()])
-      .then(([inst, proj, cli]) => { setInstances(inst); setProjects(proj); setClients(cli) })
+    loadAll()
       .catch((err) => setError(err instanceof Error ? err.message : 'Erro ao carregar.'))
       .finally(() => setLoading(false))
   }, [])
@@ -627,8 +632,7 @@ export default function AdminInstancesPage() {
       let sponsor_logo = form.sponsor_logo
       if (logoFile) sponsor_logo = await uploadImage(logoFile, 'sponsors')
       await createInstance({ ...form, sponsor_logo })
-      const updated = await getAllInstancesWithDetails()
-      setInstances(updated)
+      await loadAll()
       setForm(emptyInstanceForm()); setLogoFile(null); setShowForm(false)
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Erro ao criar instância.')
@@ -679,16 +683,20 @@ export default function AdminInstancesPage() {
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                     <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color }}>{INST_STATUS_LABEL[inst.status]}</span>
-                    {inst.metrics?.[0] && (
-                      <>
-                        <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 99, background: '#f3f4f6', color: '#374151', fontWeight: 500 }}>
-                          {inst.metrics[0].presentations_count} apresent.
-                        </span>
-                        <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 99, background: '#f3f4f6', color: '#374151', fontWeight: 500 }}>
-                          {inst.metrics[0].people_impacted.toLocaleString('pt-BR')} pessoas
-                        </span>
-                      </>
-                    )}
+                    {(() => {
+                      const m = metricsMap[inst.id]
+                      if (!m) return null
+                      return (
+                        <>
+                          <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 99, background: '#f3f4f6', color: '#374151', fontWeight: 500 }}>
+                            {m.presentations_count} apresent.
+                          </span>
+                          <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 99, background: '#f3f4f6', color: '#374151', fontWeight: 500 }}>
+                            {m.people_impacted.toLocaleString('pt-BR')} pessoas
+                          </span>
+                        </>
+                      )
+                    })()}
                   </div>
                 </div>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ccc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><polyline points="9 18 15 12 9 6" /></svg>

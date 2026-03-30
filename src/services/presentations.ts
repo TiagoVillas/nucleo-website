@@ -5,6 +5,45 @@ export type PresentationWithDetails = Presentation & {
   instance?: { project?: { id: string; title: string } | null } | null
 }
 
+export type InstanceMetricsSummary = {
+  instance_id: string
+  presentations_count: number
+  people_impacted: number
+  cities_count: number
+}
+
+// Calcula métricas direto das apresentações (sem depender de project_metrics)
+export async function getMetricsSummaryForInstances(
+  instanceIds: string[]
+): Promise<Record<string, InstanceMetricsSummary>> {
+  if (instanceIds.length === 0) return {}
+  const { data, error } = await supabase
+    .from('presentations')
+    .select('project_instance_id, audience, city')
+    .in('project_instance_id', instanceIds)
+  if (error) throw new Error(error.message)
+
+  const result: Record<string, InstanceMetricsSummary> = {}
+  for (const id of instanceIds) {
+    result[id] = { instance_id: id, presentations_count: 0, people_impacted: 0, cities_count: 0 }
+  }
+  const citySets: Record<string, Set<string>> = {}
+  for (const row of data ?? []) {
+    const id = row.project_instance_id
+    if (!result[id]) continue
+    result[id].presentations_count += 1
+    result[id].people_impacted += row.audience ?? 0
+    if (row.city) {
+      if (!citySets[id]) citySets[id] = new Set()
+      citySets[id].add(row.city)
+    }
+  }
+  for (const id of instanceIds) {
+    result[id].cities_count = citySets[id]?.size ?? 0
+  }
+  return result
+}
+
 export type PresentationFormData = {
   project_instance_id: string
   title: string | null
