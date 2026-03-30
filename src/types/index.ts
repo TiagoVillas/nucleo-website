@@ -48,7 +48,7 @@ export type ProjectInstance = {
   created_at: string
   project?: Project
   client?: Client
-  metrics?: { presentations_count: number; people_impacted: number; cities_count: number } | null
+  metrics?: Array<{ presentations_count: number; people_impacted: number; cities_count: number }> | null
 }
 
 export type Presentation = {

@@ -679,13 +679,13 @@ export default function AdminInstancesPage() {
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                     <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color }}>{INST_STATUS_LABEL[inst.status]}</span>
-                    {inst.metrics && (
+                    {inst.metrics?.[0] && (
                       <>
                         <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 99, background: '#f3f4f6', color: '#374151', fontWeight: 500 }}>
-                          {inst.metrics.presentations_count} apresent.
+                          {inst.metrics[0].presentations_count} apresent.
                         </span>
                         <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 99, background: '#f3f4f6', color: '#374151', fontWeight: 500 }}>
-                          {inst.metrics.people_impacted.toLocaleString('pt-BR')} pessoas
+                          {inst.metrics[0].people_impacted.toLocaleString('pt-BR')} pessoas
                         </span>
                       </>
                     )}
