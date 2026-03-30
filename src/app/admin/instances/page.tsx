@@ -13,6 +13,7 @@ import {
 import {
   getAllPresentationsWithDetails,
   getPresentationsByInstance,
+  createPresentation,
   updatePresentation,
   upsertMetrics,
 } from '@/services/presentations'
@@ -54,7 +55,13 @@ const emptyInstanceForm = (): InstanceFormData => ({
   start_date: null, end_date: null, status: 'planned',
 })
 
-// ─── Upload de imagem (reutilizável) ──────────────────────────────────────────
+const emptyPresentationForm = (instanceId = ''): PresentationFormData => ({
+  project_instance_id: instanceId,
+  title: null, location_name: null, address: null, city: null,
+  presentation_date: null, audience: null, status: 'scheduled', image: null,
+})
+
+// ─── Upload de imagem ─────────────────────────────────────────────────────────
 function ImageUploadField({
   label,
   currentUrl,
@@ -73,15 +80,9 @@ function ImageUploadField({
       <label style={labelStyle}>{label}</label>
       {displayed && (
         <div style={{ marginBottom: 10, position: 'relative', display: 'inline-block' }}>
-          <img
-            src={displayed}
-            alt=""
-            style={{ height: 80, maxWidth: '100%', borderRadius: 6, objectFit: 'contain', border: '1px solid #e0e0e0', display: 'block', background: '#f8f9fa' }}
-          />
+          <img src={displayed} alt="" style={{ height: 80, maxWidth: '100%', borderRadius: 6, objectFit: 'contain', border: '1px solid #e0e0e0', display: 'block', background: '#f8f9fa' }} />
           {preview && (
-            <span style={{ position: 'absolute', top: 4, left: 4, background: '#95c13d', color: 'white', fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4 }}>
-              NOVA
-            </span>
+            <span style={{ position: 'absolute', top: 4, left: 4, background: '#95c13d', color: 'white', fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4 }}>NOVA</span>
           )}
         </div>
       )}
@@ -91,9 +92,7 @@ function ImageUploadField({
           <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={(e) => onFileChange(e.target.files?.[0] ?? null)} />
         </label>
         {file && (
-          <button type="button" onClick={() => onFileChange(null)} style={{ fontSize: 12, color: '#e53e3e', background: 'none', border: 'none', cursor: 'pointer' }}>
-            ✕ Cancelar
-          </button>
+          <button type="button" onClick={() => onFileChange(null)} style={{ fontSize: 12, color: '#e53e3e', background: 'none', border: 'none', cursor: 'pointer' }}>✕ Cancelar</button>
         )}
       </div>
       <p style={{ fontSize: 11, color: '#aaa', marginTop: 4 }}>JPG, PNG ou WebP · máx 5 MB</p>
@@ -103,13 +102,7 @@ function ImageUploadField({
 
 // ─── Campos do formulário de instância ───────────────────────────────────────
 function InstanceFormFields({
-  values,
-  projects,
-  clients,
-  logoFile,
-  onChange,
-  onLogoFileChange,
-  showProjectField = true,
+  values, projects, clients, logoFile, onChange, onLogoFileChange, showProjectField = true,
 }: {
   values: InstanceFormData
   projects: { id: string; title: string }[]
@@ -166,12 +159,7 @@ function InstanceFormFields({
 
 // ─── Modal de edição de instância (com métricas automáticas) ─────────────────
 function InstanceEditModal({
-  instance,
-  projects,
-  clients,
-  onClose,
-  onSaved,
-  onDeleted,
+  instance, projects, clients, onClose, onSaved, onDeleted,
 }: {
   instance: ProjectInstance
   projects: { id: string; title: string }[]
@@ -182,19 +170,13 @@ function InstanceEditModal({
 }) {
   const router = useRouter()
   const [form, setForm] = useState<InstanceFormData>({
-    project_id: instance.project_id,
-    client_id: instance.client_id,
-    sponsor_name: instance.sponsor_name,
-    sponsor_logo: instance.sponsor_logo,
-    start_date: instance.start_date,
-    end_date: instance.end_date,
-    status: instance.status,
+    project_id: instance.project_id, client_id: instance.client_id,
+    sponsor_name: instance.sponsor_name, sponsor_logo: instance.sponsor_logo,
+    start_date: instance.start_date, end_date: instance.end_date, status: instance.status,
   })
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-
-  // Métricas calculadas automaticamente
   const [presentations, setPresentations] = useState<Presentation[]>([])
   const [loadingMetrics, setLoadingMetrics] = useState(true)
 
@@ -206,14 +188,9 @@ function InstanceEditModal({
     getPresentationsByInstance(instance.id)
       .then((pres) => {
         setPresentations(pres)
-        // Auto-sincroniza métricas no banco silenciosamente
         const people = pres.reduce((sum, p) => sum + (p.audience ?? 0), 0)
         const cities = new Set(pres.map(p => p.city).filter(Boolean)).size
-        upsertMetrics(instance.id, {
-          people_impacted: people,
-          cities_count: cities,
-          presentations_count: pres.length,
-        }).catch(() => {})
+        upsertMetrics(instance.id, { people_impacted: people, cities_count: cities, presentations_count: pres.length }).catch(() => {})
       })
       .catch(() => {})
       .finally(() => setLoadingMetrics(false))
@@ -227,8 +204,7 @@ function InstanceEditModal({
   }, [onClose])
 
   async function handleSave(e: React.FormEvent) {
-    e.preventDefault()
-    setSaving(true); setError('')
+    e.preventDefault(); setSaving(true); setError('')
     try {
       let sponsor_logo = form.sponsor_logo
       if (logoFile) sponsor_logo = await uploadImage(logoFile, 'sponsors')
@@ -236,25 +212,18 @@ function InstanceEditModal({
       onSaved({ ...instance, ...updated, sponsor_logo })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao salvar.')
-    } finally {
-      setSaving(false)
-    }
+    } finally { setSaving(false) }
   }
 
   async function handleDelete() {
     if (!confirm('Excluir esta instância? Apresentações e métricas associadas também serão removidas.')) return
-    try {
-      await deleteInstance(instance.id)
-      onDeleted(instance.id)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao excluir.')
-    }
+    try { await deleteInstance(instance.id); onDeleted(instance.id) }
+    catch (err) { setError(err instanceof Error ? err.message : 'Erro ao excluir.') }
   }
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
       <div style={{ background: 'white', borderRadius: 10, width: '100%', maxWidth: 620, maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
         <div style={{ padding: '18px 24px 14px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: 'white', zIndex: 1 }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: 16, color: '#1a1a1a' }}>{instance.project?.title ?? 'Instância'}</div>
@@ -262,11 +231,9 @@ function InstanceEditModal({
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: '#888', padding: '0 4px' }}>✕</button>
         </div>
-
         <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {/* Métricas automáticas */}
           <div>
-            <h3 style={{ fontSize: 13, fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 12px' }}>Métricas (calculadas automaticamente)</h3>
+            <h3 style={{ fontSize: 12, fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 12px' }}>Métricas (calculadas automaticamente)</h3>
             {loadingMetrics ? (
               <p style={{ color: '#aaa', fontSize: 13 }}>Calculando...</p>
             ) : (
@@ -284,36 +251,17 @@ function InstanceEditModal({
               </div>
             )}
           </div>
-
           <hr style={{ border: 'none', borderTop: '1px solid #f0f0f0', margin: 0 }} />
-
-          {/* Dados da instância */}
           <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <InstanceFormFields
-              values={form}
-              projects={projects}
-              clients={clients}
-              logoFile={logoFile}
-              onChange={setForm}
-              onLogoFileChange={setLogoFile}
-              showProjectField={false}
-            />
+            <InstanceFormFields values={form} projects={projects} clients={clients} logoFile={logoFile} onChange={setForm} onLogoFileChange={setLogoFile} showProjectField={false} />
             {error && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{error}</p>}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => { onClose(); router.push(`/admin/projects/${instance.project_id}/presentations?instance=${instance.id}`) }}
-                style={{ padding: '8px 16px', borderRadius: 6, border: '1px solid #c5d89a', background: '#f0f4e8', cursor: 'pointer', fontSize: 13, color: '#7aa832', fontWeight: 600 }}
-              >
+              <button type="button" onClick={() => { onClose(); router.push(`/admin/projects/${instance.project_id}/presentations?instance=${instance.id}`) }} style={{ padding: '8px 16px', borderRadius: 6, border: '1px solid #c5d89a', background: '#f0f4e8', cursor: 'pointer', fontSize: 13, color: '#7aa832', fontWeight: 600 }}>
                 Apresentações →
               </button>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" onClick={handleDelete} style={{ padding: '8px 16px', borderRadius: 6, border: 'none', background: '#fee2e2', color: '#e53e3e', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>
-                  Excluir
-                </button>
-                <button type="submit" disabled={saving} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
-                  {saving ? 'Salvando...' : 'Salvar'}
-                </button>
+                <button type="button" onClick={handleDelete} style={{ padding: '8px 16px', borderRadius: 6, border: 'none', background: '#fee2e2', color: '#e53e3e', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>Excluir</button>
+                <button type="submit" disabled={saving} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>{saving ? 'Salvando...' : 'Salvar'}</button>
               </div>
             </div>
           </form>
@@ -323,32 +271,37 @@ function InstanceEditModal({
   )
 }
 
-// ─── Modal de edição de apresentação ─────────────────────────────────────────
-function PresentationEditModal({
-  presentation,
+// ─── Modal de criação/edição de apresentação ──────────────────────────────────
+function PresentationModal({
+  initial,
+  instances,
   onClose,
   onSaved,
 }: {
-  presentation: PresentationWithDetails
+  initial: PresentationWithDetails | null   // null = criar nova
+  instances: ProjectInstance[]
   onClose: () => void
-  onSaved: (updated: Presentation) => void
+  onSaved: (p: Presentation, isNew: boolean) => void
 }) {
-  const [form, setForm] = useState<PresentationFormData>({
-    project_instance_id: presentation.project_instance_id,
-    title: presentation.title,
-    location_name: presentation.location_name,
-    address: presentation.address,
-    city: presentation.city,
-    presentation_date: presentation.presentation_date
-      ? presentation.presentation_date.slice(0, 16)
-      : null,
-    audience: presentation.audience,
-    status: presentation.status,
-    image: presentation.image,
-  })
+  const isNew = initial === null
+  const [form, setForm] = useState<PresentationFormData>(
+    isNew ? emptyPresentationForm() : {
+      project_instance_id: initial.project_instance_id,
+      title: initial.title,
+      location_name: initial.location_name,
+      address: initial.address,
+      city: initial.city,
+      presentation_date: initial.presentation_date ? initial.presentation_date.slice(0, 16) : null,
+      audience: initial.audience,
+      status: initial.status,
+      image: initial.image,
+    }
+  )
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  const isDone = form.status === 'completed'
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
@@ -359,77 +312,152 @@ function PresentationEditModal({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
+    if (!form.project_instance_id) { setError('Selecione uma instância.'); return }
     setSaving(true); setError('')
     try {
       let image = form.image
       if (imageFile) image = await uploadImage(imageFile, 'presentations')
-      await updatePresentation(presentation.id, { ...form, image })
-      onSaved({ ...presentation, ...form, image })
+      const data = { ...form, image }
+      if (isNew) {
+        const created = await createPresentation(data)
+        onSaved(created, true)
+      } else {
+        await updatePresentation(initial!.id, data)
+        onSaved({ ...initial!, ...data }, false)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao salvar.')
-    } finally {
-      setSaving(false)
-    }
+    } finally { setSaving(false) }
   }
 
-  const projectTitle = presentation.instance?.project?.title ?? '—'
+  const headerTitle = isNew
+    ? 'Nova Apresentação'
+    : (initial?.location_name ?? initial?.title ?? 'Apresentação')
+  const headerSub = isNew
+    ? ''
+    : (initial?.instance?.project?.title ?? '')
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
-      <div style={{ background: 'white', borderRadius: 10, width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+      <div style={{ background: 'white', borderRadius: 10, width: '100%', maxWidth: 580, maxHeight: '92vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div style={{ padding: '18px 24px 14px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: 'white', zIndex: 1 }}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: '#1a1a1a' }}>{presentation.location_name ?? presentation.title ?? 'Apresentação'}</div>
-            <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{projectTitle}</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: '#1a1a1a' }}>{headerTitle}</div>
+            {headerSub && <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{headerSub}</div>}
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: '#888', padding: '0 4px' }}>✕</button>
         </div>
 
-        <form onSubmit={handleSave} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-            <div>
-              <label style={labelStyle}>Título</label>
-              <input style={inputStyle} value={form.title ?? ''} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value || null }))} />
+        <form onSubmit={handleSave} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          {/* ── Seção pós-apresentação (destaque) ── */}
+          <div style={{
+            borderRadius: 8,
+            border: isDone ? '1.5px solid #86efac' : '1.5px dashed #d1d5db',
+            background: isDone ? '#f0fdf4' : '#fafafa',
+            padding: '16px 18px',
+            display: 'flex', flexDirection: 'column', gap: 14,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: isDone ? '#166534' : '#6b7280', textTransform: 'uppercase', letterSpacing: 1 }}>
+                {isDone ? '✓ Realizada' : 'Pós-apresentação'}
+              </span>
+              {!isDone && <span style={{ fontSize: 11, color: '#9ca3af' }}>— preencher após a apresentação</span>}
             </div>
+
+            {/* Status */}
             <div>
               <label style={labelStyle}>Status</label>
-              <select style={inputStyle} value={form.status} onChange={(e) => setForm((p) => ({ ...p, status: e.target.value as PresentationFormData['status'] }))}>
+              <select
+                style={{ ...inputStyle, fontWeight: 600, fontSize: 15, borderColor: isDone ? '#86efac' : '#ddd' }}
+                value={form.status}
+                onChange={(e) => setForm((p) => ({ ...p, status: e.target.value as PresentationFormData['status'] }))}
+              >
                 <option value="scheduled">Agendada</option>
                 <option value="completed">Realizada</option>
                 <option value="rescheduled">Remarcada</option>
                 <option value="cancelled">Cancelada</option>
               </select>
             </div>
-            <div>
-              <label style={labelStyle}>Local</label>
-              <input style={inputStyle} value={form.location_name ?? ''} onChange={(e) => setForm((p) => ({ ...p, location_name: e.target.value || null }))} />
+
+            {/* Público + foto lado a lado quando realizada */}
+            <div style={{ display: 'grid', gridTemplateColumns: isDone ? '1fr 1fr' : '1fr', gap: 12 }}>
+              <div>
+                <label style={labelStyle}>Público (nº de pessoas)</label>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="0"
+                  style={{ ...inputStyle, fontSize: 18, fontWeight: 600, borderColor: isDone ? '#86efac' : '#ddd' }}
+                  value={form.audience ?? ''}
+                  onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value ? Number(e.target.value) : null }))}
+                />
+              </div>
+              {isDone && (
+                <ImageUploadField label="Foto da apresentação" currentUrl={form.image} file={imageFile} onFileChange={setImageFile} />
+              )}
             </div>
-            <div>
-              <label style={labelStyle}>Cidade</label>
-              <input style={inputStyle} value={form.city ?? ''} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value || null }))} />
-            </div>
-            <div>
-              <label style={labelStyle}>Endereço</label>
-              <input style={inputStyle} value={form.address ?? ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value || null }))} />
-            </div>
-            <div>
-              <label style={labelStyle}>Data e hora</label>
-              <input type="datetime-local" style={inputStyle} value={form.presentation_date ?? ''} onChange={(e) => setForm((p) => ({ ...p, presentation_date: e.target.value || null }))} />
-            </div>
-            <div>
-              <label style={labelStyle}>Público (pessoas)</label>
-              <input type="number" min={0} style={inputStyle} value={form.audience ?? ''} onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value ? Number(e.target.value) : null }))} />
-            </div>
+
+            {/* Foto quando não realizada mas já tem imagem */}
+            {!isDone && (form.image || imageFile) && (
+              <ImageUploadField label="Foto da apresentação" currentUrl={form.image} file={imageFile} onFileChange={setImageFile} />
+            )}
+            {!isDone && !form.image && !imageFile && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <ImageUploadField label="Foto da apresentação" currentUrl={null} file={imageFile} onFileChange={setImageFile} />
+              </div>
+            )}
           </div>
 
-          <ImageUploadField label="Imagem" currentUrl={form.image} file={imageFile} onFileChange={setImageFile} />
+          {/* ── Dados básicos ── */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: 1 }}>Dados da apresentação</span>
+
+            {/* Instância — só na criação */}
+            {isNew && (
+              <div>
+                <label style={labelStyle}>Instância *</label>
+                <select style={inputStyle} value={form.project_instance_id} onChange={(e) => setForm((p) => ({ ...p, project_instance_id: e.target.value }))}>
+                  <option value="">Selecionar instância...</option>
+                  {instances.map((inst) => (
+                    <option key={inst.id} value={inst.id}>
+                      {inst.project?.title ?? '?'} — {inst.client?.name ?? '?'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+              <div>
+                <label style={labelStyle}>Local</label>
+                <input style={inputStyle} value={form.location_name ?? ''} onChange={(e) => setForm((p) => ({ ...p, location_name: e.target.value || null }))} />
+              </div>
+              <div>
+                <label style={labelStyle}>Título</label>
+                <input style={inputStyle} value={form.title ?? ''} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value || null }))} />
+              </div>
+              <div>
+                <label style={labelStyle}>Cidade</label>
+                <input style={inputStyle} value={form.city ?? ''} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value || null }))} />
+              </div>
+              <div>
+                <label style={labelStyle}>Endereço</label>
+                <input style={inputStyle} value={form.address ?? ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value || null }))} />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>Data e hora</label>
+                <input type="datetime-local" style={inputStyle} value={form.presentation_date ?? ''} onChange={(e) => setForm((p) => ({ ...p, presentation_date: e.target.value || null }))} />
+              </div>
+            </div>
+          </div>
 
           {error && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{error}</p>}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button type="submit" disabled={saving} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
-              {saving ? 'Salvando...' : 'Salvar'}
+            <button type="submit" disabled={saving} style={{ padding: '9px 24px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
+              {saving ? 'Salvando...' : isNew ? 'Criar Apresentação' : 'Salvar'}
             </button>
           </div>
         </form>
@@ -439,10 +467,11 @@ function PresentationEditModal({
 }
 
 // ─── Seção de apresentações com filtros ──────────────────────────────────────
-function AllPresentationsSection() {
+function AllPresentationsSection({ instances }: { instances: ProjectInstance[] }) {
   const [presentations, setPresentations] = useState<PresentationWithDetails[]>([])
   const [loading, setLoading] = useState(true)
-  const [editing, setEditing] = useState<PresentationWithDetails | null>(null)
+  const [modalTarget, setModalTarget] = useState<PresentationWithDetails | null | 'new'>(undefined as never)
+  const showModal = modalTarget !== undefined && modalTarget !== (undefined as never)
 
   // Filtros
   const [search, setSearch] = useState('')
@@ -457,7 +486,6 @@ function AllPresentationsSection() {
       .finally(() => setLoading(false))
   }, [])
 
-  // Projetos únicos para o filtro
   const uniqueProjects = useMemo(() => {
     const map = new Map<string, string>()
     for (const p of presentations) {
@@ -471,8 +499,7 @@ function AllPresentationsSection() {
     return presentations.filter((p) => {
       if (search) {
         const q = search.toLowerCase()
-        const matchName = (p.title ?? '').toLowerCase().includes(q) || (p.location_name ?? '').toLowerCase().includes(q) || (p.city ?? '').toLowerCase().includes(q)
-        if (!matchName) return false
+        if (!((p.title ?? '').toLowerCase().includes(q) || (p.location_name ?? '').toLowerCase().includes(q) || (p.city ?? '').toLowerCase().includes(q))) return false
       }
       if (projectFilter && p.instance?.project?.id !== projectFilter) return false
       if (monthFilter && !(p.presentation_date ?? '').startsWith(monthFilter)) return false
@@ -488,36 +515,25 @@ function AllPresentationsSection() {
 
   return (
     <div style={{ marginTop: 48 }}>
-      <h2 style={{ fontSize: 20, fontWeight: 700, color: '#1a1a1a', marginBottom: 16 }}>Apresentações</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <h2 style={{ fontSize: 20, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Apresentações</h2>
+        <button
+          onClick={() => setModalTarget(null)}
+          style={{ background: '#95c13d', color: 'white', padding: '8px 16px', borderRadius: 6, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}
+        >
+          + Nova Apresentação
+        </button>
+      </div>
 
       {/* Filtros */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-        <input
-          type="search"
-          placeholder="Buscar por nome, local ou cidade..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ ...inputStyle, flex: '1 1 220px', maxWidth: 320 }}
-        />
-        <select
-          value={projectFilter}
-          onChange={(e) => setProjectFilter(e.target.value)}
-          style={{ ...inputStyle, flex: '0 1 200px' }}
-        >
+        <input type="search" placeholder="Buscar por nome, local ou cidade..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ ...inputStyle, flex: '1 1 220px', maxWidth: 320 }} />
+        <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} style={{ ...inputStyle, flex: '0 1 200px' }}>
           <option value="">Todos os projetos</option>
           {uniqueProjects.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
         </select>
-        <input
-          type="month"
-          value={monthFilter}
-          onChange={(e) => setMonthFilter(e.target.value)}
-          style={{ ...inputStyle, flex: '0 1 160px' }}
-        />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          style={{ ...inputStyle, flex: '0 1 160px' }}
-        >
+        <input type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} style={{ ...inputStyle, flex: '0 1 160px' }} />
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ ...inputStyle, flex: '0 1 160px' }}>
           <option value="">Todos os status</option>
           <option value="scheduled">Agendada</option>
           <option value="completed">Realizada</option>
@@ -547,24 +563,12 @@ function AllPresentationsSection() {
               {filtered.map((p) => {
                 const st = PRES_STATUS_COLOR[p.status] ?? PRES_STATUS_COLOR.scheduled
                 return (
-                  <tr
-                    key={p.id}
-                    onClick={() => setEditing(p)}
-                    style={{ borderBottom: '1px solid #f0f0f0', cursor: 'pointer' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#fafafa')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                  >
-                    <td style={{ padding: '11px 14px', color: '#555', whiteSpace: 'nowrap', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {p.instance?.project?.title ?? '—'}
-                    </td>
-                    <td style={{ padding: '11px 14px', fontWeight: 500, color: '#1a1a1a' }}>
-                      {p.location_name ?? p.title ?? '—'}
-                    </td>
+                  <tr key={p.id} onClick={() => setModalTarget(p)} style={{ borderBottom: '1px solid #f0f0f0', cursor: 'pointer' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#fafafa')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}>
+                    <td style={{ padding: '11px 14px', color: '#555', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.instance?.project?.title ?? '—'}</td>
+                    <td style={{ padding: '11px 14px', fontWeight: 500, color: '#1a1a1a' }}>{p.location_name ?? p.title ?? '—'}</td>
                     <td style={{ padding: '11px 14px', color: '#555' }}>{p.city ?? '—'}</td>
                     <td style={{ padding: '11px 14px', color: '#555', whiteSpace: 'nowrap' }}>{formatDate(p.presentation_date)}</td>
-                    <td style={{ padding: '11px 14px', color: '#555' }}>
-                      {p.audience != null ? p.audience.toLocaleString('pt-BR') : '—'}
-                    </td>
+                    <td style={{ padding: '11px 14px', color: '#555' }}>{p.audience != null ? p.audience.toLocaleString('pt-BR') : '—'}</td>
                     <td style={{ padding: '11px 14px' }}>
                       <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color, whiteSpace: 'nowrap' }}>
                         {PRES_STATUS_LABEL[p.status] ?? p.status}
@@ -581,13 +585,20 @@ function AllPresentationsSection() {
         </div>
       )}
 
-      {editing && (
-        <PresentationEditModal
-          presentation={editing}
-          onClose={() => setEditing(null)}
-          onSaved={(updated) => {
-            setPresentations((prev) => prev.map((p) => p.id === updated.id ? { ...p, ...updated } : p))
-            setEditing(null)
+      {/* Modal criar/editar apresentação */}
+      {showModal && (
+        <PresentationModal
+          initial={modalTarget === null ? null : modalTarget as PresentationWithDetails}
+          instances={instances}
+          onClose={() => setModalTarget(undefined as never)}
+          onSaved={(saved, isNew) => {
+            if (isNew) {
+              // Refetch para ter os dados com joins
+              getAllPresentationsWithDetails().then(setPresentations).catch(() => {})
+            } else {
+              setPresentations((prev) => prev.map((p) => p.id === saved.id ? { ...p, ...saved } : p))
+            }
+            setModalTarget(undefined as never)
           }}
         />
       )}
@@ -602,15 +613,11 @@ export default function AdminInstancesPage() {
   const [clients, setClients] = useState<Client[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-
-  // Nova instância
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState<InstanceFormData>(emptyInstanceForm())
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
-
-  // Modal de edição
   const [editingInstance, setEditingInstance] = useState<ProjectInstance | null>(null)
 
   useEffect(() => {
@@ -630,34 +637,25 @@ export default function AdminInstancesPage() {
       await createInstance({ ...form, sponsor_logo })
       const updated = await getAllInstancesWithDetails()
       setInstances(updated)
-      setForm(emptyInstanceForm())
-      setLogoFile(null)
-      setShowForm(false)
+      setForm(emptyInstanceForm()); setLogoFile(null); setShowForm(false)
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Erro ao criar instância.')
-    } finally {
-      setSaving(false)
-    }
+    } finally { setSaving(false) }
   }
 
   if (loading) return <p style={{ color: '#555' }}>Carregando...</p>
 
   return (
     <div>
-      {/* Header instâncias */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Instâncias</h1>
-        <button
-          onClick={() => { setShowForm((v) => !v); setFormError('') }}
-          style={{ background: '#95c13d', color: 'white', padding: '8px 16px', borderRadius: 6, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}
-        >
+        <button onClick={() => { setShowForm((v) => !v); setFormError('') }} style={{ background: '#95c13d', color: 'white', padding: '8px 16px', borderRadius: 6, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}>
           {showForm ? '✕ Cancelar' : '+ Nova Instância'}
         </button>
       </div>
 
       {error && <p style={{ color: '#e53e3e', marginBottom: 16, fontSize: 14 }}>{error}</p>}
 
-      {/* Formulário nova instância */}
       {showForm && (
         <form onSubmit={handleCreate} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 20, marginBottom: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Nova Instância</h2>
@@ -671,7 +669,6 @@ export default function AdminInstancesPage() {
         </form>
       )}
 
-      {/* Lista de instâncias */}
       {instances.length === 0 ? (
         <p style={{ color: '#888', fontSize: 14 }}>Nenhuma instância cadastrada.</p>
       ) : (
@@ -679,70 +676,39 @@ export default function AdminInstancesPage() {
           {instances.map((inst) => {
             const st = INST_STATUS_COLOR[inst.status] ?? INST_STATUS_COLOR.planned
             return (
-              <div
-                key={inst.id}
-                onClick={() => setEditingInstance(inst)}
-                style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', cursor: 'pointer', transition: 'box-shadow 0.15s' }}
-                onMouseEnter={(e) => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)')}
-                onMouseLeave={(e) => (e.currentTarget.style.boxShadow = 'none')}
-              >
-                {inst.sponsor_logo && (
-                  <img src={inst.sponsor_logo} alt={inst.sponsor_name ?? ''} style={{ height: 36, width: 60, objectFit: 'contain', borderRadius: 4, background: '#f8f9fa', border: '1px solid #eee', flexShrink: 0 }} />
-                )}
+              <div key={inst.id} onClick={() => setEditingInstance(inst)} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', cursor: 'pointer', transition: 'box-shadow 0.15s' }} onMouseEnter={(e) => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)')} onMouseLeave={(e) => (e.currentTarget.style.boxShadow = 'none')}>
+                {inst.sponsor_logo && <img src={inst.sponsor_logo} alt={inst.sponsor_name ?? ''} style={{ height: 36, width: 60, objectFit: 'contain', borderRadius: 4, background: '#f8f9fa', border: '1px solid #eee', flexShrink: 0 }} />}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontWeight: 600, fontSize: 15, color: '#1a1a1a' }}>{inst.project?.title ?? '—'}</span>
                     <span style={{ fontSize: 12, color: '#ccc' }}>·</span>
                     <span style={{ fontSize: 13, color: '#555' }}>{inst.client?.name ?? '—'}</span>
-                    {inst.sponsor_name && (
-                      <>
-                        <span style={{ fontSize: 12, color: '#ccc' }}>·</span>
-                        <span style={{ fontSize: 13, color: '#888' }}>{inst.sponsor_name}</span>
-                      </>
-                    )}
+                    {inst.sponsor_name && <><span style={{ fontSize: 12, color: '#ccc' }}>·</span><span style={{ fontSize: 13, color: '#888' }}>{inst.sponsor_name}</span></>}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color }}>
-                      {INST_STATUS_LABEL[inst.status]}
-                    </span>
-                    {(inst.start_date || inst.end_date) && (
-                      <span style={{ fontSize: 12, color: '#aaa' }}>
-                        {inst.start_date ? new Date(inst.start_date).toLocaleDateString('pt-BR') : '?'}
-                        {' → '}
-                        {inst.end_date ? new Date(inst.end_date).toLocaleDateString('pt-BR') : '?'}
-                      </span>
-                    )}
+                    <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color }}>{INST_STATUS_LABEL[inst.status]}</span>
+                    {(inst.start_date || inst.end_date) && <span style={{ fontSize: 12, color: '#aaa' }}>{inst.start_date ? new Date(inst.start_date).toLocaleDateString('pt-BR') : '?'}{' → '}{inst.end_date ? new Date(inst.end_date).toLocaleDateString('pt-BR') : '?'}</span>}
                   </div>
                 </div>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ccc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ccc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><polyline points="9 18 15 12 9 6" /></svg>
               </div>
             )
           })}
         </div>
       )}
 
-      {/* Modal de edição de instância */}
       {editingInstance && (
         <InstanceEditModal
           instance={editingInstance}
           projects={projects}
           clients={clients}
           onClose={() => setEditingInstance(null)}
-          onSaved={(updated) => {
-            setInstances((prev) => prev.map((i) => i.id === updated.id ? updated : i))
-            setEditingInstance(null)
-          }}
-          onDeleted={(id) => {
-            setInstances((prev) => prev.filter((i) => i.id !== id))
-            setEditingInstance(null)
-          }}
+          onSaved={(updated) => { setInstances((prev) => prev.map((i) => i.id === updated.id ? updated : i)); setEditingInstance(null) }}
+          onDeleted={(id) => { setInstances((prev) => prev.filter((i) => i.id !== id)); setEditingInstance(null) }}
         />
       )}
 
-      {/* Seção de todas as apresentações */}
-      <AllPresentationsSection />
+      <AllPresentationsSection instances={instances} />
     </div>
   )
 }
