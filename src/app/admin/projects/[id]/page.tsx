@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import Link from 'next/link'
-import { getProjectById, getCategories, updateProject, getInstancesByProject, createInstance, getClients, updateInstance, deleteInstance } from '@/services/admin'
+import { getProjectById, getCategories, updateProject } from '@/services/admin'
 import { uploadImage } from '@/services/upload'
 import { generateSlug } from '@/utils/slug'
-import type { Project, Category, ProjectInstance, Client } from '@/types'
-import type { ProjectFormData, InstanceFormData } from '@/services/admin'
+import type { Project, Category } from '@/types'
+import type { ProjectFormData } from '@/services/admin'
 
 function TrashIcon({ size = 15 }: { size?: number }) {
   return (
@@ -38,51 +37,30 @@ export default function EditProjectPage() {
 
   const [project, setProject] = useState<Project | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
-  const [instances, setInstances] = useState<ProjectInstance[]>([])
-  const [clients, setClients] = useState<Client[]>([])
   const [loadingPage, setLoadingPage] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [savingProject, setSavingProject] = useState(false)
-  const [savingInstance, setSavingInstance] = useState(false)
   const [projectError, setProjectError] = useState('')
   const [projectSuccess, setProjectSuccess] = useState('')
-  const [instanceError, setInstanceError] = useState('')
-  const [showInstanceForm, setShowInstanceForm] = useState(false)
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
 
   const [form, setForm] = useState<Omit<ProjectFormData, 'cover_image'> & { cover_image: string }>({
     title: '', slug: '', description: '', category_id: '', cover_image: '', temporada: '', is_available: true,
   })
-  const [instanceForm, setInstanceForm] = useState<Omit<InstanceFormData, 'project_id'>>({
-    client_id: '', sponsor_name: '', sponsor_logo: null, start_date: '', end_date: '', status: 'planned',
-  })
-  const [sponsorLogoFile, setSponsorLogoFile] = useState<File | null>(null)
-  const [editingInstanceId, setEditingInstanceId] = useState<string | null>(null)
-  const [editInstanceForm, setEditInstanceForm] = useState<Omit<InstanceFormData, 'project_id'>>({
-    client_id: '', sponsor_name: '', sponsor_logo: null, start_date: '', end_date: '', status: 'planned',
-  })
-  const [editSponsorLogoFile, setEditSponsorLogoFile] = useState<File | null>(null)
-  const [savingEditInstance, setSavingEditInstance] = useState(false)
-  const [editInstanceError, setEditInstanceError] = useState('')
-  const [deletingInstanceId, setDeletingInstanceId] = useState<string | null>(null)
 
   useEffect(() => {
     async function load() {
       try {
-        const [p, cats, insts, cls] = await Promise.all([
+        const [p, cats] = await Promise.all([
           getProjectById(projectId),
           getCategories(),
-          getInstancesByProject(projectId),
-          getClients(),
         ])
         if (p) {
           setProject(p)
           setForm({ title: p.title, slug: p.slug, description: p.description ?? '', category_id: p.category_id ?? '', cover_image: p.cover_image ?? '', temporada: p.temporada ?? '', is_available: p.is_available })
         }
         setCategories(cats)
-        setInstances(insts)
-        setClients(cls)
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : 'Erro ao carregar projeto.')
       } finally {
@@ -107,78 +85,6 @@ export default function EditProjectPage() {
       setProjectError(msg.includes('23505') ? 'Esse slug já existe.' : msg)
     } finally {
       setSavingProject(false)
-    }
-  }
-
-  async function handleCreateInstance(e: React.FormEvent) {
-    e.preventDefault()
-    if (!instanceForm.client_id) { setInstanceError('Selecione um cliente.'); return }
-    setSavingInstance(true)
-    setInstanceError('')
-    try {
-      let sponsor_logo = instanceForm.sponsor_logo
-      if (sponsorLogoFile) sponsor_logo = await uploadImage(sponsorLogoFile, 'sponsors')
-      const inst = await createInstance({ project_id: projectId, ...instanceForm, sponsor_logo, start_date: instanceForm.start_date || null, end_date: instanceForm.end_date || null, sponsor_name: instanceForm.sponsor_name || null })
-      setInstances((prev) => [inst, ...prev])
-      setShowInstanceForm(false)
-      setInstanceForm({ client_id: '', sponsor_name: '', sponsor_logo: null, start_date: '', end_date: '', status: 'planned' })
-      setSponsorLogoFile(null)
-    } catch (err) {
-      setInstanceError(err instanceof Error ? err.message : 'Erro ao criar instância.')
-    } finally {
-      setSavingInstance(false)
-    }
-  }
-
-  function handleStartEditInstance(inst: ProjectInstance) {
-    setEditingInstanceId(inst.id)
-    setEditInstanceForm({
-      client_id: inst.client_id,
-      sponsor_name: inst.sponsor_name,
-      sponsor_logo: inst.sponsor_logo,
-      start_date: inst.start_date ?? '',
-      end_date: inst.end_date ?? '',
-      status: inst.status,
-    })
-    setEditSponsorLogoFile(null)
-    setEditInstanceError('')
-  }
-
-  async function handleSaveEditInstance(e: React.FormEvent) {
-    e.preventDefault()
-    if (!editingInstanceId) return
-    if (!editInstanceForm.client_id) { setEditInstanceError('Selecione um cliente.'); return }
-    setSavingEditInstance(true)
-    setEditInstanceError('')
-    try {
-      let sponsor_logo = editInstanceForm.sponsor_logo
-      if (editSponsorLogoFile) sponsor_logo = await uploadImage(editSponsorLogoFile, 'sponsors')
-      const updated = await updateInstance(editingInstanceId, {
-        ...editInstanceForm, sponsor_logo,
-        start_date: editInstanceForm.start_date || null,
-        end_date: editInstanceForm.end_date || null,
-        sponsor_name: editInstanceForm.sponsor_name || null,
-      })
-      setInstances((prev) => prev.map((i) => i.id === editingInstanceId ? updated : i))
-      setEditingInstanceId(null)
-      setEditSponsorLogoFile(null)
-    } catch (err) {
-      setEditInstanceError(err instanceof Error ? err.message : 'Erro ao salvar instância.')
-    } finally {
-      setSavingEditInstance(false)
-    }
-  }
-
-  async function handleDeleteInstance(id: string) {
-    if (!confirm('Excluir esta instância? Apresentações e métricas vinculadas também serão excluídas.')) return
-    setDeletingInstanceId(id)
-    try {
-      await deleteInstance(id)
-      setInstances((prev) => prev.filter((i) => i.id !== id))
-    } catch (err) {
-      setInstanceError(err instanceof Error ? err.message : 'Erro ao excluir instância.')
-    } finally {
-      setDeletingInstanceId(null)
     }
   }
 
@@ -297,159 +203,6 @@ export default function EditProjectPage() {
         </div>
       </form>
 
-      {/* Instâncias */}
-      <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Instâncias</h2>
-          <button
-            onClick={() => setShowInstanceForm((v) => !v)}
-            style={{ padding: '6px 14px', borderRadius: 6, border: 'none', background: '#1a1a1a', color: 'white', cursor: 'pointer', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}
-          >
-            {showInstanceForm ? '✕ Cancelar' : '+ Nova Instância'}
-          </button>
-        </div>
-
-        {/* Formulário nova instância */}
-        {showInstanceForm && (
-          <form onSubmit={handleCreateInstance} style={{ background: '#f8f9fa', borderRadius: 6, padding: 16, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <InstanceFields
-              values={instanceForm}
-              clients={clients}
-              onChangeForm={(v) => setInstanceForm(v)}
-              onChangeFile={(f) => setSponsorLogoFile(f)}
-            />
-            {instanceError && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{instanceError}</p>}
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="submit" disabled={savingInstance} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: savingInstance ? '#aaa' : '#95c13d', color: 'white', cursor: savingInstance ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
-                {savingInstance ? 'Criando...' : 'Criar Instância'}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Lista de instâncias */}
-        {instances.length === 0 ? (
-          <p style={{ color: '#888', fontSize: 14 }}>Nenhuma instância criada.</p>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {instances.map((inst) => (
-              <div key={inst.id}>
-                {editingInstanceId === inst.id ? (
-                  <form
-                    onSubmit={handleSaveEditInstance}
-                    style={{ background: '#f0f4e8', borderRadius: 6, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, border: '1px solid #c5d89a' }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontWeight: 600, fontSize: 14, color: '#1a1a1a' }}>Editando instância</span>
-                      <button type="button" onClick={() => setEditingInstanceId(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: 13 }}>
-                        ✕ Cancelar
-                      </button>
-                    </div>
-                    <InstanceFields
-                      values={editInstanceForm}
-                      clients={clients}
-                      onChangeForm={(v) => setEditInstanceForm(v)}
-                      onChangeFile={(f) => setEditSponsorLogoFile(f)}
-                    />
-                    {editInstanceError && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{editInstanceError}</p>}
-                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                      <button type="submit" disabled={savingEditInstance} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: savingEditInstance ? '#aaa' : '#95c13d', color: 'white', cursor: savingEditInstance ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
-                        {savingEditInstance ? 'Salvando...' : 'Salvar'}
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <div style={{ background: '#f8f9fa', borderRadius: 6, padding: '12px 14px', border: '1px solid #efefef' }}>
-                    {/* Info */}
-                    <div style={{ marginBottom: 8 }}>
-                      <div style={{ fontWeight: 600, fontSize: 14, color: '#1a1a1a' }}>
-                        {inst.client?.name ?? '—'}
-                        {inst.sponsor_name && <span style={{ fontWeight: 400, color: '#888', fontSize: 13 }}> · {inst.sponsor_name}</span>}
-                      </div>
-                      <div style={{ color: '#888', fontSize: 12, marginTop: 2 }}>
-                        {STATUS_LABELS[inst.status]} · {inst.start_date ?? '?'} → {inst.end_date ?? '?'}
-                      </div>
-                    </div>
-                    {/* Ações */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                      <button
-                        onClick={() => handleStartEditInstance(inst)}
-                        style={{ padding: '4px 12px', borderRadius: 5, border: '1px solid #ddd', background: 'white', cursor: 'pointer', fontSize: 13, color: '#555', fontWeight: 500 }}
-                        title="Editar instância"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        onClick={() => handleDeleteInstance(inst.id)}
-                        disabled={deletingInstanceId === inst.id}
-                        style={{ padding: '4px 8px', borderRadius: 5, border: '1px solid #fde', background: 'white', cursor: deletingInstanceId === inst.id ? 'default' : 'pointer', opacity: deletingInstanceId === inst.id ? 0.4 : 1, display: 'flex', alignItems: 'center' }}
-                        title="Excluir instância"
-                      >
-                        <TrashIcon />
-                      </button>
-                      <Link
-                        href={`/admin/projects/${projectId}/presentations?instance=${inst.id}`}
-                        style={{ padding: '4px 12px', borderRadius: 5, border: '1px solid #c5d89a', background: '#f0f4e8', color: '#7aa832', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}
-                      >
-                        Ver apresentações →
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// Campos reutilizáveis do formulário de instância
-function InstanceFields({
-  values,
-  clients,
-  onChangeForm,
-  onChangeFile,
-}: {
-  values: Omit<InstanceFormData, 'project_id'>
-  clients: Client[]
-  onChangeForm: (v: Omit<InstanceFormData, 'project_id'>) => void
-  onChangeFile: (f: File | null) => void
-}) {
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-      <div>
-        <label style={labelStyle}>Cliente *</label>
-        <select style={inputStyle} value={values.client_id} onChange={(e) => onChangeForm({ ...values, client_id: e.target.value })} required>
-          <option value="">Selecionar...</option>
-          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </div>
-      <div>
-        <label style={labelStyle}>Status</label>
-        <select style={inputStyle} value={values.status} onChange={(e) => onChangeForm({ ...values, status: e.target.value as InstanceFormData['status'] })}>
-          <option value="planned">Planejada</option>
-          <option value="running">Em execução</option>
-          <option value="completed">Concluída</option>
-        </select>
-      </div>
-      <div>
-        <label style={labelStyle}>Patrocinador</label>
-        <input style={inputStyle} value={values.sponsor_name ?? ''} onChange={(e) => onChangeForm({ ...values, sponsor_name: e.target.value })} />
-      </div>
-      <div>
-        <label style={labelStyle}>Logo do Patrocinador</label>
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onChangeFile(e.target.files?.[0] ?? null)} style={{ fontSize: 13, width: '100%' }} />
-      </div>
-      <div>
-        <label style={labelStyle}>Data Início</label>
-        <input type="date" style={inputStyle} value={values.start_date ?? ''} onChange={(e) => onChangeForm({ ...values, start_date: e.target.value })} />
-      </div>
-      <div>
-        <label style={labelStyle}>Data Fim</label>
-        <input type="date" style={inputStyle} value={values.end_date ?? ''} onChange={(e) => onChangeForm({ ...values, end_date: e.target.value })} />
-      </div>
     </div>
   )
 }
