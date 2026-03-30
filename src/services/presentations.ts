@@ -1,6 +1,10 @@
 import { supabase } from '@/lib/supabase-browser'
 import type { Presentation } from '@/types'
 
+export type PresentationWithDetails = Presentation & {
+  instance?: { project?: { id: string; title: string } | null } | null
+}
+
 export type PresentationFormData = {
   project_instance_id: string
   title: string | null
@@ -17,6 +21,15 @@ export type MetricsFormData = {
   people_impacted: number
   cities_count: number
   presentations_count: number
+}
+
+export async function getAllPresentationsWithDetails(): Promise<PresentationWithDetails[]> {
+  const { data, error } = await supabase
+    .from('presentations')
+    .select('*, instance:project_instances!project_instance_id(project:projects(id, title))')
+    .order('presentation_date', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as PresentationWithDetails[]
 }
 
 export async function getPresentationsByInstance(instanceId: string): Promise<Presentation[]> {

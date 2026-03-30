@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   getAllInstancesWithDetails,
@@ -10,10 +10,18 @@ import {
   updateInstance,
   deleteInstance,
 } from '@/services/admin'
+import {
+  getAllPresentationsWithDetails,
+  getPresentationsByInstance,
+  updatePresentation,
+  upsertMetrics,
+} from '@/services/presentations'
 import { uploadImage } from '@/services/upload'
-import type { ProjectInstance, Client } from '@/types'
+import type { ProjectInstance, Client, Presentation } from '@/types'
 import type { InstanceFormData } from '@/services/admin'
+import type { PresentationFormData, PresentationWithDetails } from '@/services/presentations'
 
+// ─── Constantes ───────────────────────────────────────────────────────────────
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '8px 12px', border: '1px solid #ddd',
   borderRadius: 6, fontSize: 14, boxSizing: 'border-box',
@@ -22,41 +30,52 @@ const labelStyle: React.CSSProperties = {
   display: 'block', fontSize: 13, color: '#555', marginBottom: 4, fontWeight: 500,
 }
 
-const STATUS_LABEL: Record<string, string> = {
+const INST_STATUS_LABEL: Record<string, string> = {
   running: 'Em andamento', completed: 'Concluído', planned: 'Planejado',
 }
-const STATUS_COLOR: Record<string, { bg: string; color: string }> = {
+const INST_STATUS_COLOR: Record<string, { bg: string; color: string }> = {
   running:   { bg: '#dbeafe', color: '#1e40af' },
   completed: { bg: '#dcfce7', color: '#166534' },
   planned:   { bg: '#f3f4f6', color: '#6b7280' },
 }
 
-const emptyForm = (): InstanceFormData => ({
+const PRES_STATUS_LABEL: Record<string, string> = {
+  scheduled: 'Agendada', completed: 'Realizada', rescheduled: 'Remarcada', cancelled: 'Cancelada',
+}
+const PRES_STATUS_COLOR: Record<string, { bg: string; color: string }> = {
+  completed:   { bg: '#dcfce7', color: '#166534' },
+  scheduled:   { bg: '#dbeafe', color: '#1e40af' },
+  rescheduled: { bg: '#fef9c3', color: '#854d0e' },
+  cancelled:   { bg: '#fee2e2', color: '#991b1b' },
+}
+
+const emptyInstanceForm = (): InstanceFormData => ({
   project_id: '', client_id: '', sponsor_name: null, sponsor_logo: null,
   start_date: null, end_date: null, status: 'planned',
 })
 
-// ─── Upload de logo igual ao da capa do projeto ───────────────────────────────
-function LogoUploadField({
+// ─── Upload de imagem (reutilizável) ──────────────────────────────────────────
+function ImageUploadField({
+  label,
   currentUrl,
   file,
   onFileChange,
 }: {
+  label: string
   currentUrl: string | null
   file: File | null
   onFileChange: (f: File | null) => void
 }) {
   const preview = file ? URL.createObjectURL(file) : null
   const displayed = preview ?? currentUrl
-
   return (
     <div>
-      <label style={labelStyle}>Logo do patrocinador</label>
+      <label style={labelStyle}>{label}</label>
       {displayed && (
         <div style={{ marginBottom: 10, position: 'relative', display: 'inline-block' }}>
           <img
             src={displayed}
-            alt="Logo"
+            alt=""
             style={{ height: 80, maxWidth: '100%', borderRadius: 6, objectFit: 'contain', border: '1px solid #e0e0e0', display: 'block', background: '#f8f9fa' }}
           />
           {preview && (
@@ -66,15 +85,10 @@ function LogoUploadField({
           )}
         </div>
       )}
-      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <label style={{ cursor: 'pointer', padding: '7px 14px', borderRadius: 6, border: '1px solid #ddd', fontSize: 13, background: '#f8f9fa', color: '#444', fontWeight: 500, whiteSpace: 'nowrap' }}>
-          {file ? file.name : (currentUrl ? 'Trocar logo' : 'Selecionar logo')}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            style={{ display: 'none' }}
-            onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
-          />
+          {file ? file.name : (currentUrl ? 'Trocar imagem' : 'Selecionar imagem')}
+          <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={(e) => onFileChange(e.target.files?.[0] ?? null)} />
         </label>
         {file && (
           <button type="button" onClick={() => onFileChange(null)} style={{ fontSize: 12, color: '#e53e3e', background: 'none', border: 'none', cursor: 'pointer' }}>
@@ -87,7 +101,7 @@ function LogoUploadField({
   )
 }
 
-// ─── Campos comuns do formulário ──────────────────────────────────────────────
+// ─── Campos do formulário de instância ───────────────────────────────────────
 function InstanceFormFields({
   values,
   projects,
@@ -145,16 +159,12 @@ function InstanceFormFields({
           <input type="date" style={inputStyle} value={values.end_date ?? ''} onChange={(e) => onChange({ ...values, end_date: e.target.value || null })} />
         </div>
       </div>
-      <LogoUploadField
-        currentUrl={values.sponsor_logo}
-        file={logoFile}
-        onFileChange={onLogoFileChange}
-      />
+      <ImageUploadField label="Logo do patrocinador" currentUrl={values.sponsor_logo} file={logoFile} onFileChange={onLogoFileChange} />
     </div>
   )
 }
 
-// ─── Modal de edição de instância ─────────────────────────────────────────────
+// ─── Modal de edição de instância (com métricas automáticas) ─────────────────
 function InstanceEditModal({
   instance,
   projects,
@@ -183,6 +193,31 @@ function InstanceEditModal({
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  // Métricas calculadas automaticamente
+  const [presentations, setPresentations] = useState<Presentation[]>([])
+  const [loadingMetrics, setLoadingMetrics] = useState(true)
+
+  const totalPeople = presentations.reduce((sum, p) => sum + (p.audience ?? 0), 0)
+  const totalCities = new Set(presentations.map(p => p.city).filter(Boolean)).size
+  const totalPresentations = presentations.length
+
+  useEffect(() => {
+    getPresentationsByInstance(instance.id)
+      .then((pres) => {
+        setPresentations(pres)
+        // Auto-sincroniza métricas no banco silenciosamente
+        const people = pres.reduce((sum, p) => sum + (p.audience ?? 0), 0)
+        const cities = new Set(pres.map(p => p.city).filter(Boolean)).size
+        upsertMetrics(instance.id, {
+          people_impacted: people,
+          cities_count: cities,
+          presentations_count: pres.length,
+        }).catch(() => {})
+      })
+      .catch(() => {})
+      .finally(() => setLoadingMetrics(false))
+  }, [instance.id])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
@@ -217,14 +252,8 @@ function InstanceEditModal({
   }
 
   return (
-    <div
-      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
-      onClick={onClose}
-    >
-      <div
-        style={{ background: 'white', borderRadius: 10, width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto' }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
+      <div style={{ background: 'white', borderRadius: 10, width: '100%', maxWidth: 620, maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div style={{ padding: '18px 24px 14px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: 'white', zIndex: 1 }}>
           <div>
@@ -234,46 +263,334 @@ function InstanceEditModal({
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: '#888', padding: '0 4px' }}>✕</button>
         </div>
 
-        <form onSubmit={handleSave} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <InstanceFormFields
-            values={form}
-            projects={projects}
-            clients={clients}
-            logoFile={logoFile}
-            onChange={setForm}
-            onLogoFileChange={setLogoFile}
-            showProjectField={false}
-          />
+        <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {/* Métricas automáticas */}
+          <div>
+            <h3 style={{ fontSize: 13, fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 12px' }}>Métricas (calculadas automaticamente)</h3>
+            {loadingMetrics ? (
+              <p style={{ color: '#aaa', fontSize: 13 }}>Calculando...</p>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+                {[
+                  { label: 'Apresentações', value: totalPresentations },
+                  { label: 'Pessoas impactadas', value: totalPeople.toLocaleString('pt-BR') },
+                  { label: 'Cidades', value: totalCities },
+                ].map(({ label, value }) => (
+                  <div key={label} style={{ background: '#f8f9fa', borderRadius: 8, padding: '12px 14px', textAlign: 'center', border: '1px solid #efefef' }}>
+                    <div style={{ fontSize: 22, fontWeight: 700, color: '#1a1a1a', lineHeight: 1 }}>{value}</div>
+                    <div style={{ fontSize: 11, color: '#888', marginTop: 4, fontWeight: 500 }}>{label}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <hr style={{ border: 'none', borderTop: '1px solid #f0f0f0', margin: 0 }} />
+
+          {/* Dados da instância */}
+          <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <InstanceFormFields
+              values={form}
+              projects={projects}
+              clients={clients}
+              logoFile={logoFile}
+              onChange={setForm}
+              onLogoFileChange={setLogoFile}
+              showProjectField={false}
+            />
+            {error && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{error}</p>}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => { onClose(); router.push(`/admin/projects/${instance.project_id}/presentations?instance=${instance.id}`) }}
+                style={{ padding: '8px 16px', borderRadius: 6, border: '1px solid #c5d89a', background: '#f0f4e8', cursor: 'pointer', fontSize: 13, color: '#7aa832', fontWeight: 600 }}
+              >
+                Apresentações →
+              </button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" onClick={handleDelete} style={{ padding: '8px 16px', borderRadius: 6, border: 'none', background: '#fee2e2', color: '#e53e3e', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>
+                  Excluir
+                </button>
+                <button type="submit" disabled={saving} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
+                  {saving ? 'Salvando...' : 'Salvar'}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Modal de edição de apresentação ─────────────────────────────────────────
+function PresentationEditModal({
+  presentation,
+  onClose,
+  onSaved,
+}: {
+  presentation: PresentationWithDetails
+  onClose: () => void
+  onSaved: (updated: Presentation) => void
+}) {
+  const [form, setForm] = useState<PresentationFormData>({
+    project_instance_id: presentation.project_instance_id,
+    title: presentation.title,
+    location_name: presentation.location_name,
+    address: presentation.address,
+    city: presentation.city,
+    presentation_date: presentation.presentation_date
+      ? presentation.presentation_date.slice(0, 16)
+      : null,
+    audience: presentation.audience,
+    status: presentation.status,
+    image: presentation.image,
+  })
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
+  }, [onClose])
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault()
+    setSaving(true); setError('')
+    try {
+      let image = form.image
+      if (imageFile) image = await uploadImage(imageFile, 'presentations')
+      await updatePresentation(presentation.id, { ...form, image })
+      onSaved({ ...presentation, ...form, image })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao salvar.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const projectTitle = presentation.instance?.project?.title ?? '—'
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
+      <div style={{ background: 'white', borderRadius: 10, width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div style={{ padding: '18px 24px 14px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: 'white', zIndex: 1 }}>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: '#1a1a1a' }}>{presentation.location_name ?? presentation.title ?? 'Apresentação'}</div>
+            <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{projectTitle}</div>
+          </div>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: '#888', padding: '0 4px' }}>✕</button>
+        </div>
+
+        <form onSubmit={handleSave} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+            <div>
+              <label style={labelStyle}>Título</label>
+              <input style={inputStyle} value={form.title ?? ''} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value || null }))} />
+            </div>
+            <div>
+              <label style={labelStyle}>Status</label>
+              <select style={inputStyle} value={form.status} onChange={(e) => setForm((p) => ({ ...p, status: e.target.value as PresentationFormData['status'] }))}>
+                <option value="scheduled">Agendada</option>
+                <option value="completed">Realizada</option>
+                <option value="rescheduled">Remarcada</option>
+                <option value="cancelled">Cancelada</option>
+              </select>
+            </div>
+            <div>
+              <label style={labelStyle}>Local</label>
+              <input style={inputStyle} value={form.location_name ?? ''} onChange={(e) => setForm((p) => ({ ...p, location_name: e.target.value || null }))} />
+            </div>
+            <div>
+              <label style={labelStyle}>Cidade</label>
+              <input style={inputStyle} value={form.city ?? ''} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value || null }))} />
+            </div>
+            <div>
+              <label style={labelStyle}>Endereço</label>
+              <input style={inputStyle} value={form.address ?? ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value || null }))} />
+            </div>
+            <div>
+              <label style={labelStyle}>Data e hora</label>
+              <input type="datetime-local" style={inputStyle} value={form.presentation_date ?? ''} onChange={(e) => setForm((p) => ({ ...p, presentation_date: e.target.value || null }))} />
+            </div>
+            <div>
+              <label style={labelStyle}>Público (pessoas)</label>
+              <input type="number" min={0} style={inputStyle} value={form.audience ?? ''} onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value ? Number(e.target.value) : null }))} />
+            </div>
+          </div>
+
+          <ImageUploadField label="Imagem" currentUrl={form.image} file={imageFile} onFileChange={setImageFile} />
 
           {error && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{error}</p>}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <button
-              type="button"
-              onClick={() => { onClose(); router.push(`/admin/projects/${instance.project_id}/presentations?instance=${instance.id}`) }}
-              style={{ padding: '8px 16px', borderRadius: 6, border: '1px solid #c5d89a', background: '#f0f4e8', cursor: 'pointer', fontSize: 13, color: '#7aa832', fontWeight: 600 }}
-            >
-              Apresentações →
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button type="submit" disabled={saving} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
+              {saving ? 'Salvando...' : 'Salvar'}
             </button>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                type="button"
-                onClick={handleDelete}
-                style={{ padding: '8px 16px', borderRadius: 6, border: 'none', background: '#fee2e2', color: '#e53e3e', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
-              >
-                Excluir
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}
-              >
-                {saving ? 'Salvando...' : 'Salvar'}
-              </button>
-            </div>
           </div>
         </form>
       </div>
+    </div>
+  )
+}
+
+// ─── Seção de apresentações com filtros ──────────────────────────────────────
+function AllPresentationsSection() {
+  const [presentations, setPresentations] = useState<PresentationWithDetails[]>([])
+  const [loading, setLoading] = useState(true)
+  const [editing, setEditing] = useState<PresentationWithDetails | null>(null)
+
+  // Filtros
+  const [search, setSearch] = useState('')
+  const [projectFilter, setProjectFilter] = useState('')
+  const [monthFilter, setMonthFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+
+  useEffect(() => {
+    getAllPresentationsWithDetails()
+      .then(setPresentations)
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
+
+  // Projetos únicos para o filtro
+  const uniqueProjects = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const p of presentations) {
+      const proj = p.instance?.project
+      if (proj) map.set(proj.id, proj.title)
+    }
+    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]))
+  }, [presentations])
+
+  const filtered = useMemo(() => {
+    return presentations.filter((p) => {
+      if (search) {
+        const q = search.toLowerCase()
+        const matchName = (p.title ?? '').toLowerCase().includes(q) || (p.location_name ?? '').toLowerCase().includes(q) || (p.city ?? '').toLowerCase().includes(q)
+        if (!matchName) return false
+      }
+      if (projectFilter && p.instance?.project?.id !== projectFilter) return false
+      if (monthFilter && !(p.presentation_date ?? '').startsWith(monthFilter)) return false
+      if (statusFilter && p.status !== statusFilter) return false
+      return true
+    })
+  }, [presentations, search, projectFilter, monthFilter, statusFilter])
+
+  function formatDate(dateStr: string | null) {
+    if (!dateStr) return '—'
+    return new Date(dateStr).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  }
+
+  return (
+    <div style={{ marginTop: 48 }}>
+      <h2 style={{ fontSize: 20, fontWeight: 700, color: '#1a1a1a', marginBottom: 16 }}>Apresentações</h2>
+
+      {/* Filtros */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+        <input
+          type="search"
+          placeholder="Buscar por nome, local ou cidade..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ ...inputStyle, flex: '1 1 220px', maxWidth: 320 }}
+        />
+        <select
+          value={projectFilter}
+          onChange={(e) => setProjectFilter(e.target.value)}
+          style={{ ...inputStyle, flex: '0 1 200px' }}
+        >
+          <option value="">Todos os projetos</option>
+          {uniqueProjects.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+        </select>
+        <input
+          type="month"
+          value={monthFilter}
+          onChange={(e) => setMonthFilter(e.target.value)}
+          style={{ ...inputStyle, flex: '0 1 160px' }}
+        />
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          style={{ ...inputStyle, flex: '0 1 160px' }}
+        >
+          <option value="">Todos os status</option>
+          <option value="scheduled">Agendada</option>
+          <option value="completed">Realizada</option>
+          <option value="rescheduled">Remarcada</option>
+          <option value="cancelled">Cancelada</option>
+        </select>
+      </div>
+
+      {loading ? (
+        <p style={{ color: '#555', fontSize: 14 }}>Carregando...</p>
+      ) : filtered.length === 0 ? (
+        <p style={{ color: '#888', fontSize: 14 }}>Nenhuma apresentação encontrada.</p>
+      ) : (
+        <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', overflow: 'hidden', overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+            <thead>
+              <tr style={{ background: '#f8f9fa', borderBottom: '1px solid #e0e0e0' }}>
+                <th style={{ padding: '10px 14px', textAlign: 'left', color: '#555', fontWeight: 600, whiteSpace: 'nowrap' }}>Projeto</th>
+                <th style={{ padding: '10px 14px', textAlign: 'left', color: '#555', fontWeight: 600, whiteSpace: 'nowrap' }}>Nome / Local</th>
+                <th style={{ padding: '10px 14px', textAlign: 'left', color: '#555', fontWeight: 600, whiteSpace: 'nowrap' }}>Cidade</th>
+                <th style={{ padding: '10px 14px', textAlign: 'left', color: '#555', fontWeight: 600, whiteSpace: 'nowrap' }}>Data</th>
+                <th style={{ padding: '10px 14px', textAlign: 'left', color: '#555', fontWeight: 600, whiteSpace: 'nowrap' }}>Público</th>
+                <th style={{ padding: '10px 14px', textAlign: 'left', color: '#555', fontWeight: 600, whiteSpace: 'nowrap' }}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((p) => {
+                const st = PRES_STATUS_COLOR[p.status] ?? PRES_STATUS_COLOR.scheduled
+                return (
+                  <tr
+                    key={p.id}
+                    onClick={() => setEditing(p)}
+                    style={{ borderBottom: '1px solid #f0f0f0', cursor: 'pointer' }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#fafafa')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    <td style={{ padding: '11px 14px', color: '#555', whiteSpace: 'nowrap', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {p.instance?.project?.title ?? '—'}
+                    </td>
+                    <td style={{ padding: '11px 14px', fontWeight: 500, color: '#1a1a1a' }}>
+                      {p.location_name ?? p.title ?? '—'}
+                    </td>
+                    <td style={{ padding: '11px 14px', color: '#555' }}>{p.city ?? '—'}</td>
+                    <td style={{ padding: '11px 14px', color: '#555', whiteSpace: 'nowrap' }}>{formatDate(p.presentation_date)}</td>
+                    <td style={{ padding: '11px 14px', color: '#555' }}>
+                      {p.audience != null ? p.audience.toLocaleString('pt-BR') : '—'}
+                    </td>
+                    <td style={{ padding: '11px 14px' }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color, whiteSpace: 'nowrap' }}>
+                        {PRES_STATUS_LABEL[p.status] ?? p.status}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <div style={{ padding: '8px 14px', fontSize: 12, color: '#aaa', borderTop: '1px solid #f0f0f0' }}>
+            {filtered.length} de {presentations.length} apresentações
+          </div>
+        </div>
+      )}
+
+      {editing && (
+        <PresentationEditModal
+          presentation={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            setPresentations((prev) => prev.map((p) => p.id === updated.id ? { ...p, ...updated } : p))
+            setEditing(null)
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -288,7 +605,7 @@ export default function AdminInstancesPage() {
 
   // Nova instância
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState<InstanceFormData>(emptyForm())
+  const [form, setForm] = useState<InstanceFormData>(emptyInstanceForm())
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -313,7 +630,7 @@ export default function AdminInstancesPage() {
       await createInstance({ ...form, sponsor_logo })
       const updated = await getAllInstancesWithDetails()
       setInstances(updated)
-      setForm(emptyForm())
+      setForm(emptyInstanceForm())
       setLogoFile(null)
       setShowForm(false)
     } catch (err) {
@@ -327,7 +644,7 @@ export default function AdminInstancesPage() {
 
   return (
     <div>
-      {/* Header */}
+      {/* Header instâncias */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Instâncias</h1>
         <button
@@ -344,14 +661,7 @@ export default function AdminInstancesPage() {
       {showForm && (
         <form onSubmit={handleCreate} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 20, marginBottom: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a', margin: 0 }}>Nova Instância</h2>
-          <InstanceFormFields
-            values={form}
-            projects={projects}
-            clients={clients}
-            logoFile={logoFile}
-            onChange={setForm}
-            onLogoFileChange={setLogoFile}
-          />
+          <InstanceFormFields values={form} projects={projects} clients={clients} logoFile={logoFile} onChange={setForm} onLogoFileChange={setLogoFile} />
           {formError && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{formError}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <button type="submit" disabled={saving} style={{ padding: '8px 20px', borderRadius: 6, border: 'none', background: saving ? '#aaa' : '#95c13d', color: 'white', cursor: saving ? 'default' : 'pointer', fontWeight: 600, fontSize: 14 }}>
@@ -361,13 +671,13 @@ export default function AdminInstancesPage() {
         </form>
       )}
 
-      {/* Lista */}
+      {/* Lista de instâncias */}
       {instances.length === 0 ? (
         <p style={{ color: '#888', fontSize: 14 }}>Nenhuma instância cadastrada.</p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {instances.map((inst) => {
-            const st = STATUS_COLOR[inst.status] ?? STATUS_COLOR.planned
+            const st = INST_STATUS_COLOR[inst.status] ?? INST_STATUS_COLOR.planned
             return (
               <div
                 key={inst.id}
@@ -376,17 +686,9 @@ export default function AdminInstancesPage() {
                 onMouseEnter={(e) => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)')}
                 onMouseLeave={(e) => (e.currentTarget.style.boxShadow = 'none')}
               >
-                {/* Logo do patrocinador */}
                 {inst.sponsor_logo && (
-                  <img
-                    src={inst.sponsor_logo}
-                    alt={inst.sponsor_name ?? ''}
-                    style={{ height: 36, width: 60, objectFit: 'contain', borderRadius: 4, background: '#f8f9fa', border: '1px solid #eee', flexShrink: 0 }}
-                    onClick={(e) => e.stopPropagation()}
-                  />
+                  <img src={inst.sponsor_logo} alt={inst.sponsor_name ?? ''} style={{ height: 36, width: 60, objectFit: 'contain', borderRadius: 4, background: '#f8f9fa', border: '1px solid #eee', flexShrink: 0 }} />
                 )}
-
-                {/* Info */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontWeight: 600, fontSize: 15, color: '#1a1a1a' }}>{inst.project?.title ?? '—'}</span>
@@ -401,7 +703,7 @@ export default function AdminInstancesPage() {
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                     <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color }}>
-                      {STATUS_LABEL[inst.status]}
+                      {INST_STATUS_LABEL[inst.status]}
                     </span>
                     {(inst.start_date || inst.end_date) && (
                       <span style={{ fontSize: 12, color: '#aaa' }}>
@@ -412,8 +714,6 @@ export default function AdminInstancesPage() {
                     )}
                   </div>
                 </div>
-
-                {/* Chevron */}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ccc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                   <polyline points="9 18 15 12 9 6" />
                 </svg>
@@ -423,7 +723,7 @@ export default function AdminInstancesPage() {
         </div>
       )}
 
-      {/* Modal */}
+      {/* Modal de edição de instância */}
       {editingInstance && (
         <InstanceEditModal
           instance={editingInstance}
@@ -440,6 +740,9 @@ export default function AdminInstancesPage() {
           }}
         />
       )}
+
+      {/* Seção de todas as apresentações */}
+      <AllPresentationsSection />
     </div>
   )
 }
