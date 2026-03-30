@@ -203,7 +203,7 @@ export async function unlinkClientUser(clientUserId: string): Promise<void> {
 export async function getAllInstancesWithDetails(): Promise<ProjectInstance[]> {
   const { data, error } = await supabase
     .from('project_instances')
-    .select('*, project:projects(id, title), client:clients(id, name)')
+    .select('*, project:projects(id, title), client:clients(id, name), metrics:project_metrics(presentations_count, people_impacted, cities_count)')
     .order('created_at', { ascending: false })
   if (error) throw new Error(error.message)
   return data ?? []

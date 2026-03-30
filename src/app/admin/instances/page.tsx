@@ -143,14 +143,6 @@ function InstanceFormFields({
           <label style={labelStyle}>Patrocinador</label>
           <input style={inputStyle} value={values.sponsor_name ?? ''} onChange={(e) => onChange({ ...values, sponsor_name: e.target.value || null })} />
         </div>
-        <div>
-          <label style={labelStyle}>Data início</label>
-          <input type="date" style={inputStyle} value={values.start_date ?? ''} onChange={(e) => onChange({ ...values, start_date: e.target.value || null })} />
-        </div>
-        <div>
-          <label style={labelStyle}>Data fim</label>
-          <input type="date" style={inputStyle} value={values.end_date ?? ''} onChange={(e) => onChange({ ...values, end_date: e.target.value || null })} />
-        </div>
       </div>
       <ImageUploadField label="Logo do patrocinador" currentUrl={values.sponsor_logo} file={logoFile} onFileChange={onLogoFileChange} />
     </div>
@@ -431,7 +423,7 @@ function PresentationModal({
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
               <div>
-                <label style={labelStyle}>Local</label>
+                <label style={labelStyle}>Estado</label>
                 <input style={inputStyle} value={form.location_name ?? ''} onChange={(e) => setForm((p) => ({ ...p, location_name: e.target.value || null }))} />
               </div>
               <div>
@@ -685,9 +677,18 @@ export default function AdminInstancesPage() {
                     <span style={{ fontSize: 13, color: '#555' }}>{inst.client?.name ?? '—'}</span>
                     {inst.sponsor_name && <><span style={{ fontSize: 12, color: '#ccc' }}>·</span><span style={{ fontSize: 13, color: '#888' }}>{inst.sponsor_name}</span></>}
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                     <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color }}>{INST_STATUS_LABEL[inst.status]}</span>
-                    {(inst.start_date || inst.end_date) && <span style={{ fontSize: 12, color: '#aaa' }}>{inst.start_date ? new Date(inst.start_date).toLocaleDateString('pt-BR') : '?'}{' → '}{inst.end_date ? new Date(inst.end_date).toLocaleDateString('pt-BR') : '?'}</span>}
+                    {inst.metrics && (
+                      <>
+                        <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 99, background: '#f3f4f6', color: '#374151', fontWeight: 500 }}>
+                          {inst.metrics.presentations_count} apresent.
+                        </span>
+                        <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 99, background: '#f3f4f6', color: '#374151', fontWeight: 500 }}>
+                          {inst.metrics.people_impacted.toLocaleString('pt-BR')} pessoas
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ccc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><polyline points="9 18 15 12 9 6" /></svg>
