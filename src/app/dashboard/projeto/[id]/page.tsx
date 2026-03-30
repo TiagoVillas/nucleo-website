@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase-browser";
 import {
   getClientByUserId,
   getClientInstances,
+  getInstanceById,
   getInstanceMetrics,
   getInstancePresentations,
 } from "@/services/dashboard";
@@ -48,10 +49,23 @@ export default function ProjetoClientePage({ params }: { params: Promise<{ id: s
       if (!user) { setLoading(false); router.push("/login"); return; }
 
       try {
-        const clientData = await getClientByUserId(user.id);
-        if (!clientData) { router.push("/dashboard"); return; }
-        const instances = await getClientInstances(clientData.id);
-        const found = instances.find((i) => i.id === id);
+        // Verifica se é admin
+        const { data: roleData } = await supabase
+          .from('client_users')
+          .select('role')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        const isAdmin = roleData?.role === 'admin';
+
+        let found: ProjectInstance | null = null;
+        if (isAdmin) {
+          found = await getInstanceById(id);
+        } else {
+          const clientData = await getClientByUserId(user.id);
+          if (!clientData) { router.push("/dashboard"); return; }
+          const instances = await getClientInstances(clientData.id);
+          found = instances.find((i) => i.id === id) ?? null;
+        }
         if (!found) { router.push("/dashboard"); return; }
 
         setInstance(found);

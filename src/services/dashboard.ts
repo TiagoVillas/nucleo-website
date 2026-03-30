@@ -45,6 +45,16 @@ export async function getInstanceMetrics(instanceId: string): Promise<ProjectMet
   return data
 }
 
+export async function getInstanceById(instanceId: string): Promise<ProjectInstance | null> {
+  const { data, error } = await supabase
+    .from('project_instances')
+    .select('*, project:projects(*, category:categories(*)), client:clients(*)')
+    .eq('id', instanceId)
+    .maybeSingle()
+  if (error) throw error
+  return data as ProjectInstance | null
+}
+
 export async function getAllInstances(): Promise<ProjectInstance[]> {
   const { data, error } = await supabase
     .from('project_instances')
