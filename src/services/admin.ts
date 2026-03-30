@@ -191,6 +191,15 @@ export async function unlinkClientUser(clientUserId: string): Promise<void> {
 
 // --- Instances ---
 
+export async function getAllInstancesWithDetails(): Promise<ProjectInstance[]> {
+  const { data, error } = await supabase
+    .from('project_instances')
+    .select('*, project:projects(id, title), client:clients(id, name)')
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return data ?? []
+}
+
 export async function updateInstance(
   id: string,
   data: Omit<InstanceFormData, 'project_id'>

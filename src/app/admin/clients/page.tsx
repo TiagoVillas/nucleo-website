@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getClients, createClient, getClientById, updateClient, deleteClient, getClientUsers } from '@/services/admin'
+import { getClients, createClient, getClientById, updateClient, deleteClient, getClientUsers, getAllInstancesWithDetails } from '@/services/admin'
 import { linkClientUser, getClientUserEmails, unlinkClientUser } from '@/app/actions/client-users'
-import type { Client, ClientUser } from '@/types'
+import type { Client, ClientUser, ProjectInstance } from '@/types'
 import type { ClientFormData } from '@/services/admin'
 
 function TrashIcon({ size = 15 }: { size?: number }) {
@@ -243,9 +243,21 @@ function ClientEditModal({ clientId, onClose, onDeleted }: {
   )
 }
 
+const STATUS_LABEL: Record<string, string> = {
+  running: 'Em andamento',
+  completed: 'Concluído',
+  planned: 'Planejado',
+}
+const STATUS_COLOR: Record<string, { bg: string; color: string }> = {
+  running:   { bg: '#dbeafe', color: '#1e40af' },
+  completed: { bg: '#dcfce7', color: '#166534' },
+  planned:   { bg: '#f3f4f6', color: '#6b7280' },
+}
+
 // ─── Página principal ─────────────────────────────────────────────────────────
 export default function AdminClientsPage() {
   const [clients, setClients] = useState<Client[]>([])
+  const [instances, setInstances] = useState<ProjectInstance[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState<ClientFormData>({ name: '', company: null, email: null })
@@ -255,9 +267,12 @@ export default function AdminClientsPage() {
   const [editingClientId, setEditingClientId] = useState<string | null>(null)
 
   useEffect(() => {
-    getClients()
-      .then((data) => setClients(data))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Erro ao carregar clientes.'))
+    Promise.all([getClients(), getAllInstancesWithDetails()])
+      .then(([clientsData, instancesData]) => {
+        setClients(clientsData)
+        setInstances(instancesData)
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : 'Erro ao carregar dados.'))
       .finally(() => setLoading(false))
   }, [])
 
@@ -389,6 +404,61 @@ export default function AdminClientsPage() {
           </table>
         </div>
       )}
+
+      {/* ─── Instâncias de projetos ─────────────────────────────────────── */}
+      <div style={{ marginTop: 40 }}>
+        <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1a1a1a', marginBottom: 16 }}>
+          Projetos em Acompanhamento
+        </h2>
+
+        {loading ? null : instances.length === 0 ? (
+          <p style={{ color: '#888', fontSize: 14 }}>Nenhuma instância de projeto cadastrada.</p>
+        ) : (
+          <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', overflow: 'hidden', overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+              <thead>
+                <tr style={{ background: '#f8f9fa', borderBottom: '1px solid #e0e0e0' }}>
+                  <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Projeto</th>
+                  <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Cliente</th>
+                  <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Patrocinador</th>
+                  <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Status</th>
+                  <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Início</th>
+                  <th style={{ padding: '10px 16px', textAlign: 'left', color: '#555', fontWeight: 600 }}>Fim</th>
+                </tr>
+              </thead>
+              <tbody>
+                {instances.map((inst) => {
+                  const st = STATUS_COLOR[inst.status] ?? STATUS_COLOR.planned
+                  return (
+                    <tr key={inst.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                      <td style={{ padding: '12px 16px', fontWeight: 500, color: '#1a1a1a' }}>
+                        {inst.project?.title ?? '—'}
+                      </td>
+                      <td style={{ padding: '12px 16px', color: '#555' }}>
+                        {inst.client?.name ?? '—'}
+                      </td>
+                      <td style={{ padding: '12px 16px', color: '#555' }}>
+                        {inst.sponsor_name ?? '—'}
+                      </td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, backgroundColor: st.bg, color: st.color }}>
+                          {STATUS_LABEL[inst.status] ?? inst.status}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 16px', color: '#555' }}>
+                        {inst.start_date ? new Date(inst.start_date).toLocaleDateString('pt-BR') : '—'}
+                      </td>
+                      <td style={{ padding: '12px 16px', color: '#555' }}>
+                        {inst.end_date ? new Date(inst.end_date).toLocaleDateString('pt-BR') : '—'}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {editingClientId && (
         <ClientEditModal
