@@ -7,6 +7,6 @@ const PAGES_WITHOUT_HEADER = ["/login"];
 
 export default function ConditionalHeader() {
   const pathname = usePathname();
-  if (PAGES_WITHOUT_HEADER.includes(pathname) || pathname.startsWith("/admin")) return null;
+  if (PAGES_WITHOUT_HEADER.includes(pathname) || pathname.startsWith("/admin") || pathname.startsWith("/acompanhamento")) return null;
   return <Header />;
 }

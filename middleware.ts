@@ -61,7 +61,7 @@ export async function middleware(request: NextRequest) {
       .single()
 
     if (!clientUser || clientUser.role !== 'admin') {
-      return NextResponse.redirect(new URL('/dashboard', request.url))
+      return NextResponse.redirect(new URL('/', request.url))
     }
 
     // Guarda userId:role num cookie para os próximos requests (1 hora)
@@ -74,21 +74,10 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
-  // --- NÍVEL 2: /dashboard/* — requer qualquer auth ---
-  if (pathname.startsWith('/dashboard')) {
-    if (!user) {
-      const redirectUrl = request.nextUrl.clone()
-      redirectUrl.pathname = '/login'
-      redirectUrl.searchParams.set('next', pathname + request.nextUrl.search)
-      return NextResponse.redirect(redirectUrl)
-    }
-    return response
-  }
-
-  // --- NÍVEL 3: Público — livre ---
+  // --- NÍVEL 2: Público — livre ---
   return response
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*', '/dashboard', '/dashboard/:path*'],
+  matcher: ['/admin', '/admin/:path*'],
 }

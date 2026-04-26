@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { getClients, createClient, getClientById, updateClient, deleteClient, getClientUsers } from '@/services/admin'
 import { linkClientUser, getClientUserEmails, unlinkClientUser } from '@/app/actions/client-users'
+import AccessTokenSection from '@/components/admin/AccessTokenSection'
 import type { Client, ClientUser } from '@/types'
 import type { ClientFormData } from '@/services/admin'
 
@@ -193,9 +194,18 @@ function ClientEditModal({ clientId, onClose, onDeleted }: {
 
               <hr style={{ border: 'none', borderTop: '1px solid #f0f0f0', margin: 0 }} />
 
+              {/* Link de acompanhamento */}
+              <AccessTokenSection
+                clientId={clientId}
+                initialToken={client.access_token}
+                onTokenChanged={(t) => setClient((prev) => (prev ? { ...prev, access_token: t } : prev))}
+              />
+
+              <hr style={{ border: 'none', borderTop: '1px solid #f0f0f0', margin: 0 }} />
+
               {/* Usuários */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: 1, margin: 0 }}>Usuários com Acesso</h3>
+                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#555', textTransform: 'uppercase', letterSpacing: 1, margin: 0 }}>Usuários com Acesso (opcional)</h3>
                 {clientUsers.length === 0 ? (
                   <p style={{ color: '#888', fontSize: 13 }}>Nenhum usuário vinculado.</p>
                 ) : (

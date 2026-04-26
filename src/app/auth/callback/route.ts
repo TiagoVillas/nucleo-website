@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   const explicitNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : ''
 
   if (!code) {
-    return NextResponse.redirect(`${origin}/dashboard`)
+    return NextResponse.redirect(`${origin}/`)
   }
 
   // Captura os cookies gerados pelo exchangeCodeForSession antes de criar a response final
@@ -33,17 +33,20 @@ export async function GET(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.exchangeCodeForSession(code)
 
-  // Determina destino: ?next= explícito tem prioridade; senão decide pela role
-  let destination = explicitNext || '/dashboard'
+  // Apenas admins podem entrar pelo login. Não-admins são deslogados.
+  let destination = explicitNext || '/admin'
 
-  if (user && !explicitNext) {
+  if (user) {
     const { data: clientUser } = await supabase
       .from('client_users')
       .select('role')
       .eq('user_id', user.id)
-      .single()
+      .maybeSingle()
 
-    destination = clientUser?.role === 'admin' ? '/admin' : '/dashboard'
+    if (clientUser?.role !== 'admin') {
+      await supabase.auth.signOut()
+      destination = '/'
+    }
   }
 
   // Cria a response final com o destino correto e aplica todos os cookies de sessão
