@@ -25,6 +25,7 @@ export type Client = {
   name: string
   company: string | null
   email: string | null
+  access_token: string
   created_at: string
 }
 

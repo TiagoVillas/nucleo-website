@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { getClientById, updateClient, deleteClient, getClientUsers } from '@/services/admin'
 import { linkClientUser, getClientUserEmails, unlinkClientUser } from '@/app/actions/client-users'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import AccessTokenSection from '@/components/admin/AccessTokenSection'
 import type { Client, ClientUser } from '@/types'
 import type { ClientFormData } from '@/services/admin'
 
@@ -187,9 +188,18 @@ export default function ClientDetailPage() {
         </div>
       </form>
 
+      {/* Seção: Link de acompanhamento */}
+      <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 24, marginBottom: 24 }}>
+        <AccessTokenSection
+          clientId={clientId}
+          initialToken={client.access_token}
+          onTokenChanged={(t) => setClient((prev) => (prev ? { ...prev, access_token: t } : prev))}
+        />
+      </div>
+
       {/* Seção 2: Usuários vinculados */}
       <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 24, marginBottom: 24 }}>
-        <h2 style={{ fontSize: 16, fontWeight: 700, color: '#1a1a1a', marginBottom: 16 }}>Usuários com Acesso</h2>
+        <h2 style={{ fontSize: 16, fontWeight: 700, color: '#1a1a1a', marginBottom: 16 }}>Usuários com Acesso (opcional)</h2>
 
         {clientUsers.length === 0 ? (
           <p style={{ color: '#888', fontSize: 14, marginBottom: 16 }}>Nenhum usuário vinculado.</p>

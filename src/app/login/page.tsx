@@ -33,18 +33,19 @@ function LoginForm() {
       setLoading(false);
       return;
     }
-    // Honor ?next= from middleware, otherwise redirect based on role
-    const next = searchParams.get('next');
-    if (next) {
-      router.push(next);
-      return;
-    }
     const { data: clientUser } = await supabase
       .from('client_users')
       .select('role')
       .eq('user_id', data.user.id)
       .single();
-    router.push(clientUser?.role === 'admin' ? '/admin' : '/dashboard');
+    if (clientUser?.role !== 'admin') {
+      await supabase.auth.signOut();
+      setError("Esta área é restrita à administração.");
+      setLoading(false);
+      return;
+    }
+    const next = searchParams.get('next');
+    router.push(next ?? '/admin');
   }
 
   async function handleGoogleLogin() {
@@ -94,10 +95,10 @@ function LoginForm() {
             className="text-3xl font-bold text-white mb-4"
             style={{ fontFamily: "var(--font-poppins)" }}
           >
-            Projetos de impacto social
+            Painel administrativo
           </h2>
           <p className="text-base" style={{ color: "#aaaaaa" }}>
-            Acompanhe seus projetos, métricas e apresentações em um só lugar.
+            Acesso restrito à equipe Núcleo Cultural.
           </p>
         </div>
         <p className="text-xs" style={{ color: "#666666" }}>
@@ -184,10 +185,10 @@ function LoginForm() {
                 className="text-2xl font-bold mb-2"
                 style={{ color: "var(--color-text)", fontFamily: "var(--font-poppins)" }}
               >
-                Acesse sua conta
+                Acesso administrativo
               </h1>
               <p className="text-sm mb-8" style={{ color: "var(--color-text-secondary)" }}>
-                Bem-vindo de volta.
+                Restrito à equipe Núcleo Cultural.
               </p>
 
               {/* Google */}

@@ -8,7 +8,6 @@ import MobileMenu from "./MobileMenu";
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -20,11 +19,9 @@ export default function Header() {
   useEffect(() => {
     async function checkUser(userId: string | null) {
       if (!userId) {
-        setIsLoggedIn(false);
         setIsAdmin(false);
         return;
       }
-      setIsLoggedIn(true);
       const { data } = await supabase
         .from("client_users")
         .select("role")
@@ -90,24 +87,6 @@ export default function Header() {
                   Admin
                 </Link>
               )}
-              <Link
-                href={isLoggedIn ? "/dashboard" : "/login"}
-                className="px-5 py-2 rounded-lg text-sm font-semibold border-2 transition-all duration-200"
-                style={{
-                  borderColor: "var(--color-primary)",
-                  color: "var(--color-primary)",
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "var(--color-primary)";
-                  (e.currentTarget as HTMLAnchorElement).style.color = "#ffffff";
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "transparent";
-                  (e.currentTarget as HTMLAnchorElement).style.color = "var(--color-primary)";
-                }}
-              >
-                {isLoggedIn ? "Dashboard" : "Login"}
-              </Link>
             </nav>
 
             {/* Mobile hamburger */}
@@ -137,7 +116,7 @@ export default function Header() {
         </div>
       </header>
 
-      <MobileMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} isLoggedIn={isLoggedIn} isAdmin={isAdmin} />
+      <MobileMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} isAdmin={isAdmin} />
     </>
   );
 }

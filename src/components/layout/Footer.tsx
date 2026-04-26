@@ -3,7 +3,6 @@ import Link from "next/link";
 const navLinks = [
   { label: "Projetos Realizados", href: "/projetos" },
   { label: "Projetos Disponíveis", href: "/disponiveis" },
-  { label: "Login", href: "/login" },
 ];
 
 const INSTAGRAM_URL = "https://www.instagram.com/nucleocultural_";
