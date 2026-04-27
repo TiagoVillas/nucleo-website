@@ -1,7 +1,7 @@
 'use server'
 
 import { supabaseAdmin } from '@/lib/supabase-admin'
-import { normalizeSlug } from '@/utils/slug'
+import { normalizeSlug, isReservedSlug } from '@/utils/slug'
 
 const SLUG_REGEX = /^[a-z0-9-]+$/
 
@@ -16,6 +16,9 @@ export async function updateClientSlug(
   }
   if (!SLUG_REGEX.test(slug)) {
     return { error: 'Slug inválido. Use apenas letras, números e hífens.' }
+  }
+  if (isReservedSlug(slug)) {
+    return { error: 'Este slug é reservado. Escolha outro.' }
   }
 
   const { error } = await supabaseAdmin

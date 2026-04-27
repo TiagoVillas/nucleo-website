@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase-browser'
 import type { Project, ProjectInstance, Client, Category, ClientUser } from '@/types'
-import { normalizeSlug } from '@/utils/slug'
+import { normalizeSlug, isReservedSlug } from '@/utils/slug'
 
 export type ProjectFormData = {
   title: string
@@ -26,6 +26,7 @@ export type ClientFormData = {
   name: string
   company: string | null
   email: string | null
+  slug?: string  // optional — if not provided, createClient derives from name
 }
 
 export async function getProjects(): Promise<Pick<Project, 'id' | 'title'>[]> {
@@ -112,15 +113,17 @@ export async function getClients(): Promise<Client[]> {
 }
 
 export async function createClient(data: ClientFormData): Promise<Client> {
-  const slug = normalizeSlug(data.name)
-  if (slug.length < 2) throw new Error('Nome inválido para gerar slug.')
+  const rawSlug = data.slug?.trim() ? data.slug : data.name
+  const slug = normalizeSlug(rawSlug)
+  if (slug.length < 2) throw new Error('Nome ou slug inválido para gerar identificador.')
+  if (isReservedSlug(slug)) throw new Error('Este slug é reservado. Escolha outro.')
   const { data: client, error } = await supabase
     .from('clients')
-    .insert({ ...data, slug })
+    .insert({ name: data.name, company: data.company, email: data.email, slug })
     .select()
     .single()
   if (error) {
-    if (error.code === '23505') throw new Error('Já existe um cliente com nome similar (slug duplicado). Renomeie ligeiramente ou edite o slug depois.')
+    if (error.code === '23505') throw new Error('Já existe um cliente com este slug. Escolha outro.')
     throw new Error(error.message)
   }
   return client

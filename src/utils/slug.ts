@@ -19,3 +19,31 @@ export function normalizeSlug(input: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
 }
+
+export const RESERVED_SLUGS = new Set([
+  'admin',
+  'api',
+  'dashboard',
+  'login',
+  'logout',
+  'auth',
+  'projetos',
+  'projeto',
+  'disponiveis',
+  'acompanhamento',
+  'cliente',
+  'clientes',
+  'novo',
+  'edit',
+  'editar',
+  'public',
+  'static',
+  '_next',
+  'favicon',
+  'sitemap',
+  'robots',
+])
+
+export function isReservedSlug(slug: string): boolean {
+  return RESERVED_SLUGS.has(slug)
+}

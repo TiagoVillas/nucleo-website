@@ -256,7 +256,7 @@ export default function AdminClientsPage() {
   const [clients, setClients] = useState<Client[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState<ClientFormData>({ name: '', company: null, email: null })
+  const [form, setForm] = useState<ClientFormData>({ name: '', company: null, email: null, slug: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -274,9 +274,14 @@ export default function AdminClientsPage() {
     if (!form.name.trim()) { setError('Nome é obrigatório.'); return }
     setSaving(true); setError('')
     try {
-      const client = await createClient({ name: form.name, company: form.company || null, email: form.email || null })
+      const client = await createClient({
+        name: form.name,
+        company: form.company || null,
+        email: form.email || null,
+        slug: form.slug?.trim() || undefined,
+      })
       setClients((prev) => [client, ...prev])
-      setForm({ name: '', company: null, email: null })
+      setForm({ name: '', company: null, email: null, slug: '' })
       setShowForm(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao criar cliente.')
@@ -336,6 +341,18 @@ export default function AdminClientsPage() {
             <div>
               <label style={labelStyle}>Email</label>
               <input type="email" style={inputStyle} value={form.email ?? ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value || null }))} />
+            </div>
+            <div>
+              <label style={labelStyle}>Slug do link</label>
+              <input
+                style={inputStyle}
+                value={form.slug ?? ''}
+                onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value }))}
+                placeholder={form.name ? `ex: ${form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30)}` : 'ex: petrobras'}
+              />
+              <p style={{ fontSize: 11, color: '#888', marginTop: 4, marginBottom: 0 }}>
+                Identificador da URL pública. Se vazio, será gerado do nome.
+              </p>
             </div>
           </div>
           {error && <p style={{ color: '#e53e3e', fontSize: 13 }}>{error}</p>}
