@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { getClientById, updateClient, deleteClient, getClientUsers } from '@/services/admin'
 import { linkClientUser, getClientUserEmails, unlinkClientUser } from '@/app/actions/client-users'
 import { useIsMobile } from '@/hooks/useIsMobile'
-import AccessTokenSection from '@/components/admin/AccessTokenSection'
+import AccessSlugSection from '@/components/admin/AccessSlugSection'
 import type { Client, ClientUser } from '@/types'
 import type { ClientFormData } from '@/services/admin'
 
@@ -190,10 +190,10 @@ export default function ClientDetailPage() {
 
       {/* Seção: Link de acompanhamento */}
       <div style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: 24, marginBottom: 24 }}>
-        <AccessTokenSection
+        <AccessSlugSection
           clientId={clientId}
-          initialToken={client.access_token}
-          onTokenChanged={(t) => setClient((prev) => (prev ? { ...prev, access_token: t } : prev))}
+          initialSlug={client.slug}
+          onSlugChanged={(s) => setClient((prev) => (prev ? { ...prev, slug: s } : prev))}
         />
       </div>
 

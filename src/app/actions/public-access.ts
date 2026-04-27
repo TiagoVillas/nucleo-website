@@ -16,14 +16,14 @@ export type PublicDashboardData = {
 }
 
 export async function getPublicDashboard(
-  token: string
+  slug: string
 ): Promise<PublicDashboardData | null> {
-  if (!token || token.length < 16) return null
+  if (!slug || slug.length < 2) return null
 
   const { data: client, error: clientError } = await supabaseAdmin
     .from('clients')
     .select('*')
-    .eq('access_token', token)
+    .eq('slug', slug)
     .maybeSingle()
 
   if (clientError || !client) return null
@@ -79,15 +79,15 @@ export type PublicInstanceData = {
 }
 
 export async function getPublicInstance(
-  token: string,
+  slug: string,
   instanceId: string
 ): Promise<PublicInstanceData | null> {
-  if (!token || token.length < 16) return null
+  if (!slug || slug.length < 2) return null
 
   const { data: client } = await supabaseAdmin
     .from('clients')
     .select('*')
-    .eq('access_token', token)
+    .eq('slug', slug)
     .maybeSingle()
 
   if (!client) return null

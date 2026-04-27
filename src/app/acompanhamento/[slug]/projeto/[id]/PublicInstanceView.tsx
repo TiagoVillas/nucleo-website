@@ -30,10 +30,10 @@ function formatDate(dateStr: string | null) {
 }
 
 export default function PublicInstanceView({
-  token,
+  slug,
   data,
 }: {
-  token: string
+  slug: string
   data: PublicInstanceData
 }) {
   const { instance, metrics, presentations } = data
@@ -90,7 +90,7 @@ export default function PublicInstanceView({
           </h1>
         </div>
         <Link
-          href={`/acompanhamento/${token}`}
+          href={`/acompanhamento/${slug}`}
           className="absolute top-4 left-4 md:top-6 md:left-6 flex items-center gap-1 text-sm text-white font-medium px-3 py-1.5 rounded-lg transition-colors"
           style={{ backgroundColor: 'rgba(0,0,0,0.35)' }}
         >
@@ -194,7 +194,7 @@ export default function PublicInstanceView({
                           className="font-semibold truncate"
                           style={{ color: 'var(--color-text)' }}
                         >
-                          {p.location_name ?? p.title ?? 'Apresentação'}
+                          {p.title ?? 'Apresentação'}
                         </span>
                       </div>
                       <span
@@ -209,6 +209,7 @@ export default function PublicInstanceView({
                       className="flex flex-wrap gap-x-4 gap-y-1 text-xs"
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
+                      {p.location_name && <span>{p.location_name}</span>}
                       {p.city && <span>{p.city}</span>}
                       {p.presentation_date && (
                         <span>{formatDate(p.presentation_date)}</span>

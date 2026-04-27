@@ -10,11 +10,11 @@ export const metadata = {
 export default async function PublicInstancePage({
   params,
 }: {
-  params: Promise<{ token: string; id: string }>
+  params: Promise<{ slug: string; id: string }>
 }) {
-  const { token, id } = await params
-  const data = await getPublicInstance(token, id)
+  const { slug, id } = await params
+  const data = await getPublicInstance(slug, id)
   if (!data) notFound()
 
-  return <PublicInstanceView token={token} data={data} />
+  return <PublicInstanceView slug={slug} data={data} />
 }

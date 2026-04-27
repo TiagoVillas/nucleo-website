@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { getClients, createClient, getClientById, updateClient, deleteClient, getClientUsers } from '@/services/admin'
 import { linkClientUser, getClientUserEmails, unlinkClientUser } from '@/app/actions/client-users'
-import AccessTokenSection from '@/components/admin/AccessTokenSection'
+import AccessSlugSection from '@/components/admin/AccessSlugSection'
 import type { Client, ClientUser } from '@/types'
 import type { ClientFormData } from '@/services/admin'
 
@@ -195,10 +195,10 @@ function ClientEditModal({ clientId, onClose, onDeleted }: {
               <hr style={{ border: 'none', borderTop: '1px solid #f0f0f0', margin: 0 }} />
 
               {/* Link de acompanhamento */}
-              <AccessTokenSection
+              <AccessSlugSection
                 clientId={clientId}
-                initialToken={client.access_token}
-                onTokenChanged={(t) => setClient((prev) => (prev ? { ...prev, access_token: t } : prev))}
+                initialSlug={client.slug}
+                onSlugChanged={(s) => setClient((prev) => (prev ? { ...prev, slug: s } : prev))}
               />
 
               <hr style={{ border: 'none', borderTop: '1px solid #f0f0f0', margin: 0 }} />

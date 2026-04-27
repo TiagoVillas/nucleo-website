@@ -5,10 +5,10 @@ import Link from 'next/link'
 import type { PublicDashboardData } from '@/app/actions/public-access'
 
 export default function PublicDashboardView({
-  token,
+  slug,
   data,
 }: {
-  token: string
+  slug: string
   data: PublicDashboardData
 }) {
   const { client, instances, metricsByInstance, completedByInstance } = data
@@ -91,7 +91,7 @@ export default function PublicDashboardView({
               return (
                 <Link
                   key={instance.id}
-                  href={`/acompanhamento/${token}/projeto/${instance.id}`}
+                  href={`/acompanhamento/${slug}/projeto/${instance.id}`}
                   className="bg-white rounded-xl border overflow-hidden cursor-pointer hover:shadow-md transition-shadow flex"
                   style={{ borderColor: '#eeeeee', minHeight: 120 }}
                 >

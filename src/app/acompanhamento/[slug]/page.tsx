@@ -10,11 +10,11 @@ export const metadata = {
 export default async function PublicDashboardPage({
   params,
 }: {
-  params: Promise<{ token: string }>
+  params: Promise<{ slug: string }>
 }) {
-  const { token } = await params
-  const data = await getPublicDashboard(token)
+  const { slug } = await params
+  const data = await getPublicDashboard(slug)
   if (!data) notFound()
 
-  return <PublicDashboardView token={token} data={data} />
+  return <PublicDashboardView slug={slug} data={data} />
 }
