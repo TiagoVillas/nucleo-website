@@ -18,6 +18,20 @@ const STATUS_DOT_COLOR: Record<string, string> = {
   cancelled: '#ef4444',
 }
 
+const STATUS_BG_COLOR: Record<string, string> = {
+  completed: 'rgba(34, 197, 94, 0.2)',
+  scheduled: 'rgba(59, 130, 246, 0.2)',
+  rescheduled: 'rgba(234, 179, 8, 0.2)',
+  cancelled: 'rgba(239, 68, 68, 0.2)',
+}
+
+const STATUS_BORDER_COLOR: Record<string, string> = {
+  completed: 'rgba(34, 197, 94, 0.4)',
+  scheduled: 'rgba(59, 130, 246, 0.4)',
+  rescheduled: 'rgba(234, 179, 8, 0.4)',
+  cancelled: 'rgba(239, 68, 68, 0.4)',
+}
+
 function formatDate(dateStr: string | null) {
   if (!dateStr) return null
   return new Date(dateStr).toLocaleString('pt-BR', {
@@ -52,7 +66,7 @@ export default function PublicInstanceView({
     >
       <div
         className="relative w-full overflow-hidden"
-        style={{ height: '90vh', backgroundColor: 'var(--color-bg-alt)' }}
+        style={{ height: '80vh', backgroundColor: 'var(--color-bg-alt)' }}
       >
         {project?.cover_image ? (
           <Image
@@ -79,14 +93,14 @@ export default function PublicInstanceView({
       </div>
 
       {instance.sponsor_logo && (
-        <div className="w-full flex items-center justify-center py-8 px-6">
+        <div className="w-full flex items-center justify-center py-12 px-6">
           <Image
             src={instance.sponsor_logo}
             alt={instance.sponsor_name ?? 'Patrocinador'}
-            width={400}
-            height={140}
+            width={1200}
+            height={420}
             className="object-contain"
-            style={{ maxHeight: 140, width: 'auto', maxWidth: 280 }}
+            style={{ maxHeight: 420, width: 'auto', maxWidth: 840 }}
           />
         </div>
       )}
@@ -204,7 +218,11 @@ export default function PublicInstanceView({
                       </div>
                       <span
                         className="inline-flex items-center gap-2 text-xs px-2.5 py-1 rounded-full font-medium shrink-0"
-                        style={{ backgroundColor: 'white', border: '1px solid #e5e7eb', color: 'var(--color-text)' }}
+                        style={{
+                          backgroundColor: STATUS_BG_COLOR[p.status] ?? STATUS_BG_COLOR.scheduled,
+                          border: `1px solid ${STATUS_BORDER_COLOR[p.status] ?? STATUS_BORDER_COLOR.scheduled}`,
+                          color: 'var(--color-text)',
+                        }}
                       >
                         <span
                           className="rounded-full shrink-0"
@@ -214,17 +232,27 @@ export default function PublicInstanceView({
                       </span>
                     </div>
 
-                    <div
-                      className="flex flex-wrap gap-x-4 gap-y-1 text-xs"
-                      style={{ color: 'var(--color-text-secondary)' }}
-                    >
-                      {p.location_name && <span>{p.location_name}</span>}
-                      {p.city && <span>{p.city}</span>}
+                    <div className="flex justify-between items-start gap-3 text-xs">
+                      <div
+                        className="flex flex-wrap gap-x-4 gap-y-1"
+                        style={{ color: 'var(--color-text-secondary)' }}
+                      >
+                        {p.location_name && <span>{p.location_name}</span>}
+                        {p.city && <span>{p.city}</span>}
+                        {p.audience && (
+                          <span>{p.audience.toLocaleString('pt-BR')} pessoas</span>
+                        )}
+                      </div>
                       {p.presentation_date && (
-                        <span>{formatDate(p.presentation_date)}</span>
-                      )}
-                      {p.audience && (
-                        <span>{p.audience.toLocaleString('pt-BR')} pessoas</span>
+                        <span
+                          className="px-2.5 py-1 rounded-full font-medium shrink-0"
+                          style={{
+                            backgroundColor: '#f3f4f6',
+                            color: 'var(--color-text-secondary)',
+                          }}
+                        >
+                          {formatDate(p.presentation_date)}
+                        </span>
                       )}
                     </div>
 
