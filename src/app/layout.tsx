@@ -17,13 +17,46 @@ const poppins = Poppins({
   weight: ["600", "700", "800"],
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nucleocultural.com.br'
+const SITE_NAME = 'Núcleo Cultural'
+const SITE_DESCRIPTION =
+  'Desenvolvimento, execução e gestão de projetos culturais e sociais em todo o Brasil.'
+
 export const metadata: Metadata = {
-  title: "Núcleo",
-  description: "Projetos de impacto social",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_NAME,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    'projetos culturais',
+    'projetos sociais',
+    'lei de incentivo',
+    'núcleo cultural',
+    'patrocínio cultural',
+    'rouanet',
+  ],
+  authors: [{ name: SITE_NAME }],
   openGraph: {
-    title: "Núcleo",
-    description: "Projetos de impacto social",
-    images: [{ url: "/webshare.png" }],
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: 'pt_BR',
+    type: 'website',
+    images: [{ url: '/webshare.png', width: 1200, height: 630, alt: SITE_NAME }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    images: ['/webshare.png'],
+  },
+  icons: {
+    icon: '/icon.png',
+    shortcut: '/favicon.png',
   },
 };
 

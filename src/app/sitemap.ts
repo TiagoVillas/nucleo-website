@@ -1,0 +1,34 @@
+import type { MetadataRoute } from 'next'
+import { supabase } from '@/lib/supabase-browser'
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nucleocultural.com.br'
+
+export const dynamic = 'force-dynamic'
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const now = new Date()
+
+  const staticRoutes: MetadataRoute.Sitemap = [
+    { url: SITE_URL, lastModified: now, changeFrequency: 'weekly', priority: 1 },
+    { url: `${SITE_URL}/projetos`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${SITE_URL}/disponiveis`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+  ]
+
+  let projectRoutes: MetadataRoute.Sitemap = []
+  try {
+    const { data } = await supabase
+      .from('projects')
+      .select('slug, created_at')
+      .or('is_realized.eq.true,is_available.eq.true')
+    projectRoutes = (data ?? []).map((p) => ({
+      url: `${SITE_URL}/projetos/${p.slug}`,
+      lastModified: p.created_at ? new Date(p.created_at) : now,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    }))
+  } catch {
+    // sitemap funciona sem os dinâmicos se Supabase falhar
+  }
+
+  return [...staticRoutes, ...projectRoutes]
+}
