@@ -11,11 +11,11 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: 'Cancelada',
 }
 
-const STATUS_STYLE: Record<string, { bg: string; color: string }> = {
-  completed: { bg: '#dcfce7', color: '#166534' },
-  scheduled: { bg: '#dbeafe', color: '#1e40af' },
-  rescheduled: { bg: '#fef9c3', color: '#854d0e' },
-  cancelled: { bg: '#fee2e2', color: '#991b1b' },
+const STATUS_DOT_COLOR: Record<string, string> = {
+  completed: '#22c55e',
+  scheduled: '#3b82f6',
+  rescheduled: '#eab308',
+  cancelled: '#ef4444',
 }
 
 function formatDate(dateStr: string | null) {
@@ -36,7 +36,13 @@ export default function PublicInstanceView({
   slug: string
   data: PublicInstanceData
 }) {
-  const { instance, metrics, presentations } = data
+  const { instance, presentations } = data
+  const completedPresentations = presentations.filter((p) => p.status === 'completed')
+  const completedCount = completedPresentations.length
+  const peopleImpacted = completedPresentations.reduce(
+    (sum, p) => sum + (p.audience ?? 0),
+    0
+  )
   const project = instance.project
 
   return (
@@ -99,42 +105,6 @@ export default function PublicInstanceView({
       </div>
 
       <div className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-10">
-        {metrics && (
-          <div className="grid grid-cols-3 gap-4">
-            {[
-              { label: 'Apresentações', value: metrics.presentations_count },
-              {
-                label: 'Pessoas Impactadas',
-                value: metrics.people_impacted.toLocaleString('pt-BR'),
-              },
-              { label: 'Cidades', value: metrics.cities_count },
-            ].map(({ label, value }) => (
-              <div
-                key={label}
-                className="bg-white rounded-xl border p-6 text-center"
-                style={{ borderColor: '#eeeeee' }}
-              >
-                <p
-                  className="font-bold mb-1"
-                  style={{
-                    fontSize: '2rem',
-                    color: 'var(--color-text)',
-                    fontFamily: 'var(--font-poppins)',
-                  }}
-                >
-                  {value}
-                </p>
-                <p
-                  className="text-xs font-medium uppercase tracking-wide"
-                  style={{ color: 'var(--color-text-secondary)' }}
-                >
-                  {label}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-
         {instance.sponsor_logo && (
           <div
             className="bg-white rounded-xl border py-6 px-10 flex items-center justify-center"
@@ -150,6 +120,51 @@ export default function PublicInstanceView({
             />
           </div>
         )}
+
+        <div className="grid grid-cols-2 gap-4">
+          <div
+            className="bg-white rounded-xl border p-6 text-center"
+            style={{ borderColor: '#eeeeee' }}
+          >
+            <p
+              className="font-bold mb-1"
+              style={{
+                fontSize: '2rem',
+                color: 'var(--color-text)',
+                fontFamily: 'var(--font-poppins)',
+              }}
+            >
+              {completedCount}
+            </p>
+            <p
+              className="text-xs font-medium uppercase tracking-wide"
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
+              Apresentações Concluídas
+            </p>
+          </div>
+          <div
+            className="bg-white rounded-xl border p-6 text-center"
+            style={{ borderColor: '#eeeeee' }}
+          >
+            <p
+              className="font-bold mb-1"
+              style={{
+                fontSize: '2rem',
+                color: 'var(--color-text)',
+                fontFamily: 'var(--font-poppins)',
+              }}
+            >
+              {peopleImpacted.toLocaleString('pt-BR')}
+            </p>
+            <p
+              className="text-xs font-medium uppercase tracking-wide"
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
+              Pessoas Impactadas
+            </p>
+          </div>
+        </div>
 
         <div>
           <h2
@@ -172,7 +187,6 @@ export default function PublicInstanceView({
           ) : (
             <div className="flex flex-col gap-3">
               {presentations.map((p, idx) => {
-                const style = STATUS_STYLE[p.status] ?? STATUS_STYLE.scheduled
                 return (
                   <div
                     key={p.id}
@@ -198,9 +212,13 @@ export default function PublicInstanceView({
                         </span>
                       </div>
                       <span
-                        className="text-xs px-2 py-0.5 rounded-full font-medium shrink-0"
-                        style={{ backgroundColor: style.bg, color: style.color }}
+                        className="inline-flex items-center gap-2 text-xs px-2.5 py-1 rounded-full font-medium shrink-0"
+                        style={{ backgroundColor: 'white', border: '1px solid #e5e7eb', color: 'var(--color-text)' }}
                       >
+                        <span
+                          className="rounded-full shrink-0"
+                          style={{ width: 8, height: 8, backgroundColor: STATUS_DOT_COLOR[p.status] ?? STATUS_DOT_COLOR.scheduled }}
+                        />
                         {STATUS_LABEL[p.status] ?? p.status}
                       </span>
                     </div>
