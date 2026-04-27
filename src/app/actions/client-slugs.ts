@@ -1,18 +1,9 @@
 'use server'
 
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { normalizeSlug } from '@/utils/slug'
 
 const SLUG_REGEX = /^[a-z0-9-]+$/
-
-function normalizeSlug(input: string): string {
-  return input
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-}
 
 export async function updateClientSlug(
   clientId: string,

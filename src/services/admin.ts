@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase-browser'
 import type { Project, ProjectInstance, Client, Category, ClientUser } from '@/types'
+import { normalizeSlug } from '@/utils/slug'
 
 export type ProjectFormData = {
   title: string
@@ -111,12 +112,17 @@ export async function getClients(): Promise<Client[]> {
 }
 
 export async function createClient(data: ClientFormData): Promise<Client> {
+  const slug = normalizeSlug(data.name)
+  if (slug.length < 2) throw new Error('Nome inválido para gerar slug.')
   const { data: client, error } = await supabase
     .from('clients')
-    .insert(data)
+    .insert({ ...data, slug })
     .select()
     .single()
-  if (error) throw new Error(error.message)
+  if (error) {
+    if (error.code === '23505') throw new Error('Já existe um cliente com nome similar (slug duplicado). Renomeie ligeiramente ou edite o slug depois.')
+    throw new Error(error.message)
+  }
   return client
 }
 
