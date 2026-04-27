@@ -52,14 +52,14 @@ export default function PublicInstanceView({
     >
       <div
         className="relative w-full overflow-hidden"
-        style={{ height: '70vh', maxHeight: 600 }}
+        style={{ height: '90vh', backgroundColor: 'var(--color-bg-alt)' }}
       >
         {project?.cover_image ? (
           <Image
             src={project.cover_image}
             alt={project?.title ?? ''}
             fill
-            className="object-cover"
+            className="object-contain"
             sizes="100vw"
             priority
           />
@@ -77,6 +77,19 @@ export default function PublicInstanceView({
           ← Voltar
         </Link>
       </div>
+
+      {instance.sponsor_logo && (
+        <div className="w-full flex items-center justify-center py-8 px-6">
+          <Image
+            src={instance.sponsor_logo}
+            alt={instance.sponsor_name ?? 'Patrocinador'}
+            width={400}
+            height={140}
+            className="object-contain"
+            style={{ maxHeight: 140, width: 'auto', maxWidth: 280 }}
+          />
+        </div>
+      )}
 
       <div className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-10">
         <div>
@@ -98,22 +111,6 @@ export default function PublicInstanceView({
             {project?.title ?? 'Projeto'}
           </h1>
         </div>
-
-        {instance.sponsor_logo && (
-          <div
-            className="bg-white rounded-xl border py-6 px-10 flex items-center justify-center"
-            style={{ borderColor: '#eeeeee' }}
-          >
-            <Image
-              src={instance.sponsor_logo}
-              alt={instance.sponsor_name ?? 'Patrocinador'}
-              width={600}
-              height={80}
-              className="object-contain w-full"
-              style={{ maxHeight: 80 }}
-            />
-          </div>
-        )}
 
         <div className="grid grid-cols-2 gap-4">
           <div
