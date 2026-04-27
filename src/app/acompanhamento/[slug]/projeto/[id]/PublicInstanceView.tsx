@@ -52,7 +52,7 @@ export default function PublicInstanceView({
     >
       <div
         className="relative w-full overflow-hidden"
-        style={{ height: 300 }}
+        style={{ height: '70vh', maxHeight: 600 }}
       >
         {project?.cover_image ? (
           <Image
@@ -69,32 +69,6 @@ export default function PublicInstanceView({
             style={{ backgroundColor: 'var(--color-bg-dark)' }}
           />
         )}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.2) 60%, transparent 100%)',
-          }}
-        />
-        <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10">
-          {project?.category && (
-            <span
-              className="inline-block text-xs px-2 py-0.5 rounded-full mb-2 font-medium"
-              style={{
-                backgroundColor: 'var(--color-primary)',
-                color: 'white',
-              }}
-            >
-              {project.category.name}
-            </span>
-          )}
-          <h1
-            className="text-2xl md:text-3xl font-bold text-white"
-            style={{ fontFamily: 'var(--font-poppins)' }}
-          >
-            {project?.title ?? 'Projeto'}
-          </h1>
-        </div>
         <Link
           href={`/acompanhamento/${slug}`}
           className="absolute top-4 left-4 md:top-6 md:left-6 flex items-center gap-1 text-sm text-white font-medium px-3 py-1.5 rounded-lg transition-colors"
@@ -105,6 +79,26 @@ export default function PublicInstanceView({
       </div>
 
       <div className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-10">
+        <div>
+          {project?.category && (
+            <span
+              className="inline-block text-xs px-2 py-0.5 rounded-full mb-3 font-medium"
+              style={{
+                backgroundColor: 'var(--color-primary)',
+                color: 'white',
+              }}
+            >
+              {project.category.name}
+            </span>
+          )}
+          <h1
+            className="text-2xl md:text-3xl font-bold"
+            style={{ color: 'var(--color-text)', fontFamily: 'var(--font-poppins)' }}
+          >
+            {project?.title ?? 'Projeto'}
+          </h1>
+        </div>
+
         {instance.sponsor_logo && (
           <div
             className="bg-white rounded-xl border py-6 px-10 flex items-center justify-center"
