@@ -11,7 +11,7 @@ export default function PublicDashboardView({
   slug: string
   data: PublicDashboardData
 }) {
-  const { client, instances, metricsByInstance, completedByInstance } = data
+  const { client, instances, completedByInstance, peopleImpactedByInstance } = data
 
   return (
     <div
@@ -84,8 +84,8 @@ export default function PublicDashboardView({
         ) : (
           <div className="flex flex-col gap-4">
             {instances.map((instance) => {
-              const metrics = metricsByInstance[instance.id]
               const completed = completedByInstance[instance.id] ?? 0
+              const peopleImpacted = peopleImpactedByInstance[instance.id] ?? 0
               const project = instance.project
 
               return (
@@ -151,29 +151,26 @@ export default function PublicDashboardView({
                       )}
                     </div>
 
-                    {metrics && (
-                      <div className="flex flex-wrap gap-2 mt-3">
-                        <span
-                          className="text-xs px-2 py-0.5 rounded-full font-medium"
-                          style={{
-                            backgroundColor:
-                              completed > 0 ? '#dcfce7' : '#f3f4f6',
-                            color: completed > 0 ? '#166534' : '#6b7280',
-                          }}
-                        >
-                          {completed}/{metrics.presentations_count} apresentações concluídas
-                        </span>
-                        <span
-                          className="text-xs px-2 py-0.5 rounded-full font-medium"
-                          style={{
-                            backgroundColor: '#f3f4f6',
-                            color: '#6b7280',
-                          }}
-                        >
-                          {metrics.people_impacted.toLocaleString('pt-BR')} pessoas impactadas
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      <span
+                        className="text-xs px-2 py-0.5 rounded-full font-medium"
+                        style={{
+                          backgroundColor: completed > 0 ? '#dcfce7' : '#f3f4f6',
+                          color: completed > 0 ? '#166534' : '#6b7280',
+                        }}
+                      >
+                        {completed} {completed === 1 ? 'apresentação concluída' : 'apresentações concluídas'}
+                      </span>
+                      <span
+                        className="text-xs px-2 py-0.5 rounded-full font-medium"
+                        style={{
+                          backgroundColor: '#f3f4f6',
+                          color: '#6b7280',
+                        }}
+                      >
+                        {peopleImpacted.toLocaleString('pt-BR')} pessoas impactadas
+                      </span>
+                    </div>
                   </div>
                 </Link>
               )

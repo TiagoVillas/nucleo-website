@@ -13,6 +13,7 @@ export type PublicDashboardData = {
   instances: ProjectInstance[]
   metricsByInstance: Record<string, ProjectMetrics>
   completedByInstance: Record<string, number>
+  peopleImpactedByInstance: Record<string, number>
 }
 
 export async function getPublicDashboard(
@@ -40,6 +41,7 @@ export async function getPublicDashboard(
 
   const metricsByInstance: Record<string, ProjectMetrics> = {}
   const completedByInstance: Record<string, number> = {}
+  const peopleImpactedByInstance: Record<string, number> = {}
 
   if (ids.length > 0) {
     const [metricsRes, presRes] = await Promise.all([
@@ -49,7 +51,7 @@ export async function getPublicDashboard(
         .in('project_instance_id', ids),
       supabaseAdmin
         .from('presentations')
-        .select('project_instance_id')
+        .select('project_instance_id, audience')
         .in('project_instance_id', ids)
         .eq('status', 'completed'),
     ])
@@ -60,6 +62,8 @@ export async function getPublicDashboard(
     for (const row of presRes.data ?? []) {
       completedByInstance[row.project_instance_id] =
         (completedByInstance[row.project_instance_id] ?? 0) + 1
+      peopleImpactedByInstance[row.project_instance_id] =
+        (peopleImpactedByInstance[row.project_instance_id] ?? 0) + (row.audience ?? 0)
     }
   }
 
@@ -68,6 +72,7 @@ export async function getPublicDashboard(
     instances: (instances ?? []) as ProjectInstance[],
     metricsByInstance,
     completedByInstance,
+    peopleImpactedByInstance,
   }
 }
 
