@@ -192,78 +192,103 @@ export default function PublicInstanceView({
           ) : (
             <div className="flex flex-col gap-3">
               {presentations.map((p, idx) => {
+                const showImage = p.status === 'completed' && p.image
                 return (
                   <div
                     key={p.id}
-                    className="bg-white rounded-xl border p-5"
+                    className="bg-white rounded-xl border p-5 flex gap-4"
                     style={{ borderColor: '#eeeeee' }}
                   >
-                    <div className="flex items-start justify-between gap-4 mb-2">
-                      <div className="flex items-center gap-3 min-w-0">
+                    {showImage && (
+                      <div
+                        className="relative shrink-0 overflow-hidden rounded-lg"
+                        style={{ width: 96, height: 96 }}
+                      >
+                        <Image
+                          src={p.image!}
+                          alt={p.title ?? 'Apresentação'}
+                          fill
+                          className="object-cover"
+                          sizes="96px"
+                        />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0 flex flex-col gap-2">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className="text-sm font-bold shrink-0"
+                            style={{
+                              color: 'var(--color-primary)',
+                              fontFamily: 'var(--font-poppins)',
+                            }}
+                          >
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span
+                            className="font-semibold truncate"
+                            style={{ color: 'var(--color-text)' }}
+                          >
+                            {p.title ?? 'Apresentação'}
+                          </span>
+                        </div>
                         <span
-                          className="text-sm font-bold shrink-0"
+                          className="inline-flex items-center gap-2 text-xs px-2.5 py-1 rounded-full font-medium shrink-0"
                           style={{
-                            color: 'var(--color-primary)',
-                            fontFamily: 'var(--font-poppins)',
+                            backgroundColor: STATUS_BG_COLOR[p.status] ?? STATUS_BG_COLOR.scheduled,
+                            border: `1px solid ${STATUS_BORDER_COLOR[p.status] ?? STATUS_BORDER_COLOR.scheduled}`,
+                            color: 'var(--color-text)',
                           }}
                         >
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span
-                          className="font-semibold truncate"
-                          style={{ color: 'var(--color-text)' }}
-                        >
-                          {p.title ?? 'Apresentação'}
+                          <span
+                            className="rounded-full shrink-0"
+                            style={{ width: 8, height: 8, backgroundColor: STATUS_DOT_COLOR[p.status] ?? STATUS_DOT_COLOR.scheduled }}
+                          />
+                          {STATUS_LABEL[p.status] ?? p.status}
                         </span>
                       </div>
-                      <span
-                        className="inline-flex items-center gap-2 text-xs px-2.5 py-1 rounded-full font-medium shrink-0"
-                        style={{
-                          backgroundColor: STATUS_BG_COLOR[p.status] ?? STATUS_BG_COLOR.scheduled,
-                          border: `1px solid ${STATUS_BORDER_COLOR[p.status] ?? STATUS_BORDER_COLOR.scheduled}`,
-                          color: 'var(--color-text)',
-                        }}
-                      >
-                        <span
-                          className="rounded-full shrink-0"
-                          style={{ width: 8, height: 8, backgroundColor: STATUS_DOT_COLOR[p.status] ?? STATUS_DOT_COLOR.scheduled }}
-                        />
-                        {STATUS_LABEL[p.status] ?? p.status}
-                      </span>
-                    </div>
 
-                    <div className="flex justify-between items-start gap-3 text-xs">
-                      <div
-                        className="flex flex-wrap gap-x-4 gap-y-1"
-                        style={{ color: 'var(--color-text-secondary)' }}
-                      >
-                        {p.location_name && <span>{p.location_name}</span>}
-                        {p.city && <span>{p.city}</span>}
-                        {p.audience && (
-                          <span>{p.audience.toLocaleString('pt-BR')} pessoas</span>
+                      <div className="flex justify-between items-start gap-3 text-xs">
+                        <div
+                          className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                          style={{ color: 'var(--color-text-secondary)' }}
+                        >
+                          {p.location_name && <span>{p.location_name}</span>}
+                          {p.city && <span>{p.city}</span>}
+                          {p.audience && (
+                            <span
+                              className="px-2.5 py-1 rounded-full font-medium"
+                              style={{
+                                backgroundColor: '#f3f4f6',
+                                color: 'var(--color-text-secondary)',
+                              }}
+                            >
+                              {p.audience.toLocaleString('pt-BR')} pessoas
+                            </span>
+                          )}
+                        </div>
+                        {p.presentation_date && (
+                          <span
+                            className="px-2.5 py-1 rounded-full font-medium shrink-0"
+                            style={{
+                              backgroundColor: '#f3f4f6',
+                              color: 'var(--color-text-secondary)',
+                            }}
+                          >
+                            {formatDate(p.presentation_date)}
+                          </span>
                         )}
                       </div>
-                      {p.presentation_date && (
-                        <span
-                          className="px-2.5 py-1 rounded-full font-medium shrink-0"
-                          style={{
-                            backgroundColor: '#f3f4f6',
-                            color: 'var(--color-text-secondary)',
-                          }}
+
+                      {p.address && (
+                        <p
+                          className="text-xs"
+                          style={{ color: '#aaaaaa' }}
                         >
-                          {formatDate(p.presentation_date)}
-                        </span>
+                          {p.address}
+                        </p>
                       )}
                     </div>
-
-                    {p.address && (
-                      <p
-                        className="text-xs mt-1"
-                        style={{ color: '#aaaaaa' }}
-                      >
-                        {p.address}
-                      </p>
-                    )}
                   </div>
                 )
               })}
