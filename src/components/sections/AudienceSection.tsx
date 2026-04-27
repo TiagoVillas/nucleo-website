@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
+import Image from "next/image";
 
 const EMAIL = "contato@nucleocultural.com";
 
@@ -99,11 +100,13 @@ export default function AudienceSection() {
               style={{ borderColor: "#e5e7eb" }}
             >
               {/* Photo */}
-              <div className="w-full overflow-hidden" style={{ height: "320px" }}>
-                <img
+              <div className="relative w-full overflow-hidden" style={{ height: "320px" }}>
+                <Image
                   src={card.image}
                   alt={card.title}
-                  className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                  fill
+                  className="object-cover transition-transform duration-500 hover:scale-105"
+                  sizes="(max-width: 768px) 100vw, 50vw"
                 />
               </div>
 

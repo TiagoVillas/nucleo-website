@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { supabase } from "@/lib/supabase-browser";
 import MobileMenu from "./MobileMenu";
 
@@ -49,9 +50,11 @@ export default function Header() {
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <Link href="/" className="shrink-0">
-              <img
+              <Image
                 src="/nucleo_logo.png"
                 alt="Núcleo Cultural"
+                width={140}
+                height={36}
                 className="h-9 w-auto object-contain"
               />
             </Link>

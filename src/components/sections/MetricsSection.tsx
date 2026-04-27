@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useInView } from "react-intersection-observer";
+import Image from "next/image";
 
 const DURATION_MS = 1500;
 
@@ -130,9 +131,11 @@ function MapCard({ inView }: { inView: boolean }) {
         transition: "opacity 0.6s, transform 0.3s, box-shadow 0.3s",
       }}
     >
-      <img
+      <Image
         src="/mapa-brasil.png"
         alt="Mapa do Brasil"
+        width={80}
+        height={96}
         className="w-20 h-24 object-contain"
       />
       <p

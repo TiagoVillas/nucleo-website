@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import type { Project } from "@/types";
 import ProjectModal from "./ProjectModal";
 
@@ -25,10 +26,12 @@ function AvailableProjectCard({ project, onClick }: { project: Project; onClick:
           </span>
         )}
         {project.cover_image ? (
-          <img
+          <Image
             src={project.cover_image}
             alt={project.title}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            fill
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           />
         ) : (
           <div

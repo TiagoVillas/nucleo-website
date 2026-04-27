@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 const navLinks = [
   { label: "Projetos Realizados", href: "/projetos" },
@@ -65,9 +66,11 @@ export default function Footer() {
           {/* Column 1 — Brand */}
           <div className="flex flex-col gap-4">
             <Link href="/" className="w-fit">
-              <img
+              <Image
                 src="/nucleo_logo.png"
                 alt="Núcleo Cultural"
+                width={140}
+                height={36}
                 className="h-9 w-auto object-contain brightness-0 invert"
               />
             </Link>

@@ -2,6 +2,7 @@
 
 import { useInView } from "react-intersection-observer";
 import { motion } from "framer-motion";
+import Image from "next/image";
 
 const EXPERTISE_ITEMS = [
   { label: "Teatro",      image: "/expertise/teatro.png",    bg: "#f0eeff" },
@@ -71,9 +72,11 @@ export default function ExpertiseSection() {
                   className="w-full rounded-xl flex items-center justify-center"
                   style={{ backgroundColor: item.bg, aspectRatio: "1" }}
                 >
-                  <img
+                  <Image
                     src={item.image}
                     alt={item.label}
+                    width={40}
+                    height={40}
                     className="w-10 h-10 object-contain"
                   />
                 </div>

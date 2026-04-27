@@ -1,6 +1,7 @@
 "use client";
 
 import { useInView } from "react-intersection-observer";
+import Image from "next/image";
 import type { Sponsor } from "@/types";
 
 export default function SponsorsSection({ sponsors = [] }: { sponsors?: Sponsor[] }) {
@@ -56,9 +57,11 @@ export default function SponsorsSection({ sponsors = [] }: { sponsors?: Sponsor[
                   height: "80px",
                 }}
               >
-                <img
+                <Image
                   src={sponsor.logo_url}
                   alt={sponsor.name}
+                  width={120}
+                  height={40}
                   className="max-h-10 max-w-[120px] object-contain grayscale hover:grayscale-0 transition-all duration-300"
                 />
               </div>

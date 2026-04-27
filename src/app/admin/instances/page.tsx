@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
+import Image from 'next/image'
 import {
   getAllInstancesWithDetails,
   getProjects,
@@ -80,6 +81,7 @@ function ImageUploadField({
       <label style={labelStyle}>{label}</label>
       {displayed && (
         <div style={{ marginBottom: 10, position: 'relative', display: 'inline-block' }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={displayed} alt="" style={{ height: 80, maxWidth: '100%', borderRadius: 6, objectFit: 'contain', border: '1px solid #e0e0e0', display: 'block', background: '#f8f9fa' }} />
           {preview && (
             <span style={{ position: 'absolute', top: 4, left: 4, background: '#95c13d', color: 'white', fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4 }}>NOVA</span>
@@ -673,7 +675,7 @@ export default function AdminInstancesPage() {
             const st = INST_STATUS_COLOR[inst.status] ?? INST_STATUS_COLOR.planned
             return (
               <div key={inst.id} onClick={() => setEditingInstance(inst)} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', cursor: 'pointer', transition: 'box-shadow 0.15s' }} onMouseEnter={(e) => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)')} onMouseLeave={(e) => (e.currentTarget.style.boxShadow = 'none')}>
-                {inst.sponsor_logo && <img src={inst.sponsor_logo} alt={inst.sponsor_name ?? ''} style={{ height: 36, width: 60, objectFit: 'contain', borderRadius: 4, background: '#f8f9fa', border: '1px solid #eee', flexShrink: 0 }} />}
+                {inst.sponsor_logo && <Image src={inst.sponsor_logo} alt={inst.sponsor_name ?? ''} width={60} height={36} style={{ height: 36, width: 60, objectFit: 'contain', borderRadius: 4, background: '#f8f9fa', border: '1px solid #eee', flexShrink: 0 }} />}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontWeight: 600, fontSize: 15, color: '#1a1a1a' }}>{inst.project?.title ?? '—'}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface MobileMenuProps {
@@ -38,10 +39,12 @@ export default function MobileMenu({ isOpen, onClose, isAdmin = false }: MobileM
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-              <img
+              <Image
                 src="/nucleo_logo.png"
                 alt="Núcleo Cultural"
-                className="h-8 w-auto object-contain"
+                width={140}
+                height={36}
+                className="h-9 w-auto object-contain"
               />
               <button
                 onClick={onClose}

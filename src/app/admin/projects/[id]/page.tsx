@@ -198,6 +198,7 @@ export default function EditProjectPage() {
           <label style={labelStyle}>Imagem de Capa</label>
           {(imagePreview || form.cover_image) && (
             <div style={{ marginBottom: 10, position: 'relative', display: 'inline-block' }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={imagePreview ?? form.cover_image}
                 alt="Capa"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Image from "next/image";
 import type { Project } from "@/types";
 
 type Variant = 'realized' | 'available'
@@ -52,10 +53,12 @@ export default function ProjectModal({
         {/* Imagem de capa */}
         <div className="relative overflow-hidden rounded-t-2xl" style={{ aspectRatio: "16/7" }}>
           {project.cover_image ? (
-            <img
+            <Image
               src={project.cover_image}
               alt={project.title}
-              className="w-full h-full object-cover"
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, 700px"
             />
           ) : (
             <div
