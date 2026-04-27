@@ -112,6 +112,43 @@ export async function getClients(): Promise<Client[]> {
   return data ?? []
 }
 
+export type ClientWithStats = Client & {
+  instances_count: number
+  people_impacted: number
+}
+
+export async function getClientsWithStats(): Promise<ClientWithStats[]> {
+  const { data: clients, error: clientsError } = await supabase
+    .from('clients')
+    .select('*')
+    .order('name')
+  if (clientsError) throw new Error(clientsError.message)
+  if (!clients || clients.length === 0) return []
+
+  const clientIds = clients.map((c) => c.id)
+
+  const { data: instances, error: instancesError } = await supabase
+    .from('project_instances')
+    .select('id, client_id, metrics:project_metrics(people_impacted)')
+    .in('client_id', clientIds)
+  if (instancesError) throw new Error(instancesError.message)
+
+  const statsByClient = new Map<string, { count: number; impacted: number }>()
+  for (const inst of instances ?? []) {
+    const prev = statsByClient.get(inst.client_id) ?? { count: 0, impacted: 0 }
+    const m = Array.isArray(inst.metrics) ? inst.metrics[0] : inst.metrics
+    statsByClient.set(inst.client_id, {
+      count: prev.count + 1,
+      impacted: prev.impacted + (m?.people_impacted ?? 0),
+    })
+  }
+
+  return clients.map((c) => {
+    const s = statsByClient.get(c.id) ?? { count: 0, impacted: 0 }
+    return { ...c, instances_count: s.count, people_impacted: s.impacted }
+  })
+}
+
 export async function createClient(data: ClientFormData): Promise<Client> {
   const rawSlug = data.slug?.trim() ? data.slug : data.name
   const slug = normalizeSlug(rawSlug)
