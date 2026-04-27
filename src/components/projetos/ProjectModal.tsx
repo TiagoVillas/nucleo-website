@@ -3,11 +3,15 @@
 import { useEffect } from "react";
 import type { Project } from "@/types";
 
+type Variant = 'realized' | 'available'
+
 export default function ProjectModal({
   project,
+  variant = 'realized',
   onClose,
 }: {
   project: Project;
+  variant?: Variant;
   onClose: () => void;
 }) {
   // Fecha com Escape
@@ -101,7 +105,7 @@ export default function ProjectModal({
           )}
 
           {/* Métricas */}
-          {(project.cidades || project.publico) && (
+          {variant === 'realized' && (project.cidades || project.publico) && (
             <div
               className="flex gap-8 pt-5 border-t"
               style={{ borderColor: "#e5e7eb" }}
@@ -127,6 +131,19 @@ export default function ProjectModal({
                 </div>
               )}
             </div>
+          )}
+
+          {variant === 'available' && (
+            <a
+              href={`mailto:contato@nucleocultural.com?subject=${encodeURIComponent(`Interesse no projeto: ${project.title}`)}`}
+              className="inline-flex items-center justify-center w-full mt-2 px-6 py-3 rounded-full text-sm font-semibold transition-colors"
+              style={{
+                backgroundColor: 'var(--color-primary)',
+                color: '#ffffff',
+              }}
+            >
+              Solicitar mais informações
+            </a>
           )}
         </div>
       </div>

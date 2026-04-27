@@ -45,8 +45,16 @@ export default function EditProjectPage() {
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
 
-  const [form, setForm] = useState<Omit<ProjectFormData, 'cover_image'> & { cover_image: string }>({
-    title: '', slug: '', description: '', category_id: '', cover_image: '', temporada: '', is_available: true, is_realized: false,
+  const [form, setForm] = useState<
+    Omit<ProjectFormData, 'cover_image' | 'cidades' | 'publico'> & {
+      cover_image: string
+      cidades: string
+      publico: string
+    }
+  >({
+    title: '', slug: '', description: '', category_id: '', cover_image: '',
+    temporada: '', is_available: true, is_realized: false,
+    cidades: '', publico: '',
   })
 
   useEffect(() => {
@@ -58,7 +66,18 @@ export default function EditProjectPage() {
         ])
         if (p) {
           setProject(p)
-          setForm({ title: p.title, slug: p.slug, description: p.description ?? '', category_id: p.category_id ?? '', cover_image: p.cover_image ?? '', temporada: p.temporada ?? '', is_available: p.is_available, is_realized: p.is_realized })
+          setForm({
+            title: p.title,
+            slug: p.slug,
+            description: p.description ?? '',
+            category_id: p.category_id ?? '',
+            cover_image: p.cover_image ?? '',
+            temporada: p.temporada ?? '',
+            is_available: p.is_available,
+            is_realized: p.is_realized,
+            cidades: p.cidades?.toString() ?? '',
+            publico: p.publico?.toString() ?? '',
+          })
         }
         setCategories(cats)
       } catch (err) {
@@ -78,7 +97,18 @@ export default function EditProjectPage() {
     try {
       let cover_image = form.cover_image
       if (imageFile) cover_image = await uploadImage(imageFile, 'projects')
-      await updateProject(projectId, { ...form, cover_image: cover_image || null, description: form.description || null, category_id: form.category_id || null, temporada: form.temporada || null })
+      await updateProject(projectId, {
+        title: form.title,
+        slug: form.slug,
+        description: form.description || null,
+        category_id: form.category_id || null,
+        cover_image: cover_image || null,
+        temporada: form.temporada || null,
+        is_available: form.is_available,
+        is_realized: form.is_realized,
+        cidades: form.cidades === '' ? null : Number(form.cidades),
+        publico: form.publico === '' ? null : Number(form.publico),
+      })
       setProjectSuccess('Projeto salvo com sucesso!')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao salvar.'
@@ -134,6 +164,32 @@ export default function EditProjectPage() {
           <div>
             <label style={labelStyle}>Temporada</label>
             <input style={inputStyle} value={form.temporada ?? ''} onChange={(e) => setForm((p) => ({ ...p, temporada: e.target.value }))} />
+          </div>
+        </div>
+
+        {/* Cidades + Pessoas Impactadas */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+          <div>
+            <label style={labelStyle}>Cidades</label>
+            <input
+              type="number"
+              min="0"
+              style={inputStyle}
+              value={form.cidades}
+              onChange={(e) => setForm((p) => ({ ...p, cidades: e.target.value }))}
+              placeholder="ex: 12"
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Pessoas Impactadas</label>
+            <input
+              type="number"
+              min="0"
+              style={inputStyle}
+              value={form.publico}
+              onChange={(e) => setForm((p) => ({ ...p, publico: e.target.value }))}
+              placeholder="ex: 4500"
+            />
           </div>
         </div>
 

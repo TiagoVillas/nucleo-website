@@ -21,6 +21,8 @@ export default function NewProjectPage() {
     temporada: '',
     is_available: true,
     is_realized: false,
+    cidades: '',
+    publico: '',
   })
   const [imageFile, setImageFile] = useState<File | null>(null)
 
@@ -53,6 +55,8 @@ export default function NewProjectPage() {
         temporada: form.temporada || null,
         is_available: form.is_available,
         is_realized: form.is_realized,
+        cidades: form.cidades === '' ? null : Number(form.cidades),
+        publico: form.publico === '' ? null : Number(form.publico),
       })
       router.push('/admin/projects')
     } catch (err) {
@@ -104,6 +108,31 @@ export default function NewProjectPage() {
           <div>
             <label style={labelStyle}>Temporada</label>
             <input style={inputStyle} placeholder="ex: 2024" value={form.temporada} onChange={(e) => setForm((p) => ({ ...p, temporada: e.target.value }))} />
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+          <div>
+            <label style={labelStyle}>Cidades</label>
+            <input
+              type="number"
+              min="0"
+              style={inputStyle}
+              value={form.cidades}
+              onChange={(e) => setForm((p) => ({ ...p, cidades: e.target.value }))}
+              placeholder="ex: 12"
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Pessoas Impactadas</label>
+            <input
+              type="number"
+              min="0"
+              style={inputStyle}
+              value={form.publico}
+              onChange={(e) => setForm((p) => ({ ...p, publico: e.target.value }))}
+              placeholder="ex: 4500"
+            />
           </div>
         </div>
 

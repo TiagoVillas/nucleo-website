@@ -168,7 +168,11 @@ export default function AvailableProjectsGrid({
       )}
 
       {selectedProject && (
-        <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
+        <ProjectModal
+          project={selectedProject}
+          variant="available"
+          onClose={() => setSelectedProject(null)}
+        />
       )}
     </div>
   );

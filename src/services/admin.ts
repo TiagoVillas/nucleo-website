@@ -11,6 +11,8 @@ export type ProjectFormData = {
   temporada: string | null
   is_available: boolean
   is_realized: boolean
+  cidades: number | null
+  publico: number | null
 }
 
 export type InstanceFormData = {
