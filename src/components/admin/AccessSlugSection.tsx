@@ -154,6 +154,25 @@ export default function AccessSlugSection({
         >
           {link}
         </span>
+        {slug.length >= 2 && (
+          <button
+            type="button"
+            onClick={() => window.open(link, '_blank', 'noopener,noreferrer')}
+            style={{
+              padding: '4px 10px',
+              borderRadius: 4,
+              border: '1px solid #e0e0e0',
+              background: 'white',
+              color: '#1a1a1a',
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: 12,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            ↗ Abrir
+          </button>
+        )}
         <button
           type="button"
           onClick={handleCopy}
