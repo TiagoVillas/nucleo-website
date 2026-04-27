@@ -64,13 +64,13 @@ export default function Footer() {
 
           {/* Column 1 — Brand */}
           <div className="flex flex-col gap-4">
-            <a href="/" className="w-fit">
+            <Link href="/" className="w-fit">
               <img
                 src="/nucleo_logo.png"
                 alt="Núcleo Cultural"
                 className="h-9 w-auto object-contain brightness-0 invert"
               />
-            </a>
+            </Link>
 
             <p className="text-sm leading-relaxed text-white/70 max-w-xs">
               Desenvolvimento, execução e gestão de projetos culturais e sociais

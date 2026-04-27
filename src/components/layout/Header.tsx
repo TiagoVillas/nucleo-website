@@ -48,13 +48,13 @@ export default function Header() {
         <div className="max-w-5xl mx-auto px-6">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
-            <a href="/" className="shrink-0">
+            <Link href="/" className="shrink-0">
               <img
                 src="/nucleo_logo.png"
                 alt="Núcleo Cultural"
                 className="h-9 w-auto object-contain"
               />
-            </a>
+            </Link>
 
             {/* Desktop nav */}
             <nav className="hidden md:flex items-center gap-8">

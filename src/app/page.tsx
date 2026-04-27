@@ -16,12 +16,7 @@ export default async function Home() {
 
   try {
     const all = await getProjects();
-    const withImage = all.filter((p) => p.cover_image);
-    for (let i = withImage.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [withImage[i], withImage[j]] = [withImage[j], withImage[i]];
-    }
-    projects = withImage;
+    projects = all.filter((p) => p.cover_image);
   } catch {
     // fallback: hero renders with empty array (uses placeholders)
   }
