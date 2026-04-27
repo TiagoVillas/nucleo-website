@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import { getAdmins, addAdmin } from '@/app/actions/client-users'
+import { getAdmins, addAdmin } from '@/app/actions/admin-users'
 
 type AdminInfo = { id: string; userId: string; email: string }
 

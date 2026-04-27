@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase-browser'
-import type { Project, ProjectInstance, Client, Category, ClientUser } from '@/types'
+import type { Project, ProjectInstance, Client, Category } from '@/types'
 import { normalizeSlug, isReservedSlug } from '@/utils/slug'
 
 export type ProjectFormData = {
@@ -226,24 +226,6 @@ export async function deleteClient(id: string): Promise<void> {
     .from('clients')
     .delete()
     .eq('id', id)
-  if (error) throw new Error(error.message)
-}
-
-export async function getClientUsers(clientId: string): Promise<ClientUser[]> {
-  const { data, error } = await supabase
-    .from('client_users')
-    .select('*')
-    .eq('client_id', clientId)
-    .order('created_at', { ascending: false })
-  if (error) throw new Error(error.message)
-  return data ?? []
-}
-
-export async function unlinkClientUser(clientUserId: string): Promise<void> {
-  const { error } = await supabase
-    .from('client_users')
-    .delete()
-    .eq('id', clientUserId)
   if (error) throw new Error(error.message)
 }
 

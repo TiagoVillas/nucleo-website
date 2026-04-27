@@ -30,14 +30,6 @@ export type Client = {
   created_at: string
 }
 
-export type ClientUser = {
-  id: string
-  client_id: string
-  user_id: string
-  role: 'client' | 'admin'
-  created_at: string
-}
-
 export type ProjectInstance = {
   id: string
   project_id: string
