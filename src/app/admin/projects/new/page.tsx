@@ -20,6 +20,7 @@ export default function NewProjectPage() {
     cover_image: '',
     temporada: '',
     is_available: true,
+    is_realized: false,
   })
   const [imageFile, setImageFile] = useState<File | null>(null)
 
@@ -51,6 +52,7 @@ export default function NewProjectPage() {
         cover_image: cover_image || null,
         temporada: form.temporada || null,
         is_available: form.is_available,
+        is_realized: form.is_realized,
       })
       router.push('/admin/projects')
     } catch (err) {
@@ -110,15 +112,27 @@ export default function NewProjectPage() {
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImageFile(e.target.files?.[0] ?? null)} style={{ fontSize: 14 }} />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <label style={{ ...labelStyle, marginBottom: 0 }}>Disponível</label>
-          <button
-            type="button"
-            onClick={() => setForm((p) => ({ ...p, is_available: !p.is_available }))}
-            style={{ padding: '4px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', background: form.is_available ? '#95c13d' : '#e0e0e0', color: form.is_available ? 'white' : '#555', fontWeight: 600, fontSize: 13 }}
-          >
-            {form.is_available ? 'Sim' : 'Não'}
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <label style={{ ...labelStyle, marginBottom: 0 }}>Disponível</label>
+            <button
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, is_available: !p.is_available }))}
+              style={{ padding: '4px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', background: form.is_available ? '#95c13d' : '#e0e0e0', color: form.is_available ? 'white' : '#555', fontWeight: 600, fontSize: 13 }}
+            >
+              {form.is_available ? 'Sim' : 'Não'}
+            </button>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <label style={{ ...labelStyle, marginBottom: 0 }}>Realizado</label>
+            <button
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, is_realized: !p.is_realized }))}
+              style={{ padding: '4px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', background: form.is_realized ? '#3b82f6' : '#e0e0e0', color: form.is_realized ? 'white' : '#555', fontWeight: 600, fontSize: 13 }}
+            >
+              {form.is_realized ? 'Sim' : 'Não'}
+            </button>
+          </div>
         </div>
 
         {error && <p style={{ color: '#e53e3e', fontSize: 13 }}>{error}</p>}

@@ -1,19 +1,28 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { getProjects } from '@/services/projects'
-import { deleteProject } from '@/services/admin'
-import type { Project } from '@/types'
+import { deleteProject, getCategories } from '@/services/admin'
+import type { Project, Category } from '@/types'
 
-const FILTERS = [
-  { key: 'all', label: 'Todos' },
+const TABS = [
   { key: 'available', label: 'Disponíveis' },
   { key: 'realized', label: 'Realizados' },
+  { key: 'all', label: 'Todos' },
 ] as const
 
-type Filter = typeof FILTERS[number]['key']
+type Tab = typeof TABS[number]['key']
+
+const SORT_OPTIONS = [
+  { key: 'az', label: 'A-Z' },
+  { key: 'za', label: 'Z-A' },
+  { key: 'newest', label: 'Mais recentes' },
+  { key: 'oldest', label: 'Mais antigos' },
+] as const
+
+type Sort = typeof SORT_OPTIONS[number]['key']
 
 function TrashIcon() {
   return (
@@ -30,15 +39,22 @@ function TrashIcon() {
 export default function AdminProjectsPage() {
   const router = useRouter()
   const [projects, setProjects] = useState<Project[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  const [tab, setTab] = useState<Tab>('available')
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
+  const [categoryId, setCategoryId] = useState<string>('')
+  const [sort, setSort] = useState<Sort>('az')
 
   useEffect(() => {
-    getProjects()
-      .then((data) => setProjects(data))
+    Promise.all([getProjects(), getCategories()])
+      .then(([p, c]) => {
+        setProjects(p)
+        setCategories(c)
+      })
       .catch((err) => setError(err instanceof Error ? err.message : 'Erro ao carregar projetos.'))
       .finally(() => setLoading(false))
   }, [])
@@ -57,27 +73,51 @@ export default function AdminProjectsPage() {
     }
   }
 
-  const filtered = projects.filter((p) => {
-    const q = search.toLowerCase()
-    const matchesSearch = p.title.toLowerCase().includes(q) || (p.category?.name ?? '').toLowerCase().includes(q)
-    const matchesFilter =
-      filter === 'all' ||
-      (filter === 'available' ? p.is_available : !p.is_available)
-    return matchesSearch && matchesFilter
-  })
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const list = projects.filter((p) => {
+      const matchesTab =
+        tab === 'all' ||
+        (tab === 'available' ? p.is_available : p.is_realized)
+      const matchesSearch =
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        (p.category?.name ?? '').toLowerCase().includes(q)
+      const matchesCategory = !categoryId || p.category_id === categoryId
+      return matchesTab && matchesSearch && matchesCategory
+    })
 
-  const filterBtnStyle = (active: boolean): React.CSSProperties => ({
-    padding: '6px 14px',
-    borderRadius: 20,
-    border: '1px solid',
-    borderColor: active ? '#95c13d' : '#ddd',
-    background: active ? '#eef4e1' : 'white',
-    color: active ? '#7aa832' : '#888',
-    fontWeight: active ? 600 : 400,
-    fontSize: 13,
+    const sorters: Record<Sort, (a: Project, b: Project) => number> = {
+      az: (a, b) => a.title.localeCompare(b.title, 'pt-BR'),
+      za: (a, b) => b.title.localeCompare(a.title, 'pt-BR'),
+      newest: (a, b) => b.created_at.localeCompare(a.created_at),
+      oldest: (a, b) => a.created_at.localeCompare(b.created_at),
+    }
+
+    return [...list].sort(sorters[sort])
+  }, [projects, tab, search, categoryId, sort])
+
+  const tabBtnStyle = (active: boolean): React.CSSProperties => ({
+    padding: '10px 18px',
+    background: 'none',
+    border: 'none',
+    borderBottom: `2px solid ${active ? '#95c13d' : 'transparent'}`,
+    color: active ? '#1a1a1a' : '#888',
+    fontWeight: active ? 700 : 500,
+    fontSize: 14,
     cursor: 'pointer',
     transition: 'all 0.15s',
   })
+
+  const filterInputStyle: React.CSSProperties = {
+    padding: '9px 12px',
+    border: '1px solid #e0e0e0',
+    borderRadius: 6,
+    fontSize: 14,
+    background: 'white',
+    outline: 'none',
+    boxSizing: 'border-box',
+  }
 
   return (
     <div>
@@ -88,25 +128,46 @@ export default function AdminProjectsPage() {
         </Link>
       </div>
 
-      {/* Busca + filtros */}
+      {/* Abas */}
+      <div style={{ display: 'flex', gap: 4, borderBottom: '1px solid #e0e0e0', marginBottom: 16 }}>
+        {TABS.map((t) => (
+          <button key={t.key} onClick={() => setTab(t.key)} style={tabBtnStyle(tab === t.key)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Filtros */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20, alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: '1 1 200px' }}>
+        <div style={{ position: 'relative', flex: '1 1 220px' }}>
           <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#aaa', fontSize: 15, pointerEvents: 'none' }}>🔍</span>
           <input
             type="text"
             placeholder="Buscar por título ou categoria..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ width: '100%', padding: '9px 12px 9px 36px', border: '1px solid #e0e0e0', borderRadius: 6, fontSize: 14, boxSizing: 'border-box', outline: 'none', background: 'white' }}
+            style={{ ...filterInputStyle, width: '100%', padding: '9px 12px 9px 36px' }}
           />
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {FILTERS.map((f) => (
-            <button key={f.key} onClick={() => setFilter(f.key)} style={filterBtnStyle(filter === f.key)}>
-              {f.label}
-            </button>
+        <select
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
+          style={{ ...filterInputStyle, minWidth: 180 }}
+        >
+          <option value="">Todas as categorias</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
           ))}
-        </div>
+        </select>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as Sort)}
+          style={{ ...filterInputStyle, minWidth: 160 }}
+        >
+          {SORT_OPTIONS.map((o) => (
+            <option key={o.key} value={o.key}>{o.label}</option>
+          ))}
+        </select>
       </div>
 
       {error && <p style={{ color: '#e53e3e', marginBottom: 16 }}>{error}</p>}
@@ -128,7 +189,7 @@ export default function AdminProjectsPage() {
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={4} style={{ padding: '20px 16px', color: '#888', textAlign: 'center' }}>
-                    {search || filter !== 'all' ? 'Nenhum projeto encontrado para os filtros selecionados.' : 'Nenhum projeto cadastrado.'}
+                    {search || categoryId ? 'Nenhum projeto encontrado para os filtros selecionados.' : 'Nenhum projeto nesta aba.'}
                   </td>
                 </tr>
               ) : filtered.map((project) => (
@@ -142,15 +203,18 @@ export default function AdminProjectsPage() {
                   <td style={{ padding: '12px 16px', fontWeight: 500, color: '#1a1a1a' }}>{project.title}</td>
                   <td style={{ padding: '12px 16px', color: '#555' }}>{project.category?.name ?? '—'}</td>
                   <td style={{ padding: '12px 16px' }}>
-                    <span style={{
-                      background: project.is_available ? '#eef4e1' : '#f0f0f0',
-                      color: project.is_available ? '#7aa832' : '#888',
-                      padding: '2px 10px',
-                      borderRadius: 10,
-                      fontSize: 12,
-                    }}>
-                      {project.is_available ? 'Disponível' : 'Realizado'}
-                    </span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                      {project.is_available && (
+                        <span style={{ background: '#eef4e1', color: '#7aa832', padding: '2px 10px', borderRadius: 10, fontSize: 12 }}>
+                          Disponível
+                        </span>
+                      )}
+                      {project.is_realized && (
+                        <span style={{ background: '#dbeafe', color: '#1e40af', padding: '2px 10px', borderRadius: 10, fontSize: 12 }}>
+                          Realizado
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td style={{ padding: '12px 16px' }}>
                     <button

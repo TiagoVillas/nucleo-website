@@ -13,6 +13,7 @@ export type Project = {
   category_id: string | null
   cover_image: string | null
   is_available: boolean
+  is_realized: boolean
   temporada: string | null
   cidades: number | null
   publico: number | null

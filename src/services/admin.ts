@@ -10,6 +10,7 @@ export type ProjectFormData = {
   cover_image: string | null
   temporada: string | null
   is_available: boolean
+  is_realized: boolean
 }
 
 export type InstanceFormData = {

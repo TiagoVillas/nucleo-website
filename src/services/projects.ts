@@ -37,7 +37,7 @@ export async function getCompletedProjects() {
   const { data, error } = await supabase
     .from('projects')
     .select('*, category:categories(*)')
-    .eq('is_available', false)
+    .eq('is_realized', true)
     .order('created_at', { ascending: false })
 
   if (error) throw error

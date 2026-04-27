@@ -46,7 +46,7 @@ export default function EditProjectPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null)
 
   const [form, setForm] = useState<Omit<ProjectFormData, 'cover_image'> & { cover_image: string }>({
-    title: '', slug: '', description: '', category_id: '', cover_image: '', temporada: '', is_available: true,
+    title: '', slug: '', description: '', category_id: '', cover_image: '', temporada: '', is_available: true, is_realized: false,
   })
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function EditProjectPage() {
         ])
         if (p) {
           setProject(p)
-          setForm({ title: p.title, slug: p.slug, description: p.description ?? '', category_id: p.category_id ?? '', cover_image: p.cover_image ?? '', temporada: p.temporada ?? '', is_available: p.is_available })
+          setForm({ title: p.title, slug: p.slug, description: p.description ?? '', category_id: p.category_id ?? '', cover_image: p.cover_image ?? '', temporada: p.temporada ?? '', is_available: p.is_available, is_realized: p.is_realized })
         }
         setCategories(cats)
       } catch (err) {
@@ -177,16 +177,28 @@ export default function EditProjectPage() {
           <p style={{ fontSize: 11, color: '#aaa', marginTop: 4 }}>JPG, PNG ou WebP · máx 5 MB</p>
         </div>
 
-        {/* Disponível */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <label style={{ ...labelStyle, marginBottom: 0 }}>Disponível</label>
-          <button
-            type="button"
-            onClick={() => setForm((p) => ({ ...p, is_available: !p.is_available }))}
-            style={{ padding: '4px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', background: form.is_available ? '#95c13d' : '#e0e0e0', color: form.is_available ? 'white' : '#555', fontWeight: 600, fontSize: 13 }}
-          >
-            {form.is_available ? 'Sim' : 'Não'}
-          </button>
+        {/* Status flags */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <label style={{ ...labelStyle, marginBottom: 0 }}>Disponível</label>
+            <button
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, is_available: !p.is_available }))}
+              style={{ padding: '4px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', background: form.is_available ? '#95c13d' : '#e0e0e0', color: form.is_available ? 'white' : '#555', fontWeight: 600, fontSize: 13 }}
+            >
+              {form.is_available ? 'Sim' : 'Não'}
+            </button>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <label style={{ ...labelStyle, marginBottom: 0 }}>Realizado</label>
+            <button
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, is_realized: !p.is_realized }))}
+              style={{ padding: '4px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', background: form.is_realized ? '#3b82f6' : '#e0e0e0', color: form.is_realized ? 'white' : '#555', fontWeight: 600, fontSize: 13 }}
+            >
+              {form.is_realized ? 'Sim' : 'Não'}
+            </button>
+          </div>
         </div>
 
         {projectError && <p style={{ color: '#e53e3e', fontSize: 13, margin: 0 }}>{projectError}</p>}
