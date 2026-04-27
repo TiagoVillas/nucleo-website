@@ -43,6 +43,7 @@ export default function AccessSlugSection({
   }
 
   async function handleCopy() {
+    setError('')
     try {
       await navigator.clipboard.writeText(link)
       setCopied(true)
@@ -113,6 +114,22 @@ export default function AccessSlugSection({
           {saving ? 'Salvando...' : 'Salvar'}
         </button>
       </div>
+
+      {dirty && (
+        <p
+          style={{
+            fontSize: 11,
+            color: '#854d0e',
+            background: '#fef9c3',
+            border: '1px solid #fde047',
+            borderRadius: 6,
+            padding: '6px 10px',
+            margin: 0,
+          }}
+        >
+          Atenção: alterar o slug invalida links já compartilhados.
+        </p>
+      )}
 
       <div
         style={{
