@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getPublicInstance } from '@/app/actions/public-access'
-import PublicInstanceView from './PublicInstanceView'
+import PublicInstanceView from '@/components/acompanhamento/PublicInstanceView'
 
 export const metadata = {
   title: 'Projeto — Núcleo Cultural',
@@ -16,5 +16,5 @@ export default async function PublicInstancePage({
   const data = await getPublicInstance(slug, id)
   if (!data) notFound()
 
-  return <PublicInstanceView slug={slug} data={data} />
+  return <PublicInstanceView backHref={`/acompanhamento/${slug}`} data={data} />
 }

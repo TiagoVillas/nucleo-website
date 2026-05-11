@@ -44,10 +44,10 @@ function formatDate(dateStr: string | null) {
 }
 
 export default function PublicInstanceView({
-  slug,
+  backHref,
   data,
 }: {
-  slug: string
+  backHref: string
   data: PublicInstanceData
 }) {
   const { instance, presentations } = data
@@ -84,7 +84,7 @@ export default function PublicInstanceView({
           />
         )}
         <Link
-          href={`/acompanhamento/${slug}`}
+          href={backHref}
           className="absolute top-4 left-4 md:top-6 md:left-6 flex items-center gap-1 text-sm text-white font-medium px-3 py-1.5 rounded-lg transition-colors"
           style={{ backgroundColor: 'rgba(0,0,0,0.35)' }}
         >
