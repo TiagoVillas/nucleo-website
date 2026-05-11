@@ -7,6 +7,8 @@ const PAGES_WITHOUT_HEADER = ["/login"];
 
 export default function ConditionalHeader() {
   const pathname = usePathname();
-  if (PAGES_WITHOUT_HEADER.includes(pathname) || pathname.startsWith("/admin") || pathname.startsWith("/acompanhamento")) return null;
+  const isPublicAcompanhamento = pathname === "/acompanhamento" || pathname.startsWith("/acompanhamento/instancia");
+  const isPrivateAcompanhamento = pathname.startsWith("/acompanhamento") && !isPublicAcompanhamento;
+  if (PAGES_WITHOUT_HEADER.includes(pathname) || pathname.startsWith("/admin") || isPrivateAcompanhamento) return null;
   return <Header />;
 }

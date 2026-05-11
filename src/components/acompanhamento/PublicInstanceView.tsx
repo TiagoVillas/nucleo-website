@@ -196,24 +196,24 @@ export default function PublicInstanceView({
                 return (
                   <div
                     key={p.id}
-                    className="bg-white rounded-xl border p-5 flex gap-4"
+                    className={`bg-white rounded-xl border overflow-hidden flex ${showImage ? '' : 'p-5 gap-4'}`}
                     style={{ borderColor: '#eeeeee' }}
                   >
                     {showImage && (
                       <div
-                        className="relative shrink-0 overflow-hidden rounded-lg"
-                        style={{ width: 96, height: 96 }}
+                        className="relative shrink-0 self-stretch"
+                        style={{ width: 180, minHeight: 160 }}
                       >
                         <Image
                           src={p.image!}
                           alt={p.title ?? 'Apresentação'}
                           fill
                           className="object-cover"
-                          sizes="96px"
+                          sizes="180px"
                         />
                       </div>
                     )}
-                    <div className="flex-1 min-w-0 flex flex-col gap-2">
+                    <div className={`flex-1 min-w-0 flex flex-col gap-2 ${showImage ? 'p-5' : ''}`}>
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex items-center gap-3 min-w-0">
                           <span
