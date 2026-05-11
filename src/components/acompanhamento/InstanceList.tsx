@@ -1,5 +1,3 @@
-'use client'
-
 import type { ProjectInstance } from '@/types'
 import InstanceCard from './InstanceCard'
 
