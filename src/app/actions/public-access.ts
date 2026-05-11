@@ -126,3 +126,109 @@ export async function getPublicInstance(
     presentations: (presRes.data ?? []) as Presentation[],
   }
 }
+
+export type PublicTrackingTotals = {
+  presentations: number
+  peopleImpacted: number
+  cities: number
+  activeProjects: number
+}
+
+export type PublicTrackingOverview = {
+  totals: PublicTrackingTotals
+  instances: ProjectInstance[]
+  completedByInstance: Record<string, number>
+  peopleImpactedByInstance: Record<string, number>
+}
+
+export async function getPublicTrackingOverview(): Promise<PublicTrackingOverview> {
+  const { data: instances, error: instancesError } = await supabaseAdmin
+    .from('project_instances')
+    .select('*, project:projects(*, category:categories(*)), client:clients(*)')
+    .in('status', ['running', 'completed'])
+    .order('created_at', { ascending: false })
+
+  if (instancesError) throw new Error(instancesError.message)
+
+  const list = (instances ?? []) as ProjectInstance[]
+  const instanceIds = list.map((i) => i.id)
+
+  const completedByInstance: Record<string, number> = {}
+  const peopleImpactedByInstance: Record<string, number> = {}
+  const cities = new Set<string>()
+  let totalPresentations = 0
+  let totalPeople = 0
+
+  if (instanceIds.length > 0) {
+    const { data: pres, error: presError } = await supabaseAdmin
+      .from('presentations')
+      .select('project_instance_id, audience, city')
+      .in('project_instance_id', instanceIds)
+      .eq('status', 'completed')
+
+    if (presError) throw new Error(presError.message)
+
+    for (const row of pres ?? []) {
+      totalPresentations += 1
+      const audience = row.audience ?? 0
+      totalPeople += audience
+      if (row.city) cities.add(row.city)
+      completedByInstance[row.project_instance_id] =
+        (completedByInstance[row.project_instance_id] ?? 0) + 1
+      peopleImpactedByInstance[row.project_instance_id] =
+        (peopleImpactedByInstance[row.project_instance_id] ?? 0) + audience
+    }
+  }
+
+  const activeProjects = new Set(list.map((i) => i.project_id)).size
+
+  return {
+    totals: {
+      presentations: totalPresentations,
+      peopleImpacted: totalPeople,
+      cities: cities.size,
+      activeProjects,
+    },
+    instances: list,
+    completedByInstance,
+    peopleImpactedByInstance,
+  }
+}
+
+export async function getPublicInstanceById(
+  instanceId: string
+): Promise<PublicInstanceData | null> {
+  if (!instanceId) return null
+
+  const { data: instance } = await supabaseAdmin
+    .from('project_instances')
+    .select('*, project:projects(*, category:categories(*)), client:clients(*)')
+    .eq('id', instanceId)
+    .in('status', ['running', 'completed'])
+    .maybeSingle()
+
+  if (!instance) return null
+
+  const client = (instance as ProjectInstance).client
+  if (!client) return null
+
+  const [metricsRes, presRes] = await Promise.all([
+    supabaseAdmin
+      .from('project_metrics')
+      .select('*')
+      .eq('project_instance_id', instanceId)
+      .maybeSingle(),
+    supabaseAdmin
+      .from('presentations')
+      .select('*')
+      .eq('project_instance_id', instanceId)
+      .order('presentation_date', { ascending: true }),
+  ])
+
+  return {
+    client: client as Client,
+    instance: instance as ProjectInstance,
+    metrics: (metricsRes.data as ProjectMetrics | null) ?? null,
+    presentations: (presRes.data ?? []) as Presentation[],
+  }
+}
