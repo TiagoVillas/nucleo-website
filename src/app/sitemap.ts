@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { supabase } from '@/lib/supabase-browser'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nucleocultural.com.br'
 
@@ -33,9 +34,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let instanceRoutes: MetadataRoute.Sitemap = []
   try {
-    const { data } = await supabase
+    const { data } = await supabaseAdmin
       .from('project_instances')
-      .select('id, created_at, status')
+      .select('id, created_at')
       .in('status', ['running', 'completed'])
     instanceRoutes = (data ?? []).map((i) => ({
       url: `${SITE_URL}/acompanhamento/instancia/${i.id}`,
