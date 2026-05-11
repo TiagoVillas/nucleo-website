@@ -99,8 +99,7 @@ export default function PublicInstanceView({
             alt={instance.sponsor_name ?? 'Patrocinador'}
             width={1200}
             height={420}
-            className="object-contain max-h-48 md:max-h-[420px]"
-            style={{ width: 'auto', maxWidth: 840 }}
+            className="object-contain w-auto h-auto max-h-40 md:max-h-[420px] max-w-full md:max-w-[840px]"
           />
         </div>
       )}
