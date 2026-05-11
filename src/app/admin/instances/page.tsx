@@ -455,7 +455,15 @@ function PresentationModal({
 }
 
 // ─── Seção de apresentações com filtros ──────────────────────────────────────
-function AllPresentationsSection({ instances }: { instances: ProjectInstance[] }) {
+function AllPresentationsSection({
+  instances,
+  instanceFilter,
+  onClearInstanceFilter,
+}: {
+  instances: ProjectInstance[]
+  instanceFilter: string | null
+  onClearInstanceFilter: () => void
+}) {
   const [presentations, setPresentations] = useState<PresentationWithDetails[]>([])
   const [loading, setLoading] = useState(true)
   const [modalTarget, setModalTarget] = useState<PresentationWithDetails | null | 'new'>(undefined as never)
@@ -485,6 +493,7 @@ function AllPresentationsSection({ instances }: { instances: ProjectInstance[] }
 
   const filtered = useMemo(() => {
     return presentations.filter((p) => {
+      if (instanceFilter && p.project_instance_id !== instanceFilter) return false
       if (search) {
         const q = search.toLowerCase()
         if (!((p.title ?? '').toLowerCase().includes(q) || (p.location_name ?? '').toLowerCase().includes(q) || (p.city ?? '').toLowerCase().includes(q))) return false
@@ -494,7 +503,14 @@ function AllPresentationsSection({ instances }: { instances: ProjectInstance[] }
       if (statusFilter && p.status !== statusFilter) return false
       return true
     })
-  }, [presentations, search, projectFilter, monthFilter, statusFilter])
+  }, [presentations, instanceFilter, search, projectFilter, monthFilter, statusFilter])
+
+  const filterInstanceLabel = useMemo(() => {
+    if (!instanceFilter) return null
+    const inst = instances.find((i) => i.id === instanceFilter)
+    if (!inst) return null
+    return `${inst.project?.title ?? '—'} × ${inst.client?.name ?? '—'}`
+  }, [instanceFilter, instances])
 
   function formatDate(dateStr: string | null) {
     if (!dateStr) return '—'
@@ -513,13 +529,29 @@ function AllPresentationsSection({ instances }: { instances: ProjectInstance[] }
         </button>
       </div>
 
+      {filterInstanceLabel && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', marginBottom: 12, background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8, fontSize: 13 }}>
+          <span style={{ color: '#166534' }}>
+            Filtrado por instância: <strong>{filterInstanceLabel}</strong>
+          </span>
+          <button
+            onClick={onClearInstanceFilter}
+            style={{ background: 'none', border: 'none', color: '#166534', textDecoration: 'underline', cursor: 'pointer', fontSize: 13, fontWeight: 600, padding: 0, marginLeft: 'auto' }}
+          >
+            Limpar filtro
+          </button>
+        </div>
+      )}
+
       {/* Filtros */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
         <input type="search" placeholder="Buscar por nome, local ou cidade..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ ...inputStyle, flex: '1 1 220px', maxWidth: 320 }} />
-        <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} style={{ ...inputStyle, flex: '0 1 200px' }}>
-          <option value="">Todos os projetos</option>
-          {uniqueProjects.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
-        </select>
+        {!instanceFilter && (
+          <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} style={{ ...inputStyle, flex: '0 1 200px' }}>
+            <option value="">Todos os projetos</option>
+            {uniqueProjects.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+          </select>
+        )}
         <input type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} style={{ ...inputStyle, flex: '0 1 160px' }} />
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ ...inputStyle, flex: '0 1 160px' }}>
           <option value="">Todos os status</option>
@@ -608,6 +640,7 @@ export default function AdminInstancesPage() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [editingInstance, setEditingInstance] = useState<ProjectInstance | null>(null)
+  const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null)
 
   async function loadAll() {
     const [inst, proj, cli] = await Promise.all([getAllInstancesWithDetails(), getProjects(), getClients()])
@@ -674,7 +707,7 @@ export default function AdminInstancesPage() {
           {instances.map((inst) => {
             const st = INST_STATUS_COLOR[inst.status] ?? INST_STATUS_COLOR.planned
             return (
-              <div key={inst.id} onClick={() => setEditingInstance(inst)} style={{ background: 'white', borderRadius: 8, border: '1px solid #e0e0e0', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', cursor: 'pointer', transition: 'box-shadow 0.15s' }} onMouseEnter={(e) => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)')} onMouseLeave={(e) => (e.currentTarget.style.boxShadow = 'none')}>
+              <div key={inst.id} onClick={() => { setEditingInstance(inst); setSelectedInstanceId(inst.id) }} style={{ background: 'white', borderRadius: 8, border: selectedInstanceId === inst.id ? '2px solid #95c13d' : '1px solid #e0e0e0', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', cursor: 'pointer', transition: 'box-shadow 0.15s' }} onMouseEnter={(e) => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)')} onMouseLeave={(e) => (e.currentTarget.style.boxShadow = 'none')}>
                 {inst.sponsor_logo && <Image src={inst.sponsor_logo} alt={inst.sponsor_name ?? ''} width={60} height={36} style={{ height: 36, width: 60, objectFit: 'contain', borderRadius: 4, background: '#f8f9fa', border: '1px solid #eee', flexShrink: 0 }} />}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
@@ -715,11 +748,15 @@ export default function AdminInstancesPage() {
           clients={clients}
           onClose={() => setEditingInstance(null)}
           onSaved={(updated) => { setInstances((prev) => prev.map((i) => i.id === updated.id ? updated : i)); setEditingInstance(null) }}
-          onDeleted={(id) => { setInstances((prev) => prev.filter((i) => i.id !== id)); setEditingInstance(null) }}
+          onDeleted={(id) => { setInstances((prev) => prev.filter((i) => i.id !== id)); setEditingInstance(null); if (selectedInstanceId === id) setSelectedInstanceId(null) }}
         />
       )}
 
-      <AllPresentationsSection instances={instances} />
+      <AllPresentationsSection
+        instances={instances}
+        instanceFilter={selectedInstanceId}
+        onClearInstanceFilter={() => setSelectedInstanceId(null)}
+      />
     </div>
   )
 }
