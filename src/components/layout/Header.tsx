@@ -69,6 +69,13 @@ export default function Header() {
                 Projetos Realizados
               </Link>
               <Link
+                href="/acompanhamento"
+                className="text-sm font-medium transition-opacity hover:opacity-60"
+                style={{ color: "var(--color-text)" }}
+              >
+                Acompanhamento
+              </Link>
+              <Link
                 href="/disponiveis"
                 className="text-sm font-medium transition-opacity hover:opacity-60"
                 style={{ color: "var(--color-text)" }}

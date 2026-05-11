@@ -79,6 +79,14 @@ export default function MobileMenu({ isOpen, onClose, isAdmin = false }: MobileM
                 Projetos Realizados
               </Link>
               <Link
+                href="/acompanhamento"
+                onClick={onClose}
+                className="py-3 text-base font-medium border-b border-gray-100 transition-opacity hover:opacity-60"
+                style={{ color: "var(--color-text)" }}
+              >
+                Acompanhamento
+              </Link>
+              <Link
                 href="/disponiveis"
                 onClick={onClose}
                 className="py-3 text-base font-medium border-b border-gray-100 transition-opacity hover:opacity-60"
