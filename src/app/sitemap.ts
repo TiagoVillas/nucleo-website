@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE_URL, lastModified: now, changeFrequency: 'weekly', priority: 1 },
     { url: `${SITE_URL}/projetos`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${SITE_URL}/disponiveis`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${SITE_URL}/acompanhamento`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
   ]
 
   let projectRoutes: MetadataRoute.Sitemap = []
@@ -30,5 +31,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap funciona sem os dinâmicos se Supabase falhar
   }
 
-  return [...staticRoutes, ...projectRoutes]
+  let instanceRoutes: MetadataRoute.Sitemap = []
+  try {
+    const { data } = await supabase
+      .from('project_instances')
+      .select('id, created_at, status')
+      .in('status', ['running', 'completed'])
+    instanceRoutes = (data ?? []).map((i) => ({
+      url: `${SITE_URL}/acompanhamento/instancia/${i.id}`,
+      lastModified: i.created_at ? new Date(i.created_at) : now,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    }))
+  } catch {
+    // sitemap funciona sem os dinâmicos se Supabase falhar
+  }
+
+  return [...staticRoutes, ...projectRoutes, ...instanceRoutes]
 }
