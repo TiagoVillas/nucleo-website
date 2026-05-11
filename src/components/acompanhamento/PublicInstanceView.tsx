@@ -65,8 +65,8 @@ export default function PublicInstanceView({
       style={{ backgroundColor: 'var(--color-bg-alt)' }}
     >
       <div
-        className="relative w-full overflow-hidden"
-        style={{ height: '80vh', backgroundColor: 'var(--color-bg-alt)' }}
+        className="relative w-full overflow-hidden h-[45vh] md:h-[80vh]"
+        style={{ backgroundColor: 'var(--color-bg-alt)' }}
       >
         {project?.cover_image ? (
           <Image
@@ -93,19 +93,19 @@ export default function PublicInstanceView({
       </div>
 
       {instance.sponsor_logo && (
-        <div className="w-full flex items-center justify-center py-12 px-6">
+        <div className="w-full flex items-center justify-center py-6 md:py-12 px-6">
           <Image
             src={instance.sponsor_logo}
             alt={instance.sponsor_name ?? 'Patrocinador'}
             width={1200}
             height={420}
-            className="object-contain"
-            style={{ maxHeight: 420, width: 'auto', maxWidth: 840 }}
+            className="object-contain max-h-48 md:max-h-[420px]"
+            style={{ width: 'auto', maxWidth: 840 }}
           />
         </div>
       )}
 
-      <div className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-10">
+      <div className="max-w-4xl mx-auto px-5 md:px-6 py-8 md:py-10 flex flex-col gap-6 md:gap-10">
         <div>
           {project?.category && (
             <span
@@ -196,24 +196,21 @@ export default function PublicInstanceView({
                 return (
                   <div
                     key={p.id}
-                    className={`bg-white rounded-xl border overflow-hidden flex ${showImage ? '' : 'p-5 gap-4'}`}
+                    className={`bg-white rounded-xl border overflow-hidden flex flex-col md:flex-row ${showImage ? '' : 'p-5 gap-4'}`}
                     style={{ borderColor: '#eeeeee' }}
                   >
                     {showImage && (
-                      <div
-                        className="relative shrink-0 self-stretch"
-                        style={{ width: 180, minHeight: 160 }}
-                      >
+                      <div className="relative shrink-0 w-full h-56 md:h-auto md:w-[200px] md:self-stretch">
                         <Image
                           src={p.image!}
                           alt={p.title ?? 'Apresentação'}
                           fill
                           className="object-cover"
-                          sizes="180px"
+                          sizes="(min-width: 768px) 200px, 100vw"
                         />
                       </div>
                     )}
-                    <div className={`flex-1 min-w-0 flex flex-col gap-2 ${showImage ? 'p-5' : ''}`}>
+                    <div className={`flex-1 min-w-0 flex flex-col gap-2 ${showImage ? 'p-4 md:p-5' : ''}`}>
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex items-center gap-3 min-w-0">
                           <span
@@ -248,7 +245,7 @@ export default function PublicInstanceView({
                         </span>
                       </div>
 
-                      <div className="flex justify-between items-start gap-3 text-xs">
+                      <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-2 md:gap-3 text-xs">
                         <div
                           className="flex flex-wrap items-center gap-x-3 gap-y-1"
                           style={{ color: 'var(--color-text-secondary)' }}
@@ -269,7 +266,7 @@ export default function PublicInstanceView({
                         </div>
                         {p.presentation_date && (
                           <span
-                            className="px-2.5 py-1 rounded-full font-medium shrink-0"
+                            className="self-start px-2.5 py-1 rounded-full font-medium md:shrink-0"
                             style={{
                               backgroundColor: '#f3f4f6',
                               color: 'var(--color-text-secondary)',
