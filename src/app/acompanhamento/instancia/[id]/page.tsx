@@ -1,8 +1,21 @@
 import { notFound } from 'next/navigation'
 import { getPublicInstanceById } from '@/app/actions/public-access'
 import PublicInstanceView from '@/components/acompanhamento/PublicInstanceView'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 
 export const revalidate = 3600
+
+export async function generateStaticParams() {
+  try {
+    const { data } = await supabaseAdmin
+      .from('project_instances')
+      .select('id')
+      .in('status', ['running', 'completed'])
+    return (data ?? []).map((i) => ({ id: i.id as string }))
+  } catch {
+    return []
+  }
+}
 
 export const metadata = {
   title: 'Projeto em Acompanhamento | Núcleo Cultural',

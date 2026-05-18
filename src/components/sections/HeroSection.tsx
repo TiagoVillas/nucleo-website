@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import type { Project } from "@/types";
 
@@ -131,11 +132,13 @@ export default function HeroSection({ projects = [] }: { projects?: Project[] })
                 className="flex-shrink-0 mx-3 rounded-xl overflow-hidden relative group cursor-pointer"
                 style={{ width: "280px", height: "180px" }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={slide.image}
                   alt={slide.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  fill
+                  sizes="280px"
+                  priority={index < 4}
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 {/* Overlay with title */}
                 <div
