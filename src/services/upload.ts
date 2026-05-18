@@ -36,10 +36,11 @@ export async function uploadImage(file: File, folder: UploadFolder): Promise<str
   const filename = `${crypto.randomUUID()}.${ext}`
   const path = `${folder}/${filename}`
 
-  // Fazer upload
+  // Fazer upload — cacheControl 30d (filename é UUID, então qualquer
+  // mudança gera um path novo; podemos cachear o antigo "para sempre").
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)
-    .upload(path, file)
+    .upload(path, file, { cacheControl: '2592000' })
 
   if (uploadError) {
     console.error('[uploadImage] storage error:', uploadError)

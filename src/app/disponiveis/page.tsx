@@ -1,4 +1,4 @@
-import { getAvailableProjects } from "@/services/projects";
+import { getAvailableProjects } from "@/services/projects-cached";
 import AvailableProjectsGrid from "@/components/projetos/AvailableProjectsGrid";
 import type { Project } from "@/types";
 

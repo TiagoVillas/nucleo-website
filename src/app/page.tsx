@@ -4,7 +4,7 @@ import MetricsSection from "@/components/sections/MetricsSection";
 import ServicesSection from "@/components/sections/ServicesSection";
 import ExpertiseSection from "@/components/sections/ExpertiseSection";
 import AudienceSection from "@/components/sections/AudienceSection";
-import { getProjects } from "@/services/projects";
+import { getProjects } from "@/services/projects-cached";
 import { getSponsors } from "@/services/sponsors";
 import type { Project, Sponsor } from "@/types";
 
