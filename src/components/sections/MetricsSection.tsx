@@ -132,7 +132,7 @@ function MapCard({ inView }: { inView: boolean }) {
       }}
     >
       <Image
-        src="/mapa-brasil.png"
+        src="/mapa-brasil.webp"
         alt="Mapa do Brasil"
         width={80}
         height={96}

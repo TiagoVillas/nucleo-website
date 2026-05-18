@@ -40,7 +40,7 @@ export default function MobileMenu({ isOpen, onClose, isAdmin = false }: MobileM
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
               <Image
-                src="/nucleo_logo.png"
+                src="/nucleo_logo.webp"
                 alt="Núcleo Cultural"
                 width={140}
                 height={36}

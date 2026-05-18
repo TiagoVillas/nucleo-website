@@ -83,7 +83,7 @@ function LoginForm() {
         style={{ backgroundColor: "var(--color-bg-dark)" }}
       >
         <Image
-          src="/nucleo_logo.png"
+          src="/nucleo_logo.webp"
           alt="Núcleo Cultural"
           width={120}
           height={40}
@@ -112,7 +112,7 @@ function LoginForm() {
           {/* Logo mobile */}
           <div className="lg:hidden mb-8 flex justify-center">
             <Image
-              src="/nucleo_logo.png"
+              src="/nucleo_logo.webp"
               alt="Núcleo Cultural"
               width={100}
               height={34}

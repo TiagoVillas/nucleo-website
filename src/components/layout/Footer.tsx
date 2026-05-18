@@ -67,7 +67,7 @@ export default function Footer() {
           <div className="flex flex-col gap-4">
             <Link href="/" className="w-fit">
               <Image
-                src="/nucleo_logo.png"
+                src="/nucleo_logo.webp"
                 alt="Núcleo Cultural"
                 width={140}
                 height={36}

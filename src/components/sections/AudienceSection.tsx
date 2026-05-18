@@ -8,7 +8,7 @@ const EMAIL = "contato@nucleocultural.com";
 
 const AUDIENCE_CARDS = [
   {
-    image: "/empresa-patrocinadoras.png",
+    image: "/empresa-patrocinadoras.webp",
     title: "Empresas Patrocinadoras",
     description:
       "Utilize Leis de Incentivo Fiscal com segurança jurídica, alinhamento estratégico e impacto social mensurável.",
@@ -30,7 +30,7 @@ const AUDIENCE_CARDS = [
       )}`,
   },
   {
-    image: "/proponente-projeto.png",
+    image: "/proponente-projeto.webp",
     title: "Proponentes de Projetos",
     description:
       "Estruturamos, aprovamos e captamos recursos para projetos culturais e sociais.",

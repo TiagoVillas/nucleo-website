@@ -51,7 +51,7 @@ export default function Header() {
             {/* Logo */}
             <Link href="/" className="shrink-0">
               <Image
-                src="/nucleo_logo.png"
+                src="/nucleo_logo.webp"
                 alt="Núcleo Cultural"
                 width={140}
                 height={36}

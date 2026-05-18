@@ -53,7 +53,7 @@ export default function AdminSidebar({ onClose, isMobile }: Props) {
         <div>
           <Link href="/" style={{ display: 'inline-block' }}>
             <Image
-              src="/nucleo_logo.png"
+              src="/nucleo_logo.webp"
               alt="Núcleo Cultural"
               width={110}
               height={36}
