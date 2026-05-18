@@ -4,6 +4,15 @@ import "./globals.css";
 import ConditionalHeader from "@/components/layout/ConditionalHeader";
 import ConditionalFooter from "@/components/layout/ConditionalFooter";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+
+const SUPABASE_ORIGIN = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').origin
+  } catch {
+    return null
+  }
+})()
 
 const inter = Inter({
   variable: "--font-inter",
@@ -67,6 +76,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
+      <head>
+        {SUPABASE_ORIGIN && (
+          <>
+            <link rel="preconnect" href={SUPABASE_ORIGIN} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={SUPABASE_ORIGIN} />
+          </>
+        )}
+      </head>
       <body
         className={`${inter.variable} ${poppins.variable} antialiased`}
       >
@@ -74,6 +91,7 @@ export default function RootLayout({
         <main>{children}</main>
         <ConditionalFooter />
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
