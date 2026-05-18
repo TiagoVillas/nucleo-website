@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { getPublicInstanceById } from '@/app/actions/public-access'
 import PublicInstanceView from '@/components/acompanhamento/PublicInstanceView'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 3600
 
 export const metadata = {
   title: 'Projeto em Acompanhamento | Núcleo Cultural',

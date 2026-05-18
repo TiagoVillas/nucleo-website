@@ -8,7 +8,7 @@ import { getProjects } from "@/services/projects";
 import { getSponsors } from "@/services/sponsors";
 import type { Project, Sponsor } from "@/types";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export default async function Home() {
   let projects: Project[] = [];

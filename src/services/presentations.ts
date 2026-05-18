@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase-browser'
 import type { Presentation } from '@/types'
+import { revalidatePublic } from '@/app/actions/revalidate'
 
 export type PresentationWithDetails = Presentation & {
   instance?: { project?: { id: string; title: string } | null } | null
@@ -88,6 +89,7 @@ export async function createPresentation(data: PresentationFormData): Promise<Pr
     .select()
     .single()
   if (error) throw new Error(error.message)
+  await revalidatePublic('tracking')
   return presentation
 }
 
@@ -97,6 +99,7 @@ export async function updatePresentation(id: string, data: PresentationFormData)
     .update(data)
     .eq('id', id)
   if (error) throw new Error(error.message)
+  await revalidatePublic('tracking')
 }
 
 export async function deletePresentation(id: string): Promise<void> {
@@ -105,6 +108,7 @@ export async function deletePresentation(id: string): Promise<void> {
     .delete()
     .eq('id', id)
   if (error) throw new Error(error.message)
+  await revalidatePublic('tracking')
 }
 
 export async function getMetricsByInstance(instanceId: string): Promise<MetricsFormData | null> {
@@ -128,4 +132,5 @@ export async function upsertMetrics(instanceId: string, data: MetricsFormData): 
       { onConflict: 'project_instance_id' }
     )
   if (error) throw new Error(error.message)
+  await revalidatePublic('tracking')
 }

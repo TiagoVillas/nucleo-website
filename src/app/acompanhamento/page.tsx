@@ -2,7 +2,7 @@ import { getPublicTrackingOverview } from '@/app/actions/public-access'
 import TotalsHero from '@/components/acompanhamento/TotalsHero'
 import InstanceList from '@/components/acompanhamento/InstanceList'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 3600
 
 export const metadata = {
   title: 'Acompanhamento de Projetos | Núcleo Cultural',

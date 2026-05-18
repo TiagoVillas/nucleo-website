@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase-browser'
 import type { Project, ProjectInstance, Client, Category } from '@/types'
 import { normalizeSlug, isReservedSlug } from '@/utils/slug'
+import { revalidatePublic } from '@/app/actions/revalidate'
 
 export type ProjectFormData = {
   title: string
@@ -67,6 +68,7 @@ export async function createProject(data: ProjectFormData): Promise<Project> {
     .select()
     .single()
   if (error) throw new Error(error.message)
+  await revalidatePublic('projects')
   return project
 }
 
@@ -76,6 +78,7 @@ export async function updateProject(id: string, data: ProjectFormData): Promise<
     .update(data)
     .eq('id', id)
   if (error) throw new Error(error.message)
+  await revalidatePublic('projects')
 }
 
 export async function deleteProject(id: string): Promise<void> {
@@ -84,6 +87,7 @@ export async function deleteProject(id: string): Promise<void> {
     .delete()
     .eq('id', id)
   if (error) throw new Error(error.message)
+  await revalidatePublic('all')
 }
 
 export async function getInstancesByProject(projectId: string): Promise<ProjectInstance[]> {
@@ -103,6 +107,7 @@ export async function createInstance(data: InstanceFormData): Promise<ProjectIns
     .select('*, client:clients(*)')
     .single()
   if (error) throw new Error(error.message)
+  await revalidatePublic('tracking')
   return instance
 }
 
@@ -190,6 +195,7 @@ export async function createCategory(data: { name: string; slug: string }): Prom
     .select()
     .single()
   if (error) throw new Error(error.message)
+  await revalidatePublic('projects')
   return category
 }
 
@@ -199,6 +205,7 @@ export async function deleteCategory(id: string): Promise<void> {
     .delete()
     .eq('id', id)
   if (error) throw new Error(error.message)
+  await revalidatePublic('projects')
 }
 
 // --- Clients (detail) ---
@@ -251,6 +258,7 @@ export async function updateInstance(
     .select('*, client:clients(*)')
     .single()
   if (error) throw new Error(error.message)
+  await revalidatePublic('tracking')
   return instance
 }
 
@@ -260,4 +268,5 @@ export async function deleteInstance(id: string): Promise<void> {
     .delete()
     .eq('id', id)
   if (error) throw new Error(error.message)
+  await revalidatePublic('tracking')
 }

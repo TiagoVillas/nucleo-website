@@ -2,7 +2,7 @@ import { getCompletedProjects } from "@/services/projects";
 import ProjectsGrid from "@/components/projetos/ProjectsGrid";
 import type { Project } from "@/types";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export const metadata = {
   title: "Projetos Realizados | Núcleo Cultural",
