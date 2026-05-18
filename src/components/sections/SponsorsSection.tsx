@@ -51,18 +51,18 @@ export default function SponsorsSection({ sponsors = [] }: { sponsors?: Sponsor[
             {allSponsors.map((sponsor, index) => (
               <div
                 key={`${sponsor.id}-${index}`}
-                className="flex-shrink-0 mx-3 flex items-center justify-center px-6 py-4"
+                className="flex-shrink-0 mx-4 flex items-center justify-center px-6 py-4"
                 style={{
-                  minWidth: "160px",
-                  height: "80px",
+                  minWidth: "240px",
+                  height: "120px",
                 }}
               >
                 <Image
                   src={sponsor.logo_url}
                   alt={sponsor.name}
-                  width={120}
-                  height={40}
-                  className="max-h-10 max-w-[120px] object-contain grayscale hover:grayscale-0 transition-all duration-300"
+                  width={200}
+                  height={80}
+                  className="max-h-20 max-w-[200px] object-contain grayscale hover:grayscale-0 transition-all duration-300"
                 />
               </div>
             ))}
