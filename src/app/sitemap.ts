@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 import { supabase } from '@/lib/supabase-browser'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nucleocultural.com.br'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.nucleocultural.com'
 
 export const revalidate = 3600
 

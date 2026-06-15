@@ -26,10 +26,29 @@ const poppins = Poppins({
   weight: ["600", "700", "800"],
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nucleocultural.com.br'
+// Domínio público real do site. O padrão é o domínio LIVE (.com); pode ser
+// sobrescrito por NEXT_PUBLIC_SITE_URL no Vercel. NUNCA usar .com.br aqui — esse
+// domínio não está conectado e quebra canonical/OpenGraph/sitemap no Google.
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.nucleocultural.com'
 const SITE_NAME = 'Núcleo Cultural'
 const SITE_DESCRIPTION =
   'Desenvolvimento, execução e gestão de projetos culturais e sociais em todo o Brasil.'
+const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+
+const ORGANIZATION_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: SITE_NAME,
+  url: SITE_URL,
+  logo: `${SITE_URL}/nucleo_logo.webp`,
+  description: SITE_DESCRIPTION,
+  email: 'contato@nucleocultural.com',
+  areaServed: 'BR',
+  sameAs: [
+    'https://www.instagram.com/nucleocultural_',
+    'https://br.linkedin.com/in/ricardo-gramani-83b55749',
+  ],
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -39,6 +58,12 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  alternates: {
+    canonical: '/',
+  },
+  ...(GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: GOOGLE_SITE_VERIFICATION } }
+    : {}),
   keywords: [
     'projetos culturais',
     'projetos sociais',
@@ -87,6 +112,10 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${poppins.variable} antialiased`}
       >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_JSON_LD) }}
+        />
         <ConditionalHeader />
         <main>{children}</main>
         <ConditionalFooter />
