@@ -27,11 +27,12 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 | 10 | 🟠 Médio | Storage `project-images`: upload/update por qualquer logado, sem limite | Supabase Storage | ✅ Corrigido (admin-only + limites, verificado) |
 | 11 | — | Auditoria de XSS | toda a app | ✅ Limpo (sem ação) |
 | 12 | 🟠 Médio | Open redirect no login por e-mail (`next` sem validação) | `src/app/login/page.tsx` | ✅ Corrigido |
-| 13 | 🟡 Baixo | Signup público habilitado no Supabase (hardening) | Supabase Auth | 🔵 Recomendado |
+| 13 | 🟡 Baixo | Signup público habilitado no Supabase (hardening) | Supabase Auth | ✅ Feito (`disable_signup: true`, verificado) |
 
-> **Status (2026-06-30):** 11 de 12 vulns corrigidas; #8 aceito; #11 (XSS) limpo.
-> ✅ Login admin confirmado; ✅ Firewall ativo; ✅ RLS/Storage endurecidos; ✅ fluxo de login auditado
-> (callback já validava `next`; corrigido o open redirect do login por senha). #13 = recomendação.
+> **Status (2026-06-30):** AUDITORIA ENCERRADA. 11 vulns corrigidas, #8 aceito (transitivos),
+> #11 (XSS) limpo, #13 hardening aplicado. ✅ Login admin confirmado; ✅ Firewall ativo;
+> ✅ RLS/Storage endurecidos e verificados; ✅ fluxo de login corrigido; ✅ signup público desabilitado.
+> Surface coberta de ponta a ponta com testes na fonte.
 
 ## 12. 🟠 MÉDIO — Open redirect no login por e-mail
 `src/app/login/page.tsx` jogava o `next` do query string direto em `router.push(next)` sem validar —
