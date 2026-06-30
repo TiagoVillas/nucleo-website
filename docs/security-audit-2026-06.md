@@ -22,7 +22,10 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 | 5 | 🟠 Médio | `select('*')` expõe linhas inteiras em endpoints públicos | `src/app/actions/public-access.ts` | ✅ Corrigido (removido `clients.email`) |
 | 6 | 🟡 Baixo | Formulário de leads sem rate limit | `src/app/actions/leads.ts` | ✅ Mitigado (throttle/IP + ligar Vercel Firewall) |
 | 7 | 🟡 Baixo | `revalidatePublic` sem auth (DoS leve) | `src/app/actions/revalidate.ts` | ✅ Corrigido |
-| 8 | 🟡 Baixo | Vulns transitivas do `npm audit` (esbuild, picomatch) | deps | 🔴 Aberto |
+| 8 | 🟡 Baixo | Vulns transitivas do `npm audit` (esbuild, picomatch) | deps | 🟡 Aceito (monitorar) |
+
+> **Status (2026-06-30):** 7 de 8 corrigidos/mitigados; #8 aceito e em monitoramento.
+> Pendência manual do usuário: ligar o **Vercel Firewall** (reforço do #6) e confirmar login admin.
 
 ---
 
