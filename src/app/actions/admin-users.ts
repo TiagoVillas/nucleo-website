@@ -1,9 +1,12 @@
 'use server'
 
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { requireAdmin } from '@/lib/require-admin'
 
 export async function getAdmins(): Promise<{ id: string; userId: string; email: string }[]> {
   try {
+    await requireAdmin()
+
     const { data: adminRows, error } = await supabaseAdmin
       .from('client_users')
       .select('id, user_id')
@@ -30,6 +33,8 @@ export async function addAdmin(
   email: string
 ): Promise<{ success: true } | { error: string }> {
   try {
+    await requireAdmin()
+
     const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
     if (listError) return { error: listError.message }
 
