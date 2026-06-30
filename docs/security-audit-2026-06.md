@@ -25,10 +25,22 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 | 8 | 🟡 Baixo | Vulns transitivas do `npm audit` (esbuild, picomatch) | deps | 🟡 Aceito (monitorar) |
 | 9 | 🔴 Alto | `projects`: política RLS deixa QUALQUER logado gerenciar projetos | Supabase RLS | ✅ Corrigido (política removida, verificado) |
 | 10 | 🟠 Médio | Storage `project-images`: upload/update por qualquer logado, sem limite | Supabase Storage | ✅ Corrigido (admin-only + limites, verificado) |
+| 11 | — | Auditoria de XSS | toda a app | ✅ Limpo (sem ação) |
 
-> **Status (2026-06-30):** 9 de 10 corrigidos; #8 aceito. ✅ Login admin confirmado; ✅ Vercel
-> Firewall ativo; ✅ RLS/Storage endurecidos e verificados via `pg_policies`. Anon e usuário-comum
-> logado não acessam dados sensíveis nem escrevem. Auditoria encerrada.
+> **Status (2026-06-30):** 9 de 10 vulns corrigidas; #8 aceito; #11 (XSS) auditado e limpo.
+> ✅ Login admin confirmado; ✅ Vercel Firewall ativo; ✅ RLS/Storage endurecidos e verificados.
+> Auditoria encerrada.
+
+## 11. ✅ XSS — auditado, sem problemas
+Surface checada: `dangerouslySetInnerHTML` (só 2, ambos JSON-LD **estático**, sem dado de usuário),
+`innerHTML`/`eval`/`new Function` (nenhum), libs de markdown/rich-text (nenhuma), descrições e demais
+textos (renderizados como JSX → **React escapa automaticamente**), `href`/`src` dinâmicos (constantes,
+rotas internas ou `mailto` com `encodeURIComponent` — nenhuma URL crua do banco vira link clicável).
+
+**Guardrails pro futuro (únicos jeitos de introduzir XSS aqui):**
+1. Se implementar **editor rich-text** (ex.: Tiptap, "Fase 13") e renderizar o HTML das descrições,
+   é **obrigatório sanitizar** (ex.: DOMPurify) antes de `dangerouslySetInnerHTML`.
+2. Se algum dia injetar **dado dinâmico** num bloco JSON-LD, escapar `<`/`</script>` (hoje é estático).
 
 ## 9. 🔴 ALTO — `projects` gerenciável por qualquer usuário logado
 Política `"Authenticated users can manage projects"` em `public.projects`: `cmd=ALL`, `using=true`,
