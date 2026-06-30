@@ -26,10 +26,24 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 | 9 | 🔴 Alto | `projects`: política RLS deixa QUALQUER logado gerenciar projetos | Supabase RLS | ✅ Corrigido (política removida, verificado) |
 | 10 | 🟠 Médio | Storage `project-images`: upload/update por qualquer logado, sem limite | Supabase Storage | ✅ Corrigido (admin-only + limites, verificado) |
 | 11 | — | Auditoria de XSS | toda a app | ✅ Limpo (sem ação) |
+| 12 | 🟠 Médio | Open redirect no login por e-mail (`next` sem validação) | `src/app/login/page.tsx` | ✅ Corrigido |
+| 13 | 🟡 Baixo | Signup público habilitado no Supabase (hardening) | Supabase Auth | 🔵 Recomendado |
 
-> **Status (2026-06-30):** 9 de 10 vulns corrigidas; #8 aceito; #11 (XSS) auditado e limpo.
-> ✅ Login admin confirmado; ✅ Vercel Firewall ativo; ✅ RLS/Storage endurecidos e verificados.
-> Auditoria encerrada.
+> **Status (2026-06-30):** 11 de 12 vulns corrigidas; #8 aceito; #11 (XSS) limpo.
+> ✅ Login admin confirmado; ✅ Firewall ativo; ✅ RLS/Storage endurecidos; ✅ fluxo de login auditado
+> (callback já validava `next`; corrigido o open redirect do login por senha). #13 = recomendação.
+
+## 12. 🟠 MÉDIO — Open redirect no login por e-mail
+`src/app/login/page.tsx` jogava o `next` do query string direto em `router.push(next)` sem validar —
+um link `/login?next=https://site-falso.com` redirecionava o admin (após logar) pra fora (phishing).
+O `auth/callback` já validava corretamente. **Corrigido** com `sanitizeNext()` (só aceita path interno
+`/...`, não `//`) no login por senha e no fluxo OAuth.
+
+## 13. 🟡 BAIXO (hardening) — Desabilitar signup público no Supabase
+O cadastro de novos usuários está aberto (qualquer um cria conta via API com a anon key). O app **não
+usa** signup de cliente (login só pra admin, bootstrap via SQL). Recomenda-se **desabilitar signups**
+em Supabase → Authentication → Sign In / Providers → "Allow new users to sign up" (OFF). Remove a
+população de "usuário logado aleatório" — defesa em profundidade (foi a pré-condição de #9/#10).
 
 ## 11. ✅ XSS — auditado, sem problemas
 Surface checada: `dangerouslySetInnerHTML` (só 2, ambos JSON-LD **estático**, sem dado de usuário),

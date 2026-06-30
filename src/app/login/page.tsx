@@ -5,6 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase-browser";
 
+// Evita open redirect: só aceita caminho interno (começa com "/" e não "//").
+function sanitizeNext(raw: string | null): string {
+  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/admin";
+}
+
 export default function LoginPage() {
   return (
     <Suspense>
@@ -44,16 +49,13 @@ function LoginForm() {
       setLoading(false);
       return;
     }
-    const next = searchParams.get('next');
-    router.push(next ?? '/admin');
+    router.push(sanitizeNext(searchParams.get('next')));
   }
 
   async function handleGoogleLogin() {
     setError("");
-    const next = searchParams.get('next');
-    const callbackUrl = next
-      ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`
-      : `${window.location.origin}/auth/callback`;
+    const next = sanitizeNext(searchParams.get('next'));
+    const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: callbackUrl },
