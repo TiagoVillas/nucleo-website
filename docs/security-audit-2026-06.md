@@ -20,12 +20,13 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 | 3 | 🔴 Alto | CVE de bypass de middleware no Next.js | `package.json` (next) | ✅ Corrigido (16.1.6→16.2.9) |
 | 4 | 🟠 Médio | `updateClientSlug` sem autorização → adulteração | `src/app/actions/client-slugs.ts` | ✅ Corrigido |
 | 5 | 🟠 Médio | `select('*')` expõe linhas inteiras em endpoints públicos | `src/app/actions/public-access.ts` | ✅ Corrigido (removido `clients.email`) |
-| 6 | 🟡 Baixo | Formulário de leads sem rate limit | `src/app/actions/leads.ts` | ✅ Mitigado (throttle/IP + ligar Vercel Firewall) |
+| 6 | 🟡 Baixo | Formulário de leads sem rate limit | `src/app/actions/leads.ts` | ✅ Resolvido (throttle/IP + Vercel Firewall 10/60s, testado: 429) |
 | 7 | 🟡 Baixo | `revalidatePublic` sem auth (DoS leve) | `src/app/actions/revalidate.ts` | ✅ Corrigido |
 | 8 | 🟡 Baixo | Vulns transitivas do `npm audit` (esbuild, picomatch) | deps | 🟡 Aceito (monitorar) |
 
-> **Status (2026-06-30):** 7 de 8 corrigidos/mitigados; #8 aceito e em monitoramento.
-> Pendência manual do usuário: ligar o **Vercel Firewall** (reforço do #6) e confirmar login admin.
+> **Status (2026-06-30):** 7 de 8 corrigidos; #8 aceito e em monitoramento. ✅ Login admin
+> confirmado pós-bump do Next. ✅ Vercel Firewall ativo (regra de rate limit no `/patrocinadores`,
+> 10 POSTs/60s por IP → 429, testado em produção). Auditoria encerrada.
 
 ---
 
