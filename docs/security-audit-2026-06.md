@@ -21,7 +21,7 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 | 4 | 🟠 Médio | `updateClientSlug` sem autorização → adulteração | `src/app/actions/client-slugs.ts` | ✅ Corrigido |
 | 5 | 🟠 Médio | `select('*')` expõe linhas inteiras em endpoints públicos | `src/app/actions/public-access.ts` | ✅ Corrigido (removido `clients.email`) |
 | 6 | 🟡 Baixo | Formulário de leads sem rate limit | `src/app/actions/leads.ts` | 🔴 Aberto |
-| 7 | 🟡 Baixo | `revalidatePublic` sem auth (DoS leve) | `src/app/actions/revalidate.ts` | 🔴 Aberto |
+| 7 | 🟡 Baixo | `revalidatePublic` sem auth (DoS leve) | `src/app/actions/revalidate.ts` | ✅ Corrigido |
 | 8 | 🟡 Baixo | Vulns transitivas do `npm audit` (esbuild, picomatch) | deps | 🔴 Aberto |
 
 ---
