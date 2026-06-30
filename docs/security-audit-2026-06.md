@@ -23,10 +23,28 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 | 6 | 🟡 Baixo | Formulário de leads sem rate limit | `src/app/actions/leads.ts` | ✅ Resolvido (throttle/IP + Vercel Firewall 10/60s, testado: 429) |
 | 7 | 🟡 Baixo | `revalidatePublic` sem auth (DoS leve) | `src/app/actions/revalidate.ts` | ✅ Corrigido |
 | 8 | 🟡 Baixo | Vulns transitivas do `npm audit` (esbuild, picomatch) | deps | 🟡 Aceito (monitorar) |
+| 9 | 🔴 Alto | `projects`: política RLS deixa QUALQUER logado gerenciar projetos | Supabase RLS | 🔴 Aberto (SQL fornecido) |
+| 10 | 🟠 Médio | Storage `project-images`: upload/update por qualquer logado, sem limite | Supabase Storage | 🔴 Aberto (SQL fornecido) |
 
-> **Status (2026-06-30):** 7 de 8 corrigidos; #8 aceito e em monitoramento. ✅ Login admin
-> confirmado pós-bump do Next. ✅ Vercel Firewall ativo (regra de rate limit no `/patrocinadores`,
-> 10 POSTs/60s por IP → 429, testado em produção). Auditoria encerrada.
+> **Status (2026-06-30):** itens 1-7 corrigidos; #8 aceito. ✅ Login admin confirmado; ✅ Vercel
+> Firewall ativo (rate limit testado). **Auditoria de RLS/Storage (2ª rodada) achou #9 e #10** —
+> falhas no papel `authenticated` (qualquer cadastrado). Correção via SQL no painel (abaixo).
+
+## 9. 🔴 ALTO — `projects` gerenciável por qualquer usuário logado
+Política `"Authenticated users can manage projects"` em `public.projects`: `cmd=ALL`, `using=true`,
+`with_check=true`, role `authenticated`. Como o cadastro é aberto, qualquer pessoa que se registre
+pode **criar/editar/apagar todos os projetos** direto na API REST (bypassa o admin). O admin legítimo
+continua coberto pela política `"admin full access on projects"`, então a política permissiva é
+**redundante** e deve ser removida.
+
+## 10. 🟠 MÉDIO — Storage `project-images` aberto a qualquer logado
+Políticas `"Authenticated users can upload"` (INSERT) e `"Authenticated users can update"` (UPDATE)
+em `storage.objects` liberam o bucket `project-images` pra qualquer `authenticated`, e o bucket não
+tem `file_size_limit` nem `allowed_mime_types`. Um cadastrado pode subir arquivo arbitrário e
+sobrescrever imagens. Corrigir restringindo a admin + limites de tamanho/tipo.
+
+> **Correção (#9 e #10):** SQL no `docs/migrations/20260630_rls_hardening.sql` — rodar no SQL Editor
+> do Supabase. Admin (via sessão com role=admin) continua funcionando; usuários comuns ficam barrados.
 
 ---
 
