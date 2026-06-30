@@ -3,6 +3,7 @@ import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 import ConditionalHeader from "@/components/layout/ConditionalHeader";
 import ConditionalFooter from "@/components/layout/ConditionalFooter";
+import ConditionalWhatsApp from "@/components/layout/ConditionalWhatsApp";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -119,6 +120,7 @@ export default function RootLayout({
         <ConditionalHeader />
         <main>{children}</main>
         <ConditionalFooter />
+        <ConditionalWhatsApp />
         <Analytics />
         <SpeedInsights />
       </body>

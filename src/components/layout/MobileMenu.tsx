@@ -94,6 +94,14 @@ export default function MobileMenu({ isOpen, onClose, isAdmin = false }: MobileM
               >
                 Projetos Disponíveis
               </Link>
+              <Link
+                href="/patrocinadores"
+                onClick={onClose}
+                className="mt-3 block text-center py-3 px-6 rounded-lg font-semibold text-base text-white transition-all duration-200 hover:opacity-90"
+                style={{ backgroundColor: "var(--color-primary)" }}
+              >
+                Para Patrocinadores
+              </Link>
             </nav>
 
             {/* CTAs */}

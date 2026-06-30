@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 const navLinks = [
+  { label: "Para Patrocinadores", href: "/patrocinadores" },
   { label: "Projetos Realizados", href: "/projetos" },
   { label: "Projetos Disponíveis", href: "/disponiveis" },
 ];

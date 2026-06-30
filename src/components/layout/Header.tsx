@@ -83,6 +83,13 @@ export default function Header() {
               >
                 Projetos Disponíveis
               </Link>
+              <Link
+                href="/patrocinadores"
+                className="px-4 py-2 rounded-lg text-sm font-semibold text-white transition-all duration-200 hover:opacity-90"
+                style={{ backgroundColor: "var(--color-primary)" }}
+              >
+                Para Patrocinadores
+              </Link>
               {isAdmin && (
                 <Link
                   href="/admin"
