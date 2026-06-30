@@ -23,7 +23,7 @@ export async function getPublicDashboard(
 
   const { data: client, error: clientError } = await supabaseAdmin
     .from('clients')
-    .select('*')
+    .select('id, name, company, slug')
     .eq('slug', slug)
     .maybeSingle()
 
@@ -31,7 +31,7 @@ export async function getPublicDashboard(
 
   const { data: instances, error: instancesError } = await supabaseAdmin
     .from('project_instances')
-    .select('*, project:projects(*, category:categories(*)), client:clients(*)')
+    .select('*, project:projects(*, category:categories(*)), client:clients(id, name, company, slug)')
     .eq('client_id', client.id)
     .order('created_at', { ascending: false })
 
@@ -91,7 +91,7 @@ export async function getPublicInstance(
 
   const { data: client } = await supabaseAdmin
     .from('clients')
-    .select('*')
+    .select('id, name, company, slug')
     .eq('slug', slug)
     .maybeSingle()
 
@@ -99,7 +99,7 @@ export async function getPublicInstance(
 
   const { data: instance } = await supabaseAdmin
     .from('project_instances')
-    .select('*, project:projects(*, category:categories(*)), client:clients(*)')
+    .select('*, project:projects(*, category:categories(*)), client:clients(id, name, company, slug)')
     .eq('id', instanceId)
     .eq('client_id', client.id)
     .maybeSingle()
@@ -144,7 +144,7 @@ export type PublicTrackingOverview = {
 export async function getPublicTrackingOverview(): Promise<PublicTrackingOverview> {
   const { data: instances, error: instancesError } = await supabaseAdmin
     .from('project_instances')
-    .select('*, project:projects(*, category:categories(*)), client:clients(*)')
+    .select('*, project:projects(*, category:categories(*)), client:clients(id, name, company, slug)')
     .in('status', ['running', 'completed'])
     .order('created_at', { ascending: false })
 
@@ -202,7 +202,7 @@ export async function getPublicInstanceById(
 
   const { data: instance } = await supabaseAdmin
     .from('project_instances')
-    .select('*, project:projects(*, category:categories(*)), client:clients(*)')
+    .select('*, project:projects(*, category:categories(*)), client:clients(id, name, company, slug)')
     .eq('id', instanceId)
     .in('status', ['running', 'completed'])
     .maybeSingle()
