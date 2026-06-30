@@ -17,7 +17,7 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 |---|---|---|---|---|
 | 1 | 🔴 Crítico | `addAdmin` sem autorização → escalonamento de privilégio | `src/app/actions/admin-users.ts` | ✅ Corrigido (`ae91e5a`) |
 | 2 | 🔴 Alto | Cookie de role forjável no middleware | `middleware.ts` | ✅ Corrigido |
-| 3 | 🔴 Alto | CVE de bypass de middleware no Next.js | `package.json` (next) | 🔴 Aberto |
+| 3 | 🔴 Alto | CVE de bypass de middleware no Next.js | `package.json` (next) | ✅ Corrigido (16.1.6→16.2.9) |
 | 4 | 🟠 Médio | `updateClientSlug` sem autorização → adulteração | `src/app/actions/client-slugs.ts` | ✅ Corrigido |
 | 5 | 🟠 Médio | `select('*')` expõe linhas inteiras em endpoints públicos | `src/app/actions/public-access.ts` | 🔴 Aberto |
 | 6 | 🟡 Baixo | Formulário de leads sem rate limit | `src/app/actions/leads.ts` | 🔴 Aberto |
@@ -100,10 +100,14 @@ Permite que qualquer um dispare revalidação de cache repetidamente (DoS leve /
 - **Correção:** exigir admin (ou um token secreto) — pode entrar junto com o `assertAdmin()`.
 
 ## 8. 🟡 BAIXO — Vulnerabilidades transitivas (`npm audit`)
-9 vulns no total (2 low, 3 moderate, 4 high). Além do Next.js (#3): **esbuild** (só dev server no
-Windows) e **picomatch ReDoS** (transitivo) — baixo impacto real.
+Após o bump do Next (#3), restam ~11 advisories, **todos transitivos de ferramentas** e de baixo
+impacto real em produção:
+- **postcss** — embutido no `next`. ⚠️ `npm audit fix --force` quer **rebaixar o next pra 9.3.3**
+  (breaking, reintroduziria tudo) — **NÃO fazer**. Aguardar patch do next.
+- **esbuild** — só afeta o dev server no Windows (não roda em produção).
+- **picomatch / brace-expansion** — ReDoS/DoS transitivos em ferramentas de build.
 
-- **Correção:** `npm audit fix` no que for não-disruptivo; reavaliar o restante após atualizar o Next.
+- **Correção:** monitorar; aplicar só fixes não-disruptivos. Não rodar `audit fix --force`.
 
 ---
 
