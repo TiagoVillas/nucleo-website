@@ -30,10 +30,15 @@ src/
 | `/projetos` | público |
 | `/projetos/[slug]` | público |
 | `/disponiveis` | público |
-| `/login` | público |
-| `/dashboard` | autenticado (cliente) |
-| `/dashboard/projeto/[id]` | autenticado (cliente) |
+| `/patrocinadores` | público (captação: WhatsApp + formulário de leads via Resend) |
+| `/acompanhamento` | público |
+| `/acompanhamento/instancia/[id]` | público |
+| `/login` | público (só admin — signup desabilitado) |
 | `/admin/*` | autenticado (admin) |
+
+> Login de cliente foi descontinuado (2026-04). As rotas `/dashboard` não existem mais;
+> o acompanhamento de projetos é público via `/acompanhamento`. Segurança: ver
+> `docs/security-audit-2026-06.md`. Variáveis de ambiente novas: ver `.env.example`.
 
 ## Banco de dados (Supabase)
 Tabelas: `categories`, `projects`, `clients`, `client_users`, `project_instances`, `presentations`, `project_metrics`
@@ -42,9 +47,16 @@ Tabelas: `categories`, `projects`, `clients`, `client_users`, `project_instances
 - Storage bucket: `project-images`
 
 ## Variáveis de ambiente (.env.local)
+Lista completa e comentada em **`.env.example`** (mantenha em sincronia ao adicionar vars).
 ```
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=        # server-only (admin)
+NEXT_PUBLIC_SITE_URL=             # domínio live (.com) — NÃO usar .com.br
+NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=
+NEXT_PUBLIC_WHATSAPP_NUMBER=      # opcional (tem fallback no código)
+RESEND_API_KEY=                   # envio do formulário de leads
+LEAD_NOTIFICATION_EMAIL=          # opcional (default contato@nucleocultural.com)
 ```
 
 ## Convenções
