@@ -1,6 +1,7 @@
 'use server'
 
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { requireAdmin } from '@/lib/require-admin'
 import { normalizeSlug, isReservedSlug } from '@/utils/slug'
 
 const SLUG_REGEX = /^[a-z0-9-]+$/
@@ -9,6 +10,12 @@ export async function updateClientSlug(
   clientId: string,
   rawSlug: string
 ): Promise<{ slug: string } | { error: string }> {
+  try {
+    await requireAdmin()
+  } catch {
+    return { error: 'Acesso restrito a administradores.' }
+  }
+
   const slug = normalizeSlug(rawSlug)
 
   if (slug.length < 2) {
