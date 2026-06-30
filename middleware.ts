@@ -2,8 +2,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
-const ROLE_COOKIE = 'x-user-role'
-
 export async function middleware(request: NextRequest) {
   // `response` pode ser recriado pelo setAll quando o token de sessão é renovado.
   // Isso garante que os cookies atualizados sejam enviados ao browser.
@@ -44,33 +42,20 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(redirectUrl)
     }
 
-    // Usa cookie de role se disponível — formato "userId:admin" para evitar
-    // que o cookie de uma sessão admin anterior vaze para outro usuário.
-    const cachedRole = request.cookies.get(ROLE_COOKIE)?.value
-    const [cachedUserId, cachedRoleValue] = (cachedRole ?? '').split(':')
-
-    if (cachedUserId === user.id && cachedRoleValue === 'admin') {
-      return response
-    }
-
-    // Sem cache válido — busca no banco e seta o cookie
+    // Confere a role SEMPRE no banco. NÃO usamos cookie de role: um cookie sem
+    // assinatura é forjável pelo próprio usuário (httpOnly não impede isso via
+    // DevTools/proxy), o que permitiria escalonamento de privilégio. /admin tem
+    // tráfego baixo, então uma consulta por request é aceitável e segura.
     const { data: clientUser } = await supabase
       .from('client_users')
       .select('role')
       .eq('user_id', user.id)
-      .single()
+      .maybeSingle()
 
     if (!clientUser || clientUser.role !== 'admin') {
       return NextResponse.redirect(new URL('/', request.url))
     }
 
-    // Guarda userId:role num cookie para os próximos requests (1 hora)
-    response.cookies.set(ROLE_COOKIE, `${user.id}:admin`, {
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 60 * 60,
-      path: '/',
-    })
     return response
   }
 

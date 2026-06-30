@@ -16,7 +16,7 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 | # | Severidade | Problema | Arquivo | Status |
 |---|---|---|---|---|
 | 1 | 🔴 Crítico | `addAdmin` sem autorização → escalonamento de privilégio | `src/app/actions/admin-users.ts` | ✅ Corrigido (`ae91e5a`) |
-| 2 | 🔴 Alto | Cookie de role forjável no middleware | `middleware.ts` | 🔴 Aberto |
+| 2 | 🔴 Alto | Cookie de role forjável no middleware | `middleware.ts` | ✅ Corrigido |
 | 3 | 🔴 Alto | CVE de bypass de middleware no Next.js | `package.json` (next) | 🔴 Aberto |
 | 4 | 🟠 Médio | `updateClientSlug` sem autorização → adulteração | `src/app/actions/client-slugs.ts` | ✅ Corrigido |
 | 5 | 🟠 Médio | `select('*')` expõe linhas inteiras em endpoints públicos | `src/app/actions/public-access.ts` | 🔴 Aberto |
