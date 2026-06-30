@@ -34,7 +34,8 @@ export async function submitLead(formData: FormData): Promise<LeadResult> {
   }
 
   const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.LEAD_NOTIFICATION_EMAIL;
+  // E-mail público de contato do Núcleo (mesmo do rodapé). Pode sobrescrever via env.
+  const to = process.env.LEAD_NOTIFICATION_EMAIL ?? "contato@nucleocultural.com";
   const from = process.env.LEAD_FROM_EMAIL ?? "Núcleo Cultural <site@nucleocultural.com>";
 
   if (!apiKey || !to) {
