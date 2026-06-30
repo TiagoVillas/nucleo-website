@@ -23,12 +23,12 @@ Revisão focada em Server Actions, autorização de rotas e dependências, após
 | 6 | 🟡 Baixo | Formulário de leads sem rate limit | `src/app/actions/leads.ts` | ✅ Resolvido (throttle/IP + Vercel Firewall 10/60s, testado: 429) |
 | 7 | 🟡 Baixo | `revalidatePublic` sem auth (DoS leve) | `src/app/actions/revalidate.ts` | ✅ Corrigido |
 | 8 | 🟡 Baixo | Vulns transitivas do `npm audit` (esbuild, picomatch) | deps | 🟡 Aceito (monitorar) |
-| 9 | 🔴 Alto | `projects`: política RLS deixa QUALQUER logado gerenciar projetos | Supabase RLS | 🔴 Aberto (SQL fornecido) |
-| 10 | 🟠 Médio | Storage `project-images`: upload/update por qualquer logado, sem limite | Supabase Storage | 🔴 Aberto (SQL fornecido) |
+| 9 | 🔴 Alto | `projects`: política RLS deixa QUALQUER logado gerenciar projetos | Supabase RLS | ✅ Corrigido (política removida, verificado) |
+| 10 | 🟠 Médio | Storage `project-images`: upload/update por qualquer logado, sem limite | Supabase Storage | ✅ Corrigido (admin-only + limites, verificado) |
 
-> **Status (2026-06-30):** itens 1-7 corrigidos; #8 aceito. ✅ Login admin confirmado; ✅ Vercel
-> Firewall ativo (rate limit testado). **Auditoria de RLS/Storage (2ª rodada) achou #9 e #10** —
-> falhas no papel `authenticated` (qualquer cadastrado). Correção via SQL no painel (abaixo).
+> **Status (2026-06-30):** 9 de 10 corrigidos; #8 aceito. ✅ Login admin confirmado; ✅ Vercel
+> Firewall ativo; ✅ RLS/Storage endurecidos e verificados via `pg_policies`. Anon e usuário-comum
+> logado não acessam dados sensíveis nem escrevem. Auditoria encerrada.
 
 ## 9. 🔴 ALTO — `projects` gerenciável por qualquer usuário logado
 Política `"Authenticated users can manage projects"` em `public.projects`: `cmd=ALL`, `using=true`,
