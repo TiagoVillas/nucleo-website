@@ -251,7 +251,7 @@ export default function PublicInstanceView({
                         >
                           {p.location_name && <span>{p.location_name}</span>}
                           {p.city && <span>{p.city}</span>}
-                          {p.audience && (
+                          {!!p.audience && (
                             <span
                               className="px-2.5 py-1 rounded-full font-medium"
                               style={{

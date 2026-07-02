@@ -90,12 +90,12 @@ function ProjectCard({ project, onClick }: { project: Project; onClick: () => vo
         )}
 
         {/* Metrics */}
-        {(project.cidades || project.publico) && (
+        {!!(project.cidades || project.publico) && (
           <div
             className="flex items-center gap-4 mt-auto pt-4 border-t"
             style={{ borderColor: "#e5e7eb" }}
           >
-            {project.cidades && (
+            {!!project.cidades && (
               <div>
                 <p
                   className="text-base font-bold leading-none"
@@ -111,7 +111,7 @@ function ProjectCard({ project, onClick }: { project: Project; onClick: () => vo
                 </p>
               </div>
             )}
-            {project.publico && (
+            {!!project.publico && (
               <div>
                 <p
                   className="text-base font-bold leading-none"

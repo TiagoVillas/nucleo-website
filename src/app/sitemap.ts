@@ -1,5 +1,4 @@
 import type { MetadataRoute } from 'next'
-import { supabase } from '@/lib/supabase-browser'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.nucleocultural.com'
@@ -17,22 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/acompanhamento`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
   ]
 
-  let projectRoutes: MetadataRoute.Sitemap = []
-  try {
-    const { data } = await supabase
-      .from('projects')
-      .select('slug, created_at')
-      .or('is_realized.eq.true,is_available.eq.true')
-    projectRoutes = (data ?? []).map((p) => ({
-      url: `${SITE_URL}/projetos/${p.slug}`,
-      lastModified: p.created_at ? new Date(p.created_at) : now,
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-    }))
-  } catch {
-    // sitemap funciona sem os dinâmicos se Supabase falhar
-  }
-
+  // /projetos/[slug] fica fora do sitemap até a página deixar de ser stub —
+  // hoje ela renderiza só "Projeto: {slug}" e estava indexando páginas vazias.
   let instanceRoutes: MetadataRoute.Sitemap = []
   try {
     const { data } = await supabaseAdmin
@@ -49,5 +34,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap funciona sem os dinâmicos se Supabase falhar
   }
 
-  return [...staticRoutes, ...projectRoutes, ...instanceRoutes]
+  return [...staticRoutes, ...instanceRoutes]
 }

@@ -108,12 +108,12 @@ export default function ProjectModal({
           )}
 
           {/* Métricas */}
-          {variant === 'realized' && (project.cidades || project.publico) && (
+          {variant === 'realized' && !!(project.cidades || project.publico) && (
             <div
               className="flex gap-8 pt-5 border-t"
               style={{ borderColor: "#e5e7eb" }}
             >
-              {project.cidades && (
+              {!!project.cidades && (
                 <div>
                   <p className="text-2xl font-bold" style={{ color: "var(--color-primary)" }}>
                     {project.cidades.toLocaleString("pt-BR")}
@@ -123,7 +123,7 @@ export default function ProjectModal({
                   </p>
                 </div>
               )}
-              {project.publico && (
+              {!!project.publico && (
                 <div>
                   <p className="text-2xl font-bold" style={{ color: "var(--color-primary)" }}>
                     {project.publico.toLocaleString("pt-BR")}
