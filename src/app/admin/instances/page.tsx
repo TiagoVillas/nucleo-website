@@ -16,7 +16,6 @@ import {
   getMetricsSummaryForInstances,
   createPresentation,
   updatePresentation,
-  upsertMetrics,
 } from '@/services/presentations'
 import { uploadImage } from '@/services/upload'
 import type { ProjectInstance, Client, Presentation } from '@/types'
@@ -179,12 +178,7 @@ function InstanceEditModal({
 
   useEffect(() => {
     getPresentationsByInstance(instance.id)
-      .then((pres) => {
-        setPresentations(pres)
-        const people = pres.reduce((sum, p) => sum + (p.audience ?? 0), 0)
-        const cities = new Set(pres.map(p => p.city).filter(Boolean)).size
-        upsertMetrics(instance.id, { people_impacted: people, cities_count: cities, presentations_count: pres.length }).catch(() => {})
-      })
+      .then(setPresentations)
       .catch(() => {})
       .finally(() => setLoadingMetrics(false))
   }, [instance.id])

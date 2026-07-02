@@ -7,6 +7,9 @@ export const metadata = {
   robots: { index: false, follow: false },
 }
 
+// Sem isso a rota on-demand fica no full route cache até o próximo deploy.
+export const revalidate = 3600
+
 export default async function PublicInstancePage({
   params,
 }: {

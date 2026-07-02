@@ -36,7 +36,7 @@ export default function AdminPage() {
       <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1a1a1a', marginBottom: 24 }}>Dashboard</h1>
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 16 }}>
         {card(counts.projects, 'Projetos', '/admin/projects')}
-        {card(counts.instances, 'Instâncias', '/admin/projects')}
+        {card(counts.instances, 'Instâncias', '/admin/instances')}
         {card(counts.clients, 'Clientes', '/admin/clients')}
       </div>
     </div>

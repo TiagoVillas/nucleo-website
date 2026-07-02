@@ -15,6 +15,8 @@ export async function revalidatePublic(scope: RevalidateScope = 'all') {
   }
 
   if (scope === 'projects' || scope === 'all') {
+    // updateTag = expiração imediata da tag (mesmo store do unstable_cache);
+    // no Next 16 é a API p/ Server Actions — revalidateTag exige um profile SWR.
     updateTag('projects')
     revalidatePath('/')
     revalidatePath('/projetos')
@@ -29,5 +31,7 @@ export async function revalidatePublic(scope: RevalidateScope = 'all') {
     revalidatePath('/')
     revalidatePath('/acompanhamento')
     revalidatePath('/acompanhamento/instancia/[id]', 'page')
+    revalidatePath('/acompanhamento/[slug]', 'page')
+    revalidatePath('/acompanhamento/[slug]/projeto/[id]', 'page')
   }
 }
