@@ -45,9 +45,13 @@ const ORGANIZATION_JSON_LD = {
   description: SITE_DESCRIPTION,
   email: 'contato@nucleocultural.com',
   areaServed: 'BR',
+  // Privacidade: o LinkedIn PESSOAL foi removido daqui de propósito (2026-08-19).
+  // `sameAs` é invisível pro visitante — ele só alimenta o grafo de entidades do
+  // Google, ligando a organização a uma pessoa física de forma legível por máquina.
+  // O link clicável continua no rodapé. Se um dia existir uma *página de empresa*
+  // no LinkedIn, é ela que entra aqui. Ver docs/security-audit-2026-06.md.
   sameAs: [
     'https://www.instagram.com/nucleocultural_',
-    'https://br.linkedin.com/in/ricardo-gramani-83b55749',
   ],
 }
 

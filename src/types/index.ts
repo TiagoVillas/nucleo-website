@@ -59,6 +59,11 @@ export type Presentation = {
   created_at: string
 }
 
+/** Apresentação como ela é servida nas rotas PÚBLICAS (/acompanhamento).
+ *  Sem `address`: o logradouro completo dos locais não é publicado — só
+ *  `location_name` + `city`. Ver a allowlist em src/app/actions/public-access.ts. */
+export type PublicPresentation = Omit<Presentation, 'address'>
+
 export type Sponsor = {
   id: string
   name: string

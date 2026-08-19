@@ -276,14 +276,6 @@ export default function PublicInstanceView({
                         )}
                       </div>
 
-                      {p.address && (
-                        <p
-                          className="text-xs"
-                          style={{ color: '#aaaaaa' }}
-                        >
-                          {p.address}
-                        </p>
-                      )}
                     </div>
                   </div>
                 )

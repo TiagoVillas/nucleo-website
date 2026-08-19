@@ -5,8 +5,43 @@ import type {
   Client,
   ProjectInstance,
   ProjectMetrics,
-  Presentation,
+  PublicPresentation,
 } from '@/types'
+
+/* ---------------------------------------------------------------------------
+ * ALLOWLIST DE COLUNAS PÚBLICAS (2026-08-19)
+ *
+ * Estas queries rodam com a service_role key, que ignora RLS. Por isso um
+ * `select('*')` aqui significa "publicar na internet toda coluna que existir na
+ * tabela" — inclusive as que forem criadas no futuro (telefone de contato,
+ * e-mail do responsável, valor do contrato...). A allowlist explícita é a única
+ * defesa: coluna nova só vaza se alguém a adicionar aqui de propósito.
+ *
+ * Regra: ao criar coluna nova, NÃO adicione aqui por reflexo. Pergunte se ela
+ * pode ser lida por um estranho.
+ * ------------------------------------------------------------------------- */
+
+const CLIENT_COLUMNS = 'id, name, company, slug'
+
+const CATEGORY_COLUMNS = 'id, name, slug, created_at'
+
+const PROJECT_COLUMNS =
+  'id, title, slug, description, category_id, cover_image, is_available, is_realized, temporada, cidades, publico, created_at'
+
+const INSTANCE_COLUMNS =
+  'id, project_id, client_id, sponsor_name, sponsor_logo, start_date, end_date, status, created_at'
+
+/** Instância + relações, todas com colunas explícitas. */
+const INSTANCE_WITH_RELATIONS = `${INSTANCE_COLUMNS}, project:projects(${PROJECT_COLUMNS}, category:categories(${CATEGORY_COLUMNS})), client:clients(${CLIENT_COLUMNS})`
+
+/** `address` (logradouro completo) fica FORA de propósito: o visitante não
+ *  precisa do endereço da escola/teatro, e a lista completa era um mapa pronto
+ *  de onde a operação passa. Cidade + nome do local bastam. */
+const PRESENTATION_COLUMNS =
+  'id, project_instance_id, title, location_name, city, audience, presentation_date, status, image, created_at'
+
+const METRICS_COLUMNS =
+  'id, project_instance_id, people_impacted, cities_count, presentations_count, updated_at'
 
 export type PublicDashboardData = {
   client: Client
@@ -23,7 +58,7 @@ export async function getPublicDashboard(
 
   const { data: client, error: clientError } = await supabaseAdmin
     .from('clients')
-    .select('id, name, company, slug')
+    .select(CLIENT_COLUMNS)
     .eq('slug', slug)
     .maybeSingle()
 
@@ -31,7 +66,7 @@ export async function getPublicDashboard(
 
   const { data: instances, error: instancesError } = await supabaseAdmin
     .from('project_instances')
-    .select('*, project:projects(*, category:categories(*)), client:clients(id, name, company, slug)')
+    .select(INSTANCE_WITH_RELATIONS)
     .eq('client_id', client.id)
     .order('created_at', { ascending: false })
 
@@ -47,7 +82,7 @@ export async function getPublicDashboard(
     const [metricsRes, presRes] = await Promise.all([
       supabaseAdmin
         .from('project_metrics')
-        .select('*')
+        .select(METRICS_COLUMNS)
         .in('project_instance_id', ids),
       supabaseAdmin
         .from('presentations')
@@ -69,7 +104,7 @@ export async function getPublicDashboard(
 
   return {
     client: client as Client,
-    instances: (instances ?? []) as ProjectInstance[],
+    instances: (instances ?? []) as unknown as ProjectInstance[],
     metricsByInstance,
     completedByInstance,
     peopleImpactedByInstance,
@@ -80,7 +115,7 @@ export type PublicInstanceData = {
   client: Client
   instance: ProjectInstance
   metrics: ProjectMetrics | null
-  presentations: Presentation[]
+  presentations: PublicPresentation[]
 }
 
 export async function getPublicInstance(
@@ -91,7 +126,7 @@ export async function getPublicInstance(
 
   const { data: client } = await supabaseAdmin
     .from('clients')
-    .select('id, name, company, slug')
+    .select(CLIENT_COLUMNS)
     .eq('slug', slug)
     .maybeSingle()
 
@@ -99,7 +134,7 @@ export async function getPublicInstance(
 
   const { data: instance } = await supabaseAdmin
     .from('project_instances')
-    .select('*, project:projects(*, category:categories(*)), client:clients(id, name, company, slug)')
+    .select(INSTANCE_WITH_RELATIONS)
     .eq('id', instanceId)
     .eq('client_id', client.id)
     .maybeSingle()
@@ -109,21 +144,24 @@ export async function getPublicInstance(
   const [metricsRes, presRes] = await Promise.all([
     supabaseAdmin
       .from('project_metrics')
-      .select('*')
+      .select(METRICS_COLUMNS)
       .eq('project_instance_id', instanceId)
       .maybeSingle(),
+    // Só apresentações já REALIZADAS vão pro público: agenda futura com local e
+    // data é informação operacional, não vitrine.
     supabaseAdmin
       .from('presentations')
-      .select('*')
+      .select(PRESENTATION_COLUMNS)
       .eq('project_instance_id', instanceId)
+      .eq('status', 'completed')
       .order('presentation_date', { ascending: true }),
   ])
 
   return {
     client: client as Client,
-    instance: instance as ProjectInstance,
+    instance: instance as unknown as ProjectInstance,
     metrics: (metricsRes.data as ProjectMetrics | null) ?? null,
-    presentations: (presRes.data ?? []) as Presentation[],
+    presentations: (presRes.data ?? []) as PublicPresentation[],
   }
 }
 
@@ -144,13 +182,13 @@ export type PublicTrackingOverview = {
 export async function getPublicTrackingOverview(): Promise<PublicTrackingOverview> {
   const { data: instances, error: instancesError } = await supabaseAdmin
     .from('project_instances')
-    .select('*, project:projects(*, category:categories(*)), client:clients(id, name, company, slug)')
+    .select(INSTANCE_WITH_RELATIONS)
     .in('status', ['running', 'completed'])
     .order('created_at', { ascending: false })
 
   if (instancesError) throw new Error(instancesError.message)
 
-  const list = (instances ?? []) as ProjectInstance[]
+  const list = (instances ?? []) as unknown as ProjectInstance[]
   const instanceIds = list.map((i) => i.id)
 
   const completedByInstance: Record<string, number> = {}
@@ -202,33 +240,36 @@ export async function getPublicInstanceById(
 
   const { data: instance } = await supabaseAdmin
     .from('project_instances')
-    .select('*, project:projects(*, category:categories(*)), client:clients(id, name, company, slug)')
+    .select(INSTANCE_WITH_RELATIONS)
     .eq('id', instanceId)
     .in('status', ['running', 'completed'])
     .maybeSingle()
 
   if (!instance) return null
 
-  const client = (instance as ProjectInstance).client
+  const client = (instance as unknown as ProjectInstance).client
   if (!client) return null
 
   const [metricsRes, presRes] = await Promise.all([
     supabaseAdmin
       .from('project_metrics')
-      .select('*')
+      .select(METRICS_COLUMNS)
       .eq('project_instance_id', instanceId)
       .maybeSingle(),
+    // Só apresentações já REALIZADAS vão pro público: agenda futura com local e
+    // data é informação operacional, não vitrine.
     supabaseAdmin
       .from('presentations')
-      .select('*')
+      .select(PRESENTATION_COLUMNS)
       .eq('project_instance_id', instanceId)
+      .eq('status', 'completed')
       .order('presentation_date', { ascending: true }),
   ])
 
   return {
     client: client as Client,
-    instance: instance as ProjectInstance,
+    instance: instance as unknown as ProjectInstance,
     metrics: (metricsRes.data as ProjectMetrics | null) ?? null,
-    presentations: (presRes.data ?? []) as Presentation[],
+    presentations: (presRes.data ?? []) as PublicPresentation[],
   }
 }
