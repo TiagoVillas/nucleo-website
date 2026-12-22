@@ -92,6 +92,9 @@ export default function AdminSidebar({ onClose, isMobile }: Props) {
         <NavItem href="/admin/instances" active={isActive('/admin/instances')} icon="🔗" onClick={isMobile ? onClose : () => {}}>
           Instâncias
         </NavItem>
+        <NavItem href="/admin/patrocinadores" active={isActive('/admin/patrocinadores')} icon="🎯" onClick={isMobile ? onClose : () => {}}>
+          Patrocinadores
+        </NavItem>
         <NavItem href="/admin/admins" active={isActive('/admin/admins')} icon="🔑" onClick={isMobile ? onClose : () => {}}>
           Admins
         </NavItem>
