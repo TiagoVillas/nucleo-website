@@ -121,7 +121,7 @@ Ficha implementada e conferida no navegador (localhost, dados reais): Romagnole 
 - Resumo, situação e locais do projeto vêm sob demanda ("mais sobre o projeto"), para a ficha das gigantes não passar do limite de resposta.
 - Pelo navegador só entram empresas com até 40 páginas de aportes; as maiores, pelo script.
 - Um histórico vazio nunca substitui um histórico existente.
-- Nome de produtor pessoa física aparece como no MinC; o CPF não é guardado. **Pendente de OK do Tiago.**
+- ✅ DECISÃO TRAVADA (22/12/2026, Tiago): nome de produtor pessoa física aparece na ficha como no MinC; o CPF não é guardado. **Por quê:** é dado público do projeto e é justamente o que o captador precisa saber (quem produz o que a empresa patrocina); o que a regra de privacidade de 2026-08 proíbe é guardar sócios, e-mail, telefone e CPF.
 - "Voltar" usa os filtros guardados na sessão do navegador.
 
 **Menores, adiados**
