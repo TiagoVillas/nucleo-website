@@ -10,3 +10,20 @@ import { queryRouanetCompanies, queryRouanetExportCsv, queryRouanetFilterOptions
 export const listRouanetCompanies = (filtros: RouanetFilters) => queryRouanetCompanies(supabaseAdmin, filtros)
 export const getRouanetFilterOptions = () => queryRouanetFilterOptions(supabaseAdmin)
 export const exportRouanetCompaniesCsv = (filtros: RouanetFilters) => queryRouanetExportCsv(supabaseAdmin, filtros)
+
+// ── Ficha da empresa ────────────────────────────────────────────────────────
+import type { RouanetAndamento } from '@/types'
+import type { SalicDoacao, SalicProjeto } from '@/lib/salic'
+import * as ficha from './rouanet-ficha'
+
+export const getRouanetFicha = (cnpj: string) => ficha.queryRouanetFicha(supabaseAdmin, cnpj)
+export const getPronacsDesconhecidos = (pronacs: string[]) => ficha.queryPronacsDesconhecidos(supabaseAdmin, pronacs)
+export const gravarHistorico = (cnpj: string, doacoes: SalicDoacao[], projetos: SalicProjeto[]) =>
+  ficha.gravarHistorico(supabaseAdmin, cnpj, doacoes, projetos)
+export const salvarAndamento = (cnpj: string, andamento: RouanetAndamento, notas: string | null, por: string) =>
+  ficha.salvarAndamento(supabaseAdmin, cnpj, andamento, notas, por)
+export const salvarSegmento = (cnpj: string, macro: string | null, segmento: string | null) =>
+  ficha.salvarSegmento(supabaseAdmin, cnpj, macro, segmento)
+export const marcarPatrocinouNucleo = (cnpj: string, valor: boolean) => ficha.marcarPatrocinouNucleo(supabaseAdmin, cnpj, valor)
+export const getProjetoDetalhe = (pronac: string) => ficha.queryProjetoDetalhe(supabaseAdmin, pronac)
+export const gravarProjetos = (projetos: SalicProjeto[]) => ficha.gravarProjetos(supabaseAdmin, projetos)

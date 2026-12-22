@@ -138,3 +138,68 @@ export type RouanetFilterOptions = {
   macros: { macro: string; segmentos: string[] }[]
   ufs: { uf: string; cidades: string[] }[]
 }
+
+// ── Patrocinadores da Lei Rouanet — ficha da empresa (fase 2) ───────────────
+
+export type RouanetProjeto = {
+  pronac: string
+  nome: string | null
+  proponente: string | null
+  proponente_cnpj: string | null
+  uf: string | null
+  municipio: string | null
+  segmento_cultural: string | null
+  enquadramento: string | null
+  mecanismo: string | null
+  situacao: string | null
+  resumo: string | null
+  valor_captado: number | null
+  valor_aprovado: number | null
+  data_inicio: string | null
+  data_termino: string | null
+  locais: { municipio: string; uf: string }[]
+}
+
+/** O que a ficha carrega de cada projeto; resumo, situação e locais vêm sob demanda. */
+export type RouanetProjetoResumido = Omit<RouanetProjeto, 'resumo' | 'situacao' | 'locais'>
+export type RouanetProjetoDetalhe = Pick<RouanetProjeto, 'pronac' | 'resumo' | 'situacao' | 'locais'>
+
+export type RouanetDoacao = {
+  pronac: string
+  valor: number
+  data_recibo: string
+  nome_projeto: string | null
+}
+
+export type RouanetFicha = {
+  cnpj: string
+  cnpj_raiz: string
+  nome: string
+  apoio_2025: number
+  cnae: string | null
+  cnae_descricao: string | null
+  cidade: string | null
+  uf: string | null
+  porte: string | null
+  matriz_filial: string | null
+  situacao: string | null
+  macro_segmento: string | null
+  segmento: string | null
+  macro_ajuste: string | null
+  segmento_ajuste: string | null
+  macro_efetivo: string | null
+  segmento_efetivo: string | null
+  revisar: boolean
+  motivo_revisao: string | null
+  pessoa_fisica: boolean
+  sem_cadastro: boolean
+  patrocinou_nucleo: boolean
+  andamento: RouanetAndamento
+  notas: string | null
+  andamento_atualizado_em: string | null
+  historico_carregado_em: string | null
+  total_2025: number | null
+  doacoes: RouanetDoacao[]
+  projetos: RouanetProjetoResumido[]
+  unidadesDoGrupo: { cnpj: string; nome: string; cidade: string | null; uf: string | null; apoio_2025: number }[]
+}

@@ -18,7 +18,7 @@ import type {
   RouanetSort,
 } from '@/types'
 import { formatarCnpj, formatarReais, parseValorBR } from '@/utils/rouanet-format'
-import { filtrosDaUrl, mesclarFiltros, urlDosFiltros } from '@/utils/rouanet-url'
+import { CHAVE_FILTROS_LISTA, filtrosDaUrl, mesclarFiltros, urlDosFiltros } from '@/utils/rouanet-url'
 
 const SORT_LABEL: Record<RouanetSort, string> = {
   apoio_desc: 'Maior apoio em 2025',
@@ -85,6 +85,9 @@ export default function EmpresasTab() {
   const [erro, setErro] = useState<string | null>(null)
   const [exportando, setExportando] = useState(false)
   const [tentativa, setTentativa] = useState(0)
+
+  // guarda os filtros atuais para o "voltar" da ficha devolver a lista como estava
+  useEffect(() => { window.sessionStorage.setItem(CHAVE_FILTROS_LISTA, searchParams.toString()) }, [searchParams])
 
   // campos de texto têm estado próprio (digitação) e só vão para a URL depois
   const valorTxt = (v: number | null | undefined) => (v != null ? v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '')
