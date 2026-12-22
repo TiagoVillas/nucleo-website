@@ -1,0 +1,131 @@
+/**
+ * Carrega o cadastro das empresas patrocinadoras de 2025 em `rouanet_companies`.
+ *
+ *   npx tsx scripts/load-rouanet-companies.ts --dry-run   # só confere, não grava
+ *   npx tsx scripts/load-rouanet-companies.ts             # grava (upsert por CNPJ)
+ *
+ * Pode rodar de novo. O upsert envia só as colunas de cadastro e as derivadas
+ * do CNAE (segmento, revisar, motivo), então nunca sobrescreve andamento,
+ * anotações, "patrocinou o Núcleo", histórico nem o ajuste manual de segmento.
+ * Os 10 ajustes iniciais de segmento só entram onde ainda não há ajuste.
+ *
+ * O arquivo de entrada só tem CNPJs (14 dígitos): as 2 linhas da planilha
+ * original que traziam CPF (pessoas físicas) foram retiradas dele.
+ */
+import { config } from 'dotenv'
+config({ path: '.env.local' })
+
+import { readFileSync } from 'node:fs'
+import { parse } from 'csv-parse/sync'
+import { createClient } from '@supabase/supabase-js'
+import { classificarCnae } from '../src/utils/cnae-segmentos'
+import { normalizarBusca } from '../src/utils/rouanet-format'
+
+type Linha = Record<string, string>
+const ler = (arquivo: string): Linha[] =>
+  parse(readFileSync(`scripts/data/${arquivo}`, 'utf8'), { columns: true, skip_empty_lines: true })
+
+const chaveCidade = (nome: string) =>
+  nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '')
+
+const tituloSimples = (nome: string) =>
+  nome.toLowerCase().replace(/(^|\s)\S/g, (l) => l.toUpperCase())
+
+function montar() {
+  const municipios = new Map(ler('municipios-ibge.csv').map((m) => [`${m.chave}|${m.uf}`, m.nome]))
+  const ajustes = new Map(ler('rouanet-ajustes-segmento.csv').map((a) => [a.cnpj, a]))
+
+  const linhas = ler('rouanet-2025-empresas.csv').map((l) => {
+    const semCadastro = !l.razao_social
+    const classe = classificarCnae(l.cnae || null)
+    const ajuste = ajustes.get(l.cnpj)
+    const pessoaFisica = l.pessoa_fisica === '1'
+    const nome = (l.razao_social || l.nome_planilha).trim()
+
+    const motivos: string[] = []
+    if (semCadastro) motivos.push('Cadastro não encontrado na fonte')
+    if (ajuste) motivos.push(ajuste.motivo)
+    else if (classe?.motivo) motivos.push(classe.motivo)
+    if (pessoaFisica) motivos.push('Empresário individual ou MEI (pessoa física)')
+    if (!semCadastro && l.situacao && l.situacao !== 'Ativa') motivos.push(`Situação cadastral: ${l.situacao}`)
+    if (!semCadastro && !classe) motivos.push('CNAE ausente ou inválido')
+
+    const cidade = l.cidade
+      ? municipios.get(`${chaveCidade(l.cidade)}|${l.uf}`) ?? tituloSimples(l.cidade)
+      : null
+
+    return {
+      cnpj: l.cnpj,
+      cnpj_raiz: l.cnpj.slice(0, 8),
+      nome,
+      nome_busca: normalizarBusca(nome),
+      apoio_2025: Number(l.apoio_2025),
+      cnae: classe?.cnae ?? null,
+      cnae_descricao: l.cnae_descricao || null,
+      cidade,
+      uf: l.uf || null,
+      porte: l.porte || null,
+      matriz_filial: l.matriz_filial || null,
+      situacao: l.situacao || null,
+      macro_segmento: classe?.macro ?? null,
+      segmento: classe?.segmento ?? null,
+      revisar: motivos.length > 0,
+      motivo_revisao: motivos.length ? motivos.join('; ') : null,
+      pessoa_fisica: pessoaFisica,
+      sem_cadastro: semCadastro,
+    }
+  })
+  return { linhas, ajustes: [...ajustes.values()] }
+}
+
+async function main() {
+  const dryRun = process.argv.includes('--dry-run')
+  const { linhas, ajustes } = montar()
+
+  const invalidos = linhas.filter((l) => !/^\d{14}$/.test(l.cnpj))
+  const porMacro = new Map<string, number>()
+  for (const l of linhas) if (l.macro_segmento) porMacro.set(l.macro_segmento, (porMacro.get(l.macro_segmento) ?? 0) + 1)
+  // soma em centavos para não acumular erro de ponto flutuante
+  const soma = linhas.reduce((s, l) => s + Math.round(l.apoio_2025 * 100), 0) / 100
+
+  console.log(`linhas: ${linhas.length}`)
+  console.log(`soma apoio_2025: ${soma.toFixed(2)}`)
+  console.log(`revisar: ${linhas.filter((l) => l.revisar).length}`)
+  console.log(`pessoa_fisica: ${linhas.filter((l) => l.pessoa_fisica).length}`)
+  console.log(`sem_cadastro: ${linhas.filter((l) => l.sem_cadastro).length}`)
+  if (invalidos.length) throw new Error(`${invalidos.length} linha(s) com CNPJ fora do formato de 14 dígitos; corrija o arquivo de entrada.`)
+  console.log('por macro-segmento:', [...porMacro].sort((a, b) => b[1] - a[1]).map(([m, n]) => `${m}=${n}`).join(' · '))
+
+  if (dryRun) return console.log('\n--dry-run: nada foi gravado.')
+
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  const validos = linhas
+  for (let i = 0; i < validos.length; i += 500) {
+    const { error } = await supabase.from('rouanet_companies').upsert(validos.slice(i, i + 500), { onConflict: 'cnpj' })
+    if (error) throw new Error(`lote ${i}: ${error.message}`)
+    process.stdout.write(`\rgravadas ${Math.min(i + 500, validos.length)}/${validos.length}`)
+  }
+
+  // ajustes iniciais de segmento: só onde ninguém ajustou ainda
+  for (const a of ajustes) {
+    const { error: e } = await supabase
+      .from('rouanet_companies')
+      .update({ macro_ajuste: a.macro_ajuste, segmento_ajuste: a.segmento_ajuste })
+      .eq('cnpj', a.cnpj)
+      .is('macro_ajuste', null)
+    if (e) throw new Error(`ajuste ${a.cnpj}: ${e.message}`)
+  }
+
+  const { count, error } = await supabase.from('rouanet_companies').select('cnpj', { count: 'exact', head: true })
+  if (error) throw new Error(error.message)
+  let somaBanco = 0
+  for (let de = 0; ; de += 1000) {
+    const { data, error: e } = await supabase.from('rouanet_companies').select('apoio_2025').order('cnpj').range(de, de + 999)
+    if (e) throw new Error(e.message)
+    for (const r of data ?? []) somaBanco += Math.round(Number(r.apoio_2025) * 100)
+    if (!data || data.length < 1000) break
+  }
+  console.log(`\nno banco: ${count} linhas · soma ${(somaBanco / 100).toFixed(2)}`)
+}
+
+main().catch((e) => { console.error(e); process.exit(1) })

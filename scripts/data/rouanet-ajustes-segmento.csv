@@ -1,0 +1,11 @@
+cnpj,macro_ajuste,segmento_ajuste,motivo
+00383281000109,FINANCEIRO,BANCO DE FOMENTO,CNAE é de holding; é o braço de participações do BNDES
+48539407000118,INDÚSTRIA,QUÍMICA,CNAE principal é de escritório administrativo; a Basf é indústria química
+03407049000151,HOLDING,GRUPO DIVERSIFICADO,"Holding do grupo Votorantim (cimento, metais, energia, banco)"
+10573521000191,FINANCEIRO,MEIOS DE PAGAMENTO,CNAE é de cobrança; é o Mercado Pago
+02914460000150,INDÚSTRIA,ALIMENTOS,CNAE é de atacado de carnes; a Seara é indústria de alimentos (grupo JBS)
+61186888000193,INDÚSTRIA,BEBIDAS,CNAE é de atacado de bebidas; a Spal é engarrafadora da Coca-Cola (Femsa)
+04992714000184,ENERGIA,ÓLEO E GÁS,Gasoduto: o CNAE cai em transporte terrestre
+06248349000123,ENERGIA,ÓLEO E GÁS,Gasoduto: o CNAE cai em transporte terrestre
+02709449000159,ENERGIA,ÓLEO E GÁS,Transpetro (dutos e navios da Petrobras): o CNAE cai em transporte terrestre
+02451848000162,TRANSPORTE E LOGÍSTICA,CONCESSÃO DE RODOVIAS,"O nome da divisão (""armazenagem"") não descreve o negócio"

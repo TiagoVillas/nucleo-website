@@ -74,3 +74,67 @@ export type ProjectMetrics = {
   presentations_count: number
   updated_at: string
 }
+
+// ── Patrocinadores da Lei Rouanet (admin) ───────────────────────────────────
+
+export type RouanetAndamento =
+  | 'nao_abordada'
+  | 'em_conversa'
+  | 'proposta_enviada'
+  | 'fechou'
+  | 'recusou'
+  | 'nao_faz_sentido'
+
+export const ROUANET_ANDAMENTO_LABEL: Record<RouanetAndamento, string> = {
+  nao_abordada: 'Não abordada',
+  em_conversa: 'Em conversa',
+  proposta_enviada: 'Proposta enviada',
+  fechou: 'Fechou',
+  recusou: 'Recusou',
+  nao_faz_sentido: 'Não faz sentido',
+}
+
+/** Linha da lista de empresas (só as colunas que a tabela mostra). */
+export type RouanetCompanyRow = {
+  cnpj: string
+  nome: string
+  apoio_2025: number
+  macro_efetivo: string | null
+  segmento_efetivo: string | null
+  cidade: string | null
+  uf: string | null
+  variacao_2025: number | null
+  andamento: RouanetAndamento
+  revisar: boolean
+  patrocinou_nucleo: boolean
+}
+
+export type RouanetSort = 'apoio_desc' | 'apoio_asc' | 'nome' | 'variacao_desc' | 'variacao_asc'
+
+export type RouanetFilters = {
+  q?: string
+  macro?: string
+  segmento?: string
+  uf?: string
+  cidade?: string
+  apoioMin?: number | null
+  apoioMax?: number | null
+  andamento?: RouanetAndamento
+  soNucleo?: boolean
+  incluirPF?: boolean
+  sort?: RouanetSort
+  page?: number
+}
+
+export type RouanetListResult = {
+  rows: RouanetCompanyRow[]
+  total: number
+  somaApoio: number
+  page: number
+  pageSize: number
+}
+
+export type RouanetFilterOptions = {
+  macros: { macro: string; segmentos: string[] }[]
+  ufs: { uf: string; cidades: string[] }[]
+}
