@@ -105,3 +105,14 @@ export async function setRouanetPatrocinouNucleo(cnpj: string, valor: boolean): 
     return { ok: true as const }
   }, 'Não foi possível salvar.')
 }
+
+/** Dados de projetos em lotes pequenos (o corpo de uma server action é limitado a 1 MB). */
+export async function saveRouanetProjects(cnpj: string, projetos: unknown): Promise<{ ok: true } | Falha> {
+  return comoAdminValidando(async () => {
+    const v = validarHistorico(cnpj, [], projetos)
+    if (!v.ok) return recusar(`Projetos recusados: ${v.erro}.`)
+    if (v.projetos.length > 100) return recusar('Envie no máximo 100 projetos por vez.')
+    await rouanet.gravarProjetos(v.projetos)
+    return { ok: true as const }
+  }, 'Não foi possível gravar os projetos.')
+}

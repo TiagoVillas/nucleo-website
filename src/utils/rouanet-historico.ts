@@ -132,3 +132,53 @@ export function resumoHistorico(doacoes: { valor: number; data_recibo: string }[
   }
   return { porAno, porMes: meses.map((c) => c / 100) }
 }
+
+type AporteMin = { pronac: string; valor: number; data_recibo: string; nome_projeto: string | null }
+type ProjetoMin = Pick<SalicProjeto, 'pronac' | 'nome' | 'proponente'>
+
+export type ProjetoPatrocinado<P extends ProjetoMin> = {
+  pronac: string
+  nome: string
+  total: number
+  aportes: number
+  primeiro: string
+  ultimo: string
+  projeto: P | null
+}
+
+/** Um item por projeto que a empresa patrocinou, do aporte mais recente para o mais antigo. */
+export function projetosPatrocinados<P extends ProjetoMin>(doacoes: AporteMin[], projetos: P[]): ProjetoPatrocinado<P>[] {
+  const detalhe = new Map(projetos.map((p) => [p.pronac, p]))
+  const grupos = new Map<string, { centavos: number; aportes: number; primeiro: string; ultimo: string; nome: string | null }>()
+  for (const d of doacoes) {
+    const g = grupos.get(d.pronac) ?? { centavos: 0, aportes: 0, primeiro: d.data_recibo, ultimo: d.data_recibo, nome: d.nome_projeto }
+    g.centavos += Math.round(d.valor * 100)
+    g.aportes += 1
+    if (d.data_recibo < g.primeiro) g.primeiro = d.data_recibo
+    if (d.data_recibo > g.ultimo) g.ultimo = d.data_recibo
+    g.nome ??= d.nome_projeto
+    grupos.set(d.pronac, g)
+  }
+  return [...grupos.entries()]
+    .map(([pronac, g]) => {
+      const projeto = detalhe.get(pronac) ?? null
+      return { pronac, nome: projeto?.nome ?? g.nome ?? `PRONAC ${pronac}`, total: g.centavos / 100, aportes: g.aportes, primeiro: g.primeiro, ultimo: g.ultimo, projeto }
+    })
+    .sort((a, b) => (a.ultimo < b.ultimo ? 1 : a.ultimo > b.ultimo ? -1 : b.total - a.total))
+}
+
+/** Produtores (proponentes) que mais receberam da empresa, por valor. */
+export function produtoresQueMaisRecebem(doacoes: AporteMin[], projetos: ProjetoMin[]): { proponente: string; total: number; projetos: number }[] {
+  const soma = new Map<string, { centavos: number; pronacs: Set<string> }>()
+  for (const item of projetosPatrocinados(doacoes, projetos)) {
+    const nome = item.projeto?.proponente
+    if (!nome) continue
+    const s = soma.get(nome) ?? { centavos: 0, pronacs: new Set<string>() }
+    s.centavos += Math.round(item.total * 100)
+    s.pronacs.add(item.pronac)
+    soma.set(nome, s)
+  }
+  return [...soma.entries()]
+    .map(([proponente, s]) => ({ proponente, total: s.centavos / 100, projetos: s.pronacs.size }))
+    .sort((a, b) => b.total - a.total)
+}

@@ -111,7 +111,7 @@ export function lerProjeto(json: unknown): SalicProjeto | null {
     enquadramento: texto(p.enquadradmento) ?? texto(p.enquadramento), // a API escreve "enquadradmento"
     mecanismo: texto(p.mecanisnmo) ?? texto(p.mecanismo), // idem "mecanisnmo"
     situacao: texto(p.situacao),
-    resumo: texto(p.resumo),
+    resumo: texto(p.resumo)?.slice(0, 2000) ?? null, // o resumo é público; cortado para a ficha não pesar
     valor_captado: numero(p.valor_captado),
     valor_aprovado: numero(p.valor_aprovado),
     data_inicio: data(p.data_inicio),

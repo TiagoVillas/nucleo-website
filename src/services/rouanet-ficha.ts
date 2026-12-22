@@ -94,18 +94,22 @@ export async function queryPronacsDesconhecidos(db: SupabaseClient, pronacs: str
  * Grava o histórico já VALIDADO (ver `validarHistorico`): projetos por upsert e
  * aportes pela função SQL que troca todos os do CNPJ e recalcula os agregados.
  */
-export async function gravarHistorico(
-  db: SupabaseClient,
-  cnpj: string,
-  doacoes: SalicDoacao[],
-  projetos: SalicProjeto[]
-): Promise<number> {
+export async function gravarProjetos(db: SupabaseClient, projetos: SalicProjeto[]): Promise<void> {
   for (const grupo of pedacos(projetos, 500)) {
     const { error } = await db
       .from('rouanet_projects')
       .upsert(grupo.map((p) => ({ ...p, carregado_em: new Date().toISOString() })), { onConflict: 'pronac' })
     if (error) throw error
   }
+}
+
+export async function gravarHistorico(
+  db: SupabaseClient,
+  cnpj: string,
+  doacoes: SalicDoacao[],
+  projetos: SalicProjeto[]
+): Promise<number> {
+  await gravarProjetos(db, projetos)
   const { data, error } = await db.rpc('rouanet_replace_donations', { p_cnpj: cnpj, p_rows: doacoes })
   if (error) throw error
   return Number(data)

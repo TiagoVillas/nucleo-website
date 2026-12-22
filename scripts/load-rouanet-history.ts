@@ -42,8 +42,9 @@ async function main() {
     if (!refazer) consulta = consulta.is('historico_carregado_em', null)
     consulta = consulta.limit(limite)
   }
-  const { data: empresas, error } = await consulta
+  const { data, error } = await consulta
   if (error) throw error
+  const empresas = data ?? []
   console.log(`${empresas.length} empresa(s) na fila · concorrência ${concorrencia}`)
 
   const falhas: string[] = []

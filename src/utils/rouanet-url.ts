@@ -53,3 +53,6 @@ export function mesclarFiltros(searchAtual: string, parcial: Partial<RouanetFilt
   const atual = filtrosDaUrl(searchAtual)
   return urlDosFiltros({ ...atual, ...parcial, page: manterPagina ? parcial.page ?? atual.page : 1 })
 }
+
+/** Chave da sessionStorage onde a lista guarda os filtros atuais, para a ficha saber voltar. */
+export const CHAVE_FILTROS_LISTA = 'rouanet-lista-filtros'

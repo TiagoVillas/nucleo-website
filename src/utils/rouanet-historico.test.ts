@@ -73,3 +73,29 @@ test('resumoHistorico preenche os anos sem aporte entre o primeiro e o último',
   assert.deepEqual(r.porAno.map((a) => a.ano), [2022, 2023, 2024, 2025])
   assert.deepEqual(resumoHistorico([]).porAno, [])
 })
+
+import { produtoresQueMaisRecebem, projetosPatrocinados } from './rouanet-historico'
+
+const aportes = [
+  { pronac: '111111', valor: 100, data_recibo: '2024-12-30', nome_projeto: 'Natal' },
+  { pronac: '111111', valor: 50, data_recibo: '2025-11-10', nome_projeto: 'Natal' },
+  { pronac: '222222', valor: 500, data_recibo: '2023-05-01', nome_projeto: 'Circo' },
+  { pronac: '333333', valor: 20, data_recibo: '2026-01-15', nome_projeto: 'Sem detalhe' },
+]
+const projs = [
+  { pronac: '111111', nome: 'A Magia do Natal', proponente: 'ALFA LTDA', proponente_cnpj: '11111111000111' },
+  { pronac: '222222', nome: 'Circo Ambiental', proponente: 'ALFA LTDA', proponente_cnpj: '11111111000111' },
+]
+
+test('projetosPatrocinados agrupa por PRONAC, mais recente primeiro, e aceita projeto sem detalhe', () => {
+  const r = projetosPatrocinados(aportes, projs as never)
+  assert.deepEqual(r.map((x) => x.pronac), ['333333', '111111', '222222'])
+  assert.deepEqual({ total: r[1].total, aportes: r[1].aportes, primeiro: r[1].primeiro, ultimo: r[1].ultimo, nome: r[1].nome },
+    { total: 150, aportes: 2, primeiro: '2024-12-30', ultimo: '2025-11-10', nome: 'A Magia do Natal' })
+  assert.equal(r[0].nome, 'Sem detalhe')
+  assert.equal(r[0].projeto, null)
+})
+
+test('produtoresQueMaisRecebem soma por produtor e ignora projeto sem produtor', () => {
+  assert.deepEqual(produtoresQueMaisRecebem(aportes, projs as never), [{ proponente: 'ALFA LTDA', total: 650, projetos: 2 }])
+})
