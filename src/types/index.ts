@@ -203,3 +203,31 @@ export type RouanetFicha = {
   projetos: RouanetProjetoResumido[]
   unidadesDoGrupo: { cnpj: string; nome: string; cidade: string | null; uf: string | null; apoio_2025: number }[]
 }
+
+// ── Patrocinadores da Lei Rouanet — oportunidades (fase 3) ──────────────────
+
+export type RouanetOportunidadeTipo = 'encolheram' | 'cresceram' | 'novas' | 'fieis' | 'fora_dezembro'
+
+export type RouanetOportunidadeRow = {
+  cnpj: string
+  nome: string
+  macro_efetivo: string | null
+  segmento_efetivo: string | null
+  cidade: string | null
+  uf: string | null
+  apoio_2025: number
+  total_2024: number | null
+  total_2025: number | null
+  variacao_2025: number | null
+  anos_ativos_4: number | null
+  pct_dezembro: number | null
+  andamento: RouanetAndamento
+}
+
+export type RouanetOportunidades = {
+  tipo: RouanetOportunidadeTipo
+  rows: RouanetOportunidadeRow[]
+  total: number
+  /** empresas (dentro do filtro) com histórico de aportes já carregado: o universo destas listas */
+  comHistorico: number
+}
