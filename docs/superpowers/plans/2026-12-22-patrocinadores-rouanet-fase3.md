@@ -38,6 +38,28 @@ Esta fase foi dividida em duas. Esta entrega é a **3a**; a 3b (dados da Receita
 
 **Não verificado:** os critérios das listas e o estado das telas não têm teste automatizado (só conferência no navegador); a falha de rede não foi provocada de verdade.
 
-## 3b — pendente
+## 3b — arquivo da Receita conferido (22/12/2026), implementação pendente
 
-"Usam outra lei de incentivo e não a Rouanet" (fonte: Receita Federal, arquivo público de 48 MB). Primeiro passo: abrir o arquivo e conferir colunas e a taxa de cruzamento com a base; se não fechar, a parte sai da v1.
+Baixado com OK do Tiago: `renuncia-irpj-csll-ecf.csv` (48,7 MB, UTF-8, separador `|`, 183.400 linhas), da pasta pública `https://arquivos.receitafederal.gov.br/index.php/s/MPPfFit7g7zdA8C`. Fica fora do repositório.
+
+**O que o arquivo tem:** uma linha por empresa e por declaração (ECF), de 2015 a 2025, com CNPJ, razão social, CNAE, forma de tributação e o valor deduzido em cada incentivo: Lei Rouanet (`pronac_deducao_ir`), audiovisual, fundos da criança e do adolescente, fundos do idoso, esporte, Pronon e Pronas/PCD, entre outros. **Não tem cidade nem UF.**
+
+**O cruzamento fecha.** Das 4.970 empresas que declararam dedução pela Rouanet em 2025, 4.772 (96%) estão na nossa base, pela raiz do CNPJ. Das 6.239 raízes da base, 5.139 aparecem na ECF de 2025.
+
+**A lista que interessa (2025):** 1.821 empresas deduziram por outra lei, não deduziram pela Rouanet e estão fora da nossa base. Somam R$ 86,9 mi.
+
+| Lei | Empresas | R$ mi |
+|---|---|---|
+| Criança e adolescente | 1.375 | 28,1 |
+| Esporte | 430 | 18,0 |
+| Idoso | 1.007 | 15,8 |
+| Audiovisual | 40 | 19,7 |
+| Pronon | 66 | 4,9 |
+| Pronas/PCD | 12 | 0,5 |
+
+138 deduziram R$ 100 mil ou mais; 756, R$ 10 mil ou mais; a mediana é R$ 5,6 mil.
+
+**Cuidados**
+- O valor é o imposto que a empresa declarou ter deduzido, não o que o projeto recebeu. Nunca somar nem comparar com o Salic (spec §6.4).
+- A comparação é por raiz de CNPJ: empresa de um grupo que já patrocina por outro CNPJ aparece como "nova" (ex.: Bradseg Participações).
+- Sem cidade/UF no arquivo: para filtrar por estado é preciso completar pelo cadastro público do CNPJ, como na fase 1.
