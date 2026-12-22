@@ -2,7 +2,7 @@
 // ajustes. Recebem o client por parâmetro (app: `src/services/rouanet.ts`;
 // scripts: client próprio com service role).
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { RouanetAndamento, RouanetDoacao, RouanetFicha, RouanetProjeto } from '@/types'
+import type { RouanetAndamento, RouanetDoacao, RouanetFicha, RouanetProjetoDetalhe, RouanetProjetoResumido } from '@/types'
 import { ROUANET_ANDAMENTO_LABEL } from '@/types'
 import type { SalicDoacao, SalicProjeto } from '@/lib/salic'
 
@@ -11,22 +11,27 @@ const COLUNAS_FICHA =
   'cnpj, cnpj_raiz, nome, apoio_2025, cnae, cnae_descricao, cidade, uf, porte, matriz_filial, situacao, ' +
   'macro_segmento, segmento, macro_ajuste, segmento_ajuste, macro_efetivo, segmento_efetivo, revisar, motivo_revisao, ' +
   'pessoa_fisica, sem_cadastro, patrocinou_nucleo, andamento, notas, andamento_atualizado_em, historico_carregado_em, total_2025'
+// Sem resumo, situação e locais: numa empresa com milhares de projetos eles
+// fariam a resposta passar do limite da Vercel. Vêm por `queryProjetoDetalhe`.
 const COLUNAS_PROJETO =
-  'pronac, nome, proponente, proponente_cnpj, uf, municipio, segmento_cultural, enquadramento, mecanismo, situacao, ' +
-  'resumo, valor_captado, valor_aprovado, data_inicio, data_termino, locais'
+  'pronac, nome, proponente, proponente_cnpj, uf, municipio, segmento_cultural, enquadramento, mecanismo, ' +
+  'valor_captado, valor_aprovado, data_inicio, data_termino'
 
 export const cnpjValido = (cnpj: unknown): cnpj is string => typeof cnpj === 'string' && /^\d{14}$/.test(cnpj)
 const pedacos = <T>(lista: T[], n: number): T[][] =>
   Array.from({ length: Math.ceil(lista.length / n) }, (_, i) => lista.slice(i * n, (i + 1) * n))
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v))
 
-function projetoDaLinha(l: Record<string, unknown>): RouanetProjeto {
-  return {
-    ...(l as unknown as RouanetProjeto),
-    valor_captado: num(l.valor_captado),
-    valor_aprovado: num(l.valor_aprovado),
-    locais: Array.isArray(l.locais) ? (l.locais as RouanetProjeto['locais']) : [],
-  }
+function projetoDaLinha(l: Record<string, unknown>): RouanetProjetoResumido {
+  return { ...(l as unknown as RouanetProjetoResumido), valor_captado: num(l.valor_captado), valor_aprovado: num(l.valor_aprovado) }
+}
+
+export async function queryProjetoDetalhe(db: SupabaseClient, pronac: string): Promise<RouanetProjetoDetalhe | null> {
+  if (typeof pronac !== 'string' || !/^\d{5,8}$/.test(pronac)) return null
+  const { data, error } = await db.from('rouanet_projects').select('pronac, resumo, situacao, locais').eq('pronac', pronac).maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  return { pronac: data.pronac, resumo: data.resumo, situacao: data.situacao, locais: Array.isArray(data.locais) ? data.locais : [] }
 }
 
 export async function queryRouanetFicha(db: SupabaseClient, cnpj: string): Promise<RouanetFicha | null> {
@@ -51,7 +56,7 @@ export async function queryRouanetFicha(db: SupabaseClient, cnpj: string): Promi
   }
 
   const pronacs = [...new Set(doacoes.map((d) => d.pronac))]
-  const projetos: RouanetProjeto[] = []
+  const projetos: RouanetProjetoResumido[] = []
   for (const grupo of pedacos(pronacs, 200)) {
     const { data, error: erro } = await db.from('rouanet_projects').select(COLUNAS_PROJETO).in('pronac', grupo)
     if (erro) throw erro
@@ -94,6 +99,10 @@ export async function queryPronacsDesconhecidos(db: SupabaseClient, pronacs: str
  * Grava o histórico já VALIDADO (ver `validarHistorico`): projetos por upsert e
  * aportes pela função SQL que troca todos os do CNPJ e recalcula os agregados.
  */
+export class HistoricoVazioRecusado extends Error {
+  constructor() { super('O MinC devolveu uma lista vazia para uma empresa que já tem aportes guardados; o histórico atual foi mantido') }
+}
+
 export async function gravarProjetos(db: SupabaseClient, projetos: SalicProjeto[]): Promise<void> {
   for (const grupo of pedacos(projetos, 500)) {
     const { error } = await db
@@ -110,6 +119,13 @@ export async function gravarHistorico(
   projetos: SalicProjeto[]
 ): Promise<number> {
   await gravarProjetos(db, projetos)
+  if (doacoes.length === 0) {
+    // Uma leitura ruim do Salic pode parecer "sem aportes". Nunca trocar um
+    // histórico que existe por um vazio; quem quiser zerar faz isso no banco.
+    const { count, error: erro } = await db.from('rouanet_donations').select('id', { count: 'exact', head: true }).eq('cnpj', cnpj)
+    if (erro) throw erro
+    if ((count ?? 0) > 0) throw new HistoricoVazioRecusado()
+  }
   const { data, error } = await db.rpc('rouanet_replace_donations', { p_cnpj: cnpj, p_rows: doacoes })
   if (error) throw error
   return Number(data)

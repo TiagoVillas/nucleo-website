@@ -160,6 +160,10 @@ export type RouanetProjeto = {
   locais: { municipio: string; uf: string }[]
 }
 
+/** O que a ficha carrega de cada projeto; resumo, situação e locais vêm sob demanda. */
+export type RouanetProjetoResumido = Omit<RouanetProjeto, 'resumo' | 'situacao' | 'locais'>
+export type RouanetProjetoDetalhe = Pick<RouanetProjeto, 'pronac' | 'resumo' | 'situacao' | 'locais'>
+
 export type RouanetDoacao = {
   pronac: string
   valor: number
@@ -196,6 +200,6 @@ export type RouanetFicha = {
   historico_carregado_em: string | null
   total_2025: number | null
   doacoes: RouanetDoacao[]
-  projetos: RouanetProjeto[]
+  projetos: RouanetProjetoResumido[]
   unidadesDoGrupo: { cnpj: string; nome: string; cidade: string | null; uf: string | null; apoio_2025: number }[]
 }

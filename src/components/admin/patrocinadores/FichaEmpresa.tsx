@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   getRouanetCompany,
+  getRouanetProjectDetails,
   getRouanetFilterOptions,
   saveRouanetAndamento,
   saveRouanetSegmento,
@@ -11,12 +12,12 @@ import {
 } from '@/app/actions/rouanet'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { ROUANET_ANDAMENTO_LABEL } from '@/types'
-import type { RouanetAndamento, RouanetFicha, RouanetFilterOptions, RouanetProjeto } from '@/types'
+import type { RouanetAndamento, RouanetFicha, RouanetFilterOptions, RouanetProjetoDetalhe, RouanetProjetoResumido } from '@/types'
 import { formatarCnae } from '@/utils/cnae-segmentos'
 import { formatarCnpj, formatarReais } from '@/utils/rouanet-format'
 import { CHAVE_FILTROS_LISTA } from '@/utils/rouanet-url'
 import { produtoresQueMaisRecebem, projetosPatrocinados, resumoHistorico } from '@/utils/rouanet-historico'
-import { carregarHistoricoPeloNavegador } from './carregar-historico'
+import { carregarHistoricoPeloNavegador, ErroExplicado } from './carregar-historico'
 
 const VERDE = '#95c13d'
 const cartao: React.CSSProperties = { background: 'white', border: '1px solid #e0e0e0', borderRadius: 8, padding: 16, marginBottom: 16 }
@@ -53,7 +54,7 @@ export default function FichaEmpresa({ cnpj }: { cnpj: string }) {
       await carregar()
       setBusca({ estado: 'parado', mensagem: '' })
     } catch (e) {
-      const detalhe = e instanceof Error && e.message.startsWith('Esta empresa') ? e.message : 'O sistema do MinC não respondeu. Nada foi alterado.'
+      const detalhe = e instanceof ErroExplicado ? e.message : 'O sistema do MinC não respondeu. O histórico guardado não foi alterado.'
       setBusca({ estado: 'erro', mensagem: detalhe })
     } finally {
       buscando.current = false
@@ -96,6 +97,12 @@ export default function FichaEmpresa({ cnpj }: { cnpj: string }) {
       <Cabecalho ficha={ficha} aoMudar={carregar} />
       <Andamento ficha={ficha} aoSalvar={carregar} isMobile={isMobile} />
 
+      {erro && <div role="alert" style={alerta}>{erro} <button type="button" style={botao} onClick={() => carregar()}>Tentar de novo</button></div>}
+      {!ficha.historico_carregado_em && busca.estado === 'parado' && (
+        <div style={{ ...cartao, fontSize: 14, color: '#555' }}>
+          O histórico de aportes desta empresa ainda não foi buscado. <button type="button" style={botao} onClick={buscarNoSalic}>Buscar no MinC</button>
+        </div>
+      )}
       {busca.estado === 'buscando' && (
         <div style={{ ...cartao, color: '#444', fontSize: 14 }} aria-live="polite">⏳ {busca.mensagem}</div>
       )}
@@ -345,10 +352,17 @@ function Historico({ ficha, isMobile }: { ficha: RouanetFicha; isMobile: boolean
 }
 
 function ProjetoLinha({ nome, pronac, total, aportes, primeiro, ultimo, projeto }: {
-  nome: string; pronac: string; total: number; aportes: number; primeiro: string; ultimo: string; projeto: RouanetProjeto | null
+  nome: string; pronac: string; total: number; aportes: number; primeiro: string; ultimo: string; projeto: RouanetProjetoResumido | null
 }) {
   const periodo = primeiro.slice(0, 7) === ultimo.slice(0, 7) ? mesAno(ultimo) : `${mesAno(primeiro)} a ${mesAno(ultimo)}`
-  const outrosLocais = (projeto?.locais ?? []).filter((l) => l.municipio !== projeto?.municipio)
+  // resumo, situação e locais só são buscados quando a pessoa abre "mais sobre o projeto"
+  const [detalhe, setDetalhe] = useState<RouanetProjetoDetalhe | 'carregando' | string | null>(null)
+  const abrir = (aberto: boolean) => {
+    if (!aberto || detalhe !== null) return
+    setDetalhe('carregando')
+    getRouanetProjectDetails(pronac).then((r) => setDetalhe('error' in r ? r.error : r))
+  }
+  const locais = typeof detalhe === 'object' && detalhe ? detalhe.locais.filter((l) => l.municipio !== projeto?.municipio) : []
   return (
     <div style={{ borderTop: '1px solid #eee', padding: '10px 0', fontSize: 14 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline', flexWrap: 'wrap' }}>
@@ -362,14 +376,21 @@ function ProjetoLinha({ nome, pronac, total, aportes, primeiro, ultimo, projeto 
       <div style={{ fontSize: 12, color: '#777', marginTop: 2 }}>
         {[projeto?.segmento_cultural, projeto?.enquadramento, `PRONAC ${pronac}`, projeto?.valor_captado != null ? `captou ${formatarReais(projeto.valor_captado)} no total` : null].filter(Boolean).join(' · ')}
       </div>
-      {projeto && (projeto.resumo || projeto.situacao || outrosLocais.length > 0) && (
-        <details style={{ marginTop: 4 }}>
+      {projeto && (
+        <details style={{ marginTop: 4 }} onToggle={(e) => abrir(e.currentTarget.open)}>
           <summary style={{ fontSize: 12, color: '#555', cursor: 'pointer' }}>mais sobre o projeto</summary>
           <div style={{ fontSize: 13, color: '#444', marginTop: 6, lineHeight: 1.5 }}>
-            {projeto.resumo && <p style={{ margin: '0 0 6px' }}>{projeto.resumo}</p>}
-            {projeto.situacao && <p style={{ margin: '0 0 6px' }}><strong>Situação no MinC:</strong> {projeto.situacao}</p>}
-            {outrosLocais.length > 0 && (
-              <p style={{ margin: 0 }}><strong>Onde acontece:</strong> {outrosLocais.slice(0, 30).map((l) => `${l.municipio}/${l.uf}`).join(', ')}{outrosLocais.length > 30 ? ` e mais ${outrosLocais.length - 30}` : ''}</p>
+            {detalhe === 'carregando' && 'Carregando…'}
+            {typeof detalhe === 'string' && detalhe !== 'carregando' && detalhe}
+            {typeof detalhe === 'object' && detalhe && (
+              <>
+                {detalhe.resumo && <p style={{ margin: '0 0 6px' }}>{detalhe.resumo}</p>}
+                {detalhe.situacao && <p style={{ margin: '0 0 6px' }}><strong>Situação no MinC:</strong> {detalhe.situacao}</p>}
+                {locais.length > 0 && (
+                  <p style={{ margin: 0 }}><strong>Onde acontece:</strong> {locais.slice(0, 30).map((l) => `${l.municipio}/${l.uf}`).join(', ')}{locais.length > 30 ? ` e mais ${locais.length - 30}` : ''}</p>
+                )}
+                {!detalhe.resumo && !detalhe.situacao && locais.length === 0 && 'Sem mais informações no MinC.'}
+              </>
             )}
           </div>
         </details>

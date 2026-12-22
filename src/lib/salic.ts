@@ -36,11 +36,23 @@ type Buscar = (url: string) => Promise<unknown>
 type Obj = Record<string, unknown>
 
 const obj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {})
-const texto = (v: unknown): string | null => {
+const texto = (v: unknown, max = 4000): string | null => {
   if (typeof v !== 'string' && typeof v !== 'number') return null
-  const t = String(v).trim()
+  const t = String(v).trim().slice(0, max)
   return t ? t : null
 }
+/** Valor monetário não negativo e plausível; o que foge disso vira nulo. */
+const valorPositivo = (v: unknown): number | null => {
+  const n = numero(v)
+  return n !== null && n >= 0 && n <= 1e12 ? n : null
+}
+const sigla = (v: unknown): string | null => {
+  const t = texto(v)
+  return t && /^[A-Za-z]{2}$/.test(t) ? t.toUpperCase() : null
+}
+/** O Salic responde 404 com este código quando não há (mais) registros: é o fim da lista, não um erro. */
+const SEM_REGISTROS = 11
+const semRegistros = (json: unknown) => obj(json).message_code === SEM_REGISTROS
 const numero = (v: unknown): number | null => {
   if (v === null || v === undefined || v === '') return null
   const n = Number(v)
@@ -57,9 +69,8 @@ const buscarPadrao: Buscar = async (url) => {
   for (let tentativa = 0; tentativa < 2; tentativa++) {
     try {
       const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(90_000) })
-      if (r.status === 404) return {}
-      if (!r.ok) throw new Error(`Salic respondeu ${r.status}`)
-      return await r.json()
+      if (!r.ok && r.status !== 404) throw new Error(`Salic respondeu ${r.status}`)
+      return await r.json() // o 404 "sem registros" vem com corpo JSON; quem lê decide se é fim de lista
     } catch (e) {
       ultimo = e
     }
@@ -69,6 +80,9 @@ const buscarPadrao: Buscar = async (url) => {
 
 export function lerDoacoes(json: unknown): { itens: SalicDoacao[]; count: number } {
   const bruto = obj(obj(json)._embedded).doacoes
+  // Resposta que não é uma lista nem o "sem registros" é erro: tratá-la como
+  // lista vazia faria um histórico cortado (ou apagado) parecer completo.
+  if (!Array.isArray(bruto) && !semRegistros(json)) throw new Error('Resposta inesperada do Salic')
   const lista = Array.isArray(bruto) ? bruto : []
   const itens: SalicDoacao[] = []
   for (const linha of lista) {
@@ -76,8 +90,8 @@ export function lerDoacoes(json: unknown): { itens: SalicDoacao[]; count: number
     const pronac = texto(l.PRONAC)
     const valor = numero(l.valor)
     const data_recibo = data(l.data_recibo)
-    if (!pronac || valor === null || !data_recibo) continue
-    itens.push({ pronac, valor, data_recibo, nome_projeto: texto(l.nome_projeto) })
+    if (!pronac || !/^\d{5,8}$/.test(pronac) || valor === null || valor <= 0 || valor > 1e12 || !data_recibo) continue
+    itens.push({ pronac, valor, data_recibo, nome_projeto: texto(l.nome_projeto, 600) })
   }
   return { itens, count: lista.length }
 }
@@ -86,34 +100,34 @@ export function lerProjeto(json: unknown): SalicProjeto | null {
   const lista = obj(obj(json)._embedded).projetos
   const p = obj(Array.isArray(lista) ? lista[0] : null)
   const pronac = texto(p.PRONAC)
-  if (!pronac) return null
+  if (!pronac || !/^\d{5,8}$/.test(pronac)) return null
 
   const documento = (texto(p.cgccpf) ?? '').replace(/\D/g, '')
   const locais: SalicProjeto['locais'] = []
   const vistos = new Set<string>()
   for (const item of Array.isArray(p.local_realizacao) ? p.local_realizacao : []) {
     const l = obj(item)
-    const municipio = texto(l.municipio)
-    const uf = texto(l.sigla_uf) ?? texto(l.uf)
-    if (!municipio || !uf || vistos.has(`${municipio}|${uf}`)) continue
+    const municipio = texto(l.municipio, 120)
+    const uf = sigla(l.sigla_uf) ?? sigla(l.uf)
+    if (!municipio || !uf || locais.length >= 300 || vistos.has(`${municipio}|${uf}`)) continue
     vistos.add(`${municipio}|${uf}`)
     locais.push({ municipio, uf })
   }
 
   return {
     pronac,
-    nome: texto(p.nome),
-    proponente: texto(p.proponente),
+    nome: texto(p.nome, 600),
+    proponente: texto(p.proponente, 300),
     proponente_cnpj: documento.length === 14 ? documento : null, // 11 dígitos = CPF: não guardar
-    uf: texto(p.UF),
-    municipio: texto(p.municipio),
-    segmento_cultural: texto(p.segmento),
-    enquadramento: texto(p.enquadradmento) ?? texto(p.enquadramento), // a API escreve "enquadradmento"
-    mecanismo: texto(p.mecanisnmo) ?? texto(p.mecanismo), // idem "mecanisnmo"
-    situacao: texto(p.situacao),
-    resumo: texto(p.resumo)?.slice(0, 2000) ?? null, // o resumo é público; cortado para a ficha não pesar
-    valor_captado: numero(p.valor_captado),
-    valor_aprovado: numero(p.valor_aprovado),
+    uf: sigla(p.UF),
+    municipio: texto(p.municipio, 120),
+    segmento_cultural: texto(p.segmento, 200),
+    enquadramento: texto(p.enquadradmento, 60) ?? texto(p.enquadramento, 60), // a API escreve "enquadradmento"
+    mecanismo: texto(p.mecanisnmo, 60) ?? texto(p.mecanismo, 60), // idem "mecanisnmo"
+    situacao: texto(p.situacao, 300),
+    resumo: texto(p.resumo, 2000), // o resumo é público; cortado para a ficha não pesar
+    valor_captado: valorPositivo(p.valor_captado),
+    valor_aprovado: valorPositivo(p.valor_aprovado),
     data_inicio: data(p.data_inicio),
     data_termino: data(p.data_termino),
     locais,
@@ -130,7 +144,7 @@ export function lerProjeto(json: unknown): SalicProjeto | null {
  */
 export async function buscarDoacoes(
   cnpj: string,
-  opts: { buscar?: Buscar; desdeAno?: number; aoPaginar?: (lidas: number) => void } = {}
+  opts: { buscar?: Buscar; desdeAno?: number; aoPaginar?: (lidas: number) => void; maxPaginas?: number } = {}
 ): Promise<SalicDoacao[]> {
   if (!/^\d{14}$/.test(cnpj)) throw new Error('CNPJ deve ter 14 dígitos')
   const buscar = opts.buscar ?? buscarPadrao
@@ -140,6 +154,7 @@ export async function buscarDoacoes(
   const pagina = async (offset: number) => {
     let p = cache.get(offset)
     if (!p) {
+      if (opts.maxPaginas && cache.size >= opts.maxPaginas) throw new Error(`Mais de ${opts.maxPaginas} páginas de aportes`)
       p = lerDoacoes(await buscar(`${SALIC_API}/incentivadores/${cnpj}/doacoes?limit=${PAGINA}&offset=${offset}`))
       cache.set(offset, p)
       opts.aoPaginar?.(cache.size)
@@ -148,7 +163,7 @@ export async function buscarDoacoes(
   }
   // página cheia e inteira anterior ao corte: o começo está mais à frente
   const todaAntiga = (p: { itens: SalicDoacao[]; count: number }) =>
-    p.count === PAGINA && p.itens.every((d) => d.data_recibo < corte)
+    p.count === PAGINA && p.itens.length > 0 && p.itens.every((d) => d.data_recibo < corte)
 
   let inicio = 0
   if (todaAntiga(await pagina(0))) {
@@ -178,5 +193,7 @@ export async function buscarDoacoes(
 
 export async function buscarProjeto(pronac: string, opts: { buscar?: Buscar } = {}): Promise<SalicProjeto | null> {
   if (!/^\d{5,8}$/.test(pronac)) return null
-  return lerProjeto(await (opts.buscar ?? buscarPadrao)(`${SALIC_API}/projetos?PRONAC=${pronac}`))
+  const json = await (opts.buscar ?? buscarPadrao)(`${SALIC_API}/projetos?PRONAC=${pronac}`)
+  if (!Array.isArray(obj(obj(json)._embedded).projetos) && !semRegistros(json)) throw new Error('Resposta inesperada do Salic')
+  return lerProjeto(json)
 }

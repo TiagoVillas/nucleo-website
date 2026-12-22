@@ -108,3 +108,30 @@ Conteúdo conforme §5.2 do spec: cabeçalho de cadastro; segmento com "ajustar"
 ### Task 6: Revisão final e PR
 
 Revisor independente com o Review Focus; uma passada de correções; PR draft; mostrar ao Tiago rodando.
+
+---
+
+## Resultado (22/12/2026)
+
+Ficha implementada e conferida no navegador (localhost, dados reais): Romagnole (totais 2022–2026 batem com os validados), Vale (1.026 aportes, 844 projetos), busca sob demanda numa empresa pequena (~20 s), andamento salvo aparecendo na lista, "voltar" devolvendo os filtros, 375 px sem rolagem lateral. Migration 2 rodada em produção (duas vezes; a segunda com a trava). Pré-carga das 500 maiores em andamento ao abrir o PR.
+
+**Decisões tomadas na execução**
+- Projetos agrupados na ficha (um item por projeto, com total e período), em vez de uma linha por aporte.
+- Sem link para o projeto no portal do MinC: não havia endereço confirmado.
+- Resumo, situação e locais do projeto vêm sob demanda ("mais sobre o projeto"), para a ficha das gigantes não passar do limite de resposta.
+- Pelo navegador só entram empresas com até 40 páginas de aportes; as maiores, pelo script.
+- Um histórico vazio nunca substitui um histórico existente.
+- Nome de produtor pessoa física aparece como no MinC; o CPF não é guardado. **Pendente de OK do Tiago.**
+- "Voltar" usa os filtros guardados na sessão do navegador.
+
+**Menores, adiados**
+- `situacao` e `valor_captado` do projeto não são atualizados depois da primeira carga.
+- PRONAC que o MinC não conhece é consultado de novo a cada recarga.
+- O formulário de ajuste de segmento não se atualiza depois de "Voltar ao do CNAE".
+- `--limit` não numérico no script; empresa com mais de 20.000 aportes desde 2019 falha na carga.
+- Os anos dos agregados (2022–2026) estão fixos no SQL.
+
+**Não verificado**
+- Gravação simultânea do mesmo CNPJ (a trava foi lida e aplicada, não exercitada).
+- Salic fora do ar durante a busca pelo navegador (só o caminho feliz foi visto na tela).
+- A recusa de histórico vazio sobre um existente não tem teste automatizado.

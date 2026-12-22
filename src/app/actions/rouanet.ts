@@ -2,9 +2,9 @@
 
 import { requireAdmin, NotAuthorizedError } from '@/lib/require-admin'
 import * as rouanet from '@/services/rouanet'
-import type { RouanetFicha, RouanetFilterOptions, RouanetFilters, RouanetListResult } from '@/types'
+import type { RouanetFicha, RouanetFilterOptions, RouanetFilters, RouanetListResult, RouanetProjetoDetalhe } from '@/types'
 import { validarHistorico } from '@/utils/rouanet-historico'
-import { cnpjValido, sanearAndamento, sanearSegmento } from '@/services/rouanet-ficha'
+import { cnpjValido, HistoricoVazioRecusado, sanearAndamento, sanearSegmento } from '@/services/rouanet-ficha'
 
 type Falha = { error: string }
 
@@ -76,7 +76,12 @@ export async function saveRouanetHistory(cnpj: string, doacoes: unknown, projeto
   return comoAdminValidando(async () => {
     const v = validarHistorico(cnpj, doacoes, projetos)
     if (!v.ok) return recusar(`Histórico recusado: ${v.erro}.`)
-    return { gravadas: await rouanet.gravarHistorico(cnpj, v.doacoes, v.projetos) }
+    try {
+      return { gravadas: await rouanet.gravarHistorico(cnpj, v.doacoes, v.projetos) }
+    } catch (e) {
+      if (e instanceof HistoricoVazioRecusado) return recusar(`${e.message}.`)
+      throw e
+    }
   }, 'Não foi possível gravar o histórico.')
 }
 
@@ -115,4 +120,11 @@ export async function saveRouanetProjects(cnpj: string, projetos: unknown): Prom
     await rouanet.gravarProjetos(v.projetos)
     return { ok: true as const }
   }, 'Não foi possível gravar os projetos.')
+}
+
+export async function getRouanetProjectDetails(pronac: string): Promise<RouanetProjetoDetalhe | Falha> {
+  return comoAdminValidando(
+    async () => (await rouanet.getProjetoDetalhe(pronac)) ?? recusar('Sem mais informações guardadas sobre este projeto.'),
+    'Não foi possível carregar o projeto.'
+  )
 }

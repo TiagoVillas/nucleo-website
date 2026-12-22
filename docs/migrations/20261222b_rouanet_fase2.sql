@@ -27,7 +27,11 @@ declare
   dez numeric;
   tot numeric;
 begin
-  if not exists (select 1 from rouanet_companies where cnpj = p_cnpj) then
+  -- Trava a linha da empresa até o fim da transação: duas trocas simultâneas
+  -- do mesmo CNPJ (script + ficha aberta, ou duas abas) passam a ser feitas
+  -- uma depois da outra, em vez de deixarem os dois conjuntos gravados.
+  perform 1 from rouanet_companies where cnpj = p_cnpj for update;
+  if not found then
     raise exception 'CNPJ % não está em rouanet_companies', p_cnpj;
   end if;
 

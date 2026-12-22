@@ -16,7 +16,7 @@ config({ path: '.env.local' })
 import { createClient } from '@supabase/supabase-js'
 import { buscarDoacoes, buscarProjeto, type SalicProjeto } from '../src/lib/salic'
 import { validarHistorico } from '../src/utils/rouanet-historico'
-import { gravarHistorico, queryPronacsDesconhecidos } from '../src/services/rouanet-ficha'
+import { gravarHistorico, gravarProjetos, queryPronacsDesconhecidos } from '../src/services/rouanet-ficha'
 
 const arg = (nome: string) => {
   const i = process.argv.indexOf(`--${nome}`)
@@ -67,9 +67,15 @@ async function main() {
             // projeto sem detalhe não impede gravar os aportes; a ficha mostra o nome que veio no aporte
           }
         }
-        const v = validarHistorico(e.cnpj, doacoes, projetos)
+        // projetos em lotes e à parte: detalhe de projeto é opcional e não pode barrar os aportes
+        for (let i = 0; i < projetos.length; i += 500) {
+          const lote = validarHistorico(e.cnpj, [], projetos.slice(i, i + 500))
+          if (lote.ok) await gravarProjetos(db, lote.projetos)
+          else console.log(`    aviso ${e.cnpj}: lote de projetos ignorado (${lote.erro})`)
+        }
+        const v = validarHistorico(e.cnpj, doacoes, [])
         if (!v.ok) throw new Error(v.erro)
-        await gravarHistorico(db, e.cnpj, v.doacoes, v.projetos)
+        await gravarHistorico(db, e.cnpj, v.doacoes, [])
         const t2025 = v.doacoes.filter((d) => d.data_recibo.startsWith('2025')).reduce((s, d) => s + Math.round(d.valor * 100), 0) / 100
         const difere = Math.abs(t2025 - Number(e.apoio_2025)) > 1 ? '  ≠ planilha' : ''
         feitas++

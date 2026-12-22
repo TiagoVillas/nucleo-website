@@ -15,7 +15,7 @@ test('lerDoacoes converte os campos e ignora linha incompleta', () => {
 
 test('lerDoacoes aceita resposta sem aportes', () => {
   assert.deepEqual(lerDoacoes({ count: 0, total: 0, _embedded: { doacoes: [] } }), { itens: [], count: 0 })
-  assert.deepEqual(lerDoacoes({}), { itens: [], count: 0 })
+  assert.deepEqual(lerDoacoes({ message: 'No funding info was found with your criteria', message_code: 11 }), { itens: [], count: 0 })
 })
 
 test('lerProjeto guarda só os campos permitidos (sem ficha técnica)', () => {
@@ -97,4 +97,39 @@ test('erro numa página rejeita tudo', async () => {
 
 test('CNPJ fora do formato nem chama a API', async () => {
   await assert.rejects(buscarDoacoes('78.958.717', { buscar: async () => { throw new Error('chamou') } }), /CNPJ/)
+})
+
+test('lerDoacoes recusa resposta que não reconhece (não confunde erro com fim da lista)', () => {
+  assert.throws(() => lerDoacoes({}), /inesperada/)
+  assert.throws(() => lerDoacoes({ message: 'Internal error', message_code: 99 }), /inesperada/)
+  assert.throws(() => lerDoacoes('<html>'), /inesperada/)
+})
+
+test('lerDoacoes descarta aporte com valor zero ou negativo e corta nome longo', () => {
+  const r = lerDoacoes(pagina([doacao('2024-01-01', 0), doacao('2024-01-01', -5), { ...doacao('2024-01-02', 7), nome_projeto: 'x'.repeat(900) }]))
+  assert.equal(r.count, 3)
+  assert.equal(r.itens.length, 1)
+  assert.equal(r.itens[0].nome_projeto?.length, 600)
+})
+
+test('lerProjeto entrega campos dentro dos limites que a gravação aceita', () => {
+  const p = lerProjeto({ _embedded: { projetos: [{
+    PRONAC: '123456', nome: 'n'.repeat(900), proponente: 'p'.repeat(900), UF: 'Goiás', municipio: 'm'.repeat(300),
+    segmento: 's'.repeat(300), situacao: 't'.repeat(900), valor_captado: -1,
+    local_realizacao: [{ municipio: 'Maringá', uf: 'Paraná' }, { municipio: 'Londrina', sigla_uf: 'PR' }],
+  }] } })
+  assert.equal(p?.nome?.length, 600)
+  assert.equal(p?.proponente?.length, 300)
+  assert.equal(p?.uf, null)
+  assert.equal(p?.municipio?.length, 120)
+  assert.equal(p?.segmento_cultural?.length, 200)
+  assert.equal(p?.situacao?.length, 300)
+  assert.equal(p?.valor_captado, null)
+  assert.deepEqual(p?.locais, [{ municipio: 'Londrina', uf: 'PR' }])
+})
+
+test('buscarDoacoes interrompe quando passa do limite de páginas pedido', async () => {
+  const { buscar, chamadas } = apiFalsa(Array.from({ length: 5000 }, () => '2024-05-10'))
+  await assert.rejects(buscarDoacoes('33000167000101', { buscar, maxPaginas: 10 }), /páginas/)
+  assert.ok(chamadas.length <= 11)
 })

@@ -25,4 +25,5 @@ export const salvarAndamento = (cnpj: string, andamento: RouanetAndamento, notas
 export const salvarSegmento = (cnpj: string, macro: string | null, segmento: string | null) =>
   ficha.salvarSegmento(supabaseAdmin, cnpj, macro, segmento)
 export const marcarPatrocinouNucleo = (cnpj: string, valor: boolean) => ficha.marcarPatrocinouNucleo(supabaseAdmin, cnpj, valor)
+export const getProjetoDetalhe = (pronac: string) => ficha.queryProjetoDetalhe(supabaseAdmin, pronac)
 export const gravarProjetos = (projetos: SalicProjeto[]) => ficha.gravarProjetos(supabaseAdmin, projetos)
