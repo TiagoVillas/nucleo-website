@@ -4,6 +4,8 @@ import { requireAdmin, NotAuthorizedError } from '@/lib/require-admin'
 import * as rouanet from '@/services/rouanet'
 import type { RouanetFicha, RouanetFilterOptions, RouanetFilters, RouanetListResult, RouanetProjetoDetalhe } from '@/types'
 import { validarHistorico } from '@/utils/rouanet-historico'
+import type { Panorama } from '@/utils/rouanet-panorama'
+import type { RouanetOportunidades } from '@/types'
 import { cnpjValido, HistoricoVazioRecusado, sanearAndamento, sanearSegmento } from '@/services/rouanet-ficha'
 
 type Falha = { error: string }
@@ -126,5 +128,18 @@ export async function getRouanetProjectDetails(pronac: string): Promise<RouanetP
   return comoAdminValidando(
     async () => (await rouanet.getProjetoDetalhe(pronac)) ?? recusar('Sem mais informações guardadas sobre este projeto.'),
     'Não foi possível carregar o projeto.'
+  )
+}
+
+// ── Panorama e oportunidades ────────────────────────────────────────────────
+
+export async function getRouanetPanorama(filtro: { uf?: string; macro?: string }): Promise<Panorama | Falha> {
+  return comoAdmin(() => rouanet.getPanorama(filtro), 'Não foi possível carregar o panorama.')
+}
+
+export async function getRouanetOportunidades(tipo: string, filtro: { uf?: string; macro?: string }): Promise<RouanetOportunidades | Falha> {
+  return comoAdminValidando(
+    async () => (await rouanet.getOportunidades(tipo, filtro)) ?? recusar('Lista desconhecida.'),
+    'Não foi possível carregar a lista.'
   )
 }

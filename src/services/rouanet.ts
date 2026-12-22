@@ -27,3 +27,9 @@ export const salvarSegmento = (cnpj: string, macro: string | null, segmento: str
 export const marcarPatrocinouNucleo = (cnpj: string, valor: boolean) => ficha.marcarPatrocinouNucleo(supabaseAdmin, cnpj, valor)
 export const getProjetoDetalhe = (pronac: string) => ficha.queryProjetoDetalhe(supabaseAdmin, pronac)
 export const gravarProjetos = (projetos: SalicProjeto[]) => ficha.gravarProjetos(supabaseAdmin, projetos)
+
+// ── Panorama e oportunidades ────────────────────────────────────────────────
+import * as panorama from './rouanet-panorama'
+
+export const getPanorama = (filtro: unknown) => panorama.queryPanorama(supabaseAdmin, filtro)
+export const getOportunidades = (tipo: unknown, filtro: unknown) => panorama.queryOportunidades(supabaseAdmin, tipo, filtro)
