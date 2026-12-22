@@ -26,6 +26,18 @@ Esta fase foi dividida em duas. Esta entrega é a **3a**; a 3b (dados da Receita
 
 **Conferido no navegador (localhost, dados reais):** panorama geral (6.253 empresas, R$ 3,31 bi; Financeiro 28,7%), recorte Indústria (1.697 empresas, segmentos), recorte PR, link de faixa abrindo a lista certa (PR, R$ 10–50 mil: 192 empresas), as cinco listas, 375 px sem rolagem lateral.
 
+**Revisão independente (22/12/2026):** sem críticos; 3 importantes corrigidos — o "voltar" da ficha agora devolve para a aba e a lista de origem; a resposta só é mostrada para o pedido que a gerou (antes, trocar o filtro mostrava por um instante os dados antigos sob o título novo); falha de rede vira aviso com "Tentar de novo". Também: "Fiéis" e "Pagam fora de dezembro" passaram a ordenar pelo total de 2025, que é a coluna mostrada.
+
+**Menores adiados**
+- "Encolheram" inclui quem zerou em 2025 (−100%); pode ser diferença entre planilha e Salic, não queda real.
+- Empresa com 2024 zerado, 2025 positivo e algum ano anterior ativo não entra em "Cresceram" nem em "Entraram".
+- As listas usam `role="tab"` sem o padrão completo de teclado.
+- UF ou macro-segmento inexistente na URL mostra "Todas" no seletor com o filtro aplicado.
+- O panorama não confere se o número de linhas lidas bate com a contagem.
+- Trocar de aba não leva o filtro de UF/macro junto.
+
+**Não verificado:** os critérios das listas e o estado das telas não têm teste automatizado (só conferência no navegador); a falha de rede não foi provocada de verdade.
+
 ## 3b — pendente
 
 "Usam outra lei de incentivo e não a Rouanet" (fonte: Receita Federal, arquivo público de 48 MB). Primeiro passo: abrir o arquivo e conferir colunas e a taxa de cruzamento com a base; se não fechar, a parte sai da v1.

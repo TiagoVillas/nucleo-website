@@ -62,23 +62,25 @@ function Barras({ itens, total, href, isMobile, limite }: {
 export default function PanoramaTab() {
   const isMobile = useIsMobile()
   const { uf, macro, mudar } = useRegiao()
-  const [dados, setDados] = useState<Panorama | null>(null)
-  const [erro, setErro] = useState<string | null>(null)
-  // pedido já respondido; enquanto difere do pedido atual, está carregando
-  const [respondido, setRespondido] = useState('')
+  // a resposta guarda o pedido que a gerou: só é mostrada enquanto o pedido atual for o mesmo
+  const [resposta, setResposta] = useState<{ pedido: string; dados: Panorama | null; erro: string | null } | null>(null)
   const [tentativa, setTentativa] = useState(0)
 
   const pedido = `${uf}|${macro}|${tentativa}`
-  const carregando = respondido !== pedido
+  const carregando = resposta?.pedido !== pedido
+  const dados = carregando ? null : resposta.dados
+  const erro = carregando ? null : resposta.erro
 
   useEffect(() => {
     let vivo = true
-    getRouanetPanorama({ uf, macro }).then((r) => {
-      if (!vivo) return
-      setRespondido(pedido)
-      if ('error' in r) { setErro(r.error); return }
-      setErro(null); setDados(r)
-    })
+    getRouanetPanorama({ uf, macro })
+      .then((r) => {
+        if (!vivo) return
+        setResposta('error' in r ? { pedido, dados: null, erro: r.error } : { pedido, dados: r, erro: null })
+      })
+      .catch(() => {
+        if (vivo) setResposta({ pedido, dados: null, erro: 'Não foi possível carregar. Confira a conexão e tente de novo.' })
+      })
     return () => { vivo = false }
   }, [uf, macro, tentativa, pedido])
 
@@ -93,10 +95,10 @@ export default function PanoramaTab() {
           {erro} <button type="button" onClick={() => setTentativa((t) => t + 1)} style={{ marginLeft: 8, padding: '4px 10px', border: '1px solid #ddd', borderRadius: 6, background: 'white', cursor: 'pointer' }}>Tentar de novo</button>
         </div>
       )}
-      {!dados && carregando && <p style={{ color: '#777', fontSize: 14 }}>Carregando panorama…</p>}
+      {carregando && <p style={{ color: '#777', fontSize: 14 }}>Carregando panorama…</p>}
 
       {dados && (
-        <div style={{ opacity: carregando ? 0.5 : 1 }}>
+        <div>
           <p style={{ fontSize: 14, color: '#444', marginBottom: 12 }} aria-live="polite">
             <strong>{dados.empresas.toLocaleString('pt-BR')}</strong> empresas · <strong>{compacto(dados.valor)}</strong> via Lei Rouanet em 2025
             {(uf || macro) && <> · recorte: {[uf, macro].filter(Boolean).join(' · ')}</>}

@@ -36,28 +36,30 @@ export default function OportunidadesTab() {
   const pedida = sp.get('lista')
   const tipo = LISTAS.find((l) => l.tipo === pedida)?.tipo ?? 'encolheram'
   const info = LISTAS.find((l) => l.tipo === tipo)!
-  const [dados, setDados] = useState<RouanetOportunidades | null>(null)
-  const [erro, setErro] = useState<string | null>(null)
-  // pedido já respondido; enquanto difere do pedido atual, está carregando
-  const [respondido, setRespondido] = useState('')
+  // a resposta guarda o pedido que a gerou: só é mostrada enquanto o pedido atual for o mesmo
+  const [resposta, setResposta] = useState<{ pedido: string; dados: RouanetOportunidades | null; erro: string | null } | null>(null)
   const [tentativa, setTentativa] = useState(0)
 
   const pedido = `${tipo}|${uf}|${macro}|${tentativa}`
-  const carregando = respondido !== pedido
+  const carregando = resposta?.pedido !== pedido
+  const dados = carregando ? null : resposta.dados
+  const erro = carregando ? null : resposta.erro
 
   useEffect(() => {
     let vivo = true
-    getRouanetOportunidades(tipo, { uf, macro }).then((r) => {
-      if (!vivo) return
-      setRespondido(pedido)
-      if ('error' in r) { setErro(r.error); return }
-      setErro(null); setDados(r)
-    })
+    getRouanetOportunidades(tipo, { uf, macro })
+      .then((r) => {
+        if (!vivo) return
+        setResposta('error' in r ? { pedido, dados: null, erro: r.error } : { pedido, dados: r, erro: null })
+      })
+      .catch(() => {
+        if (vivo) setResposta({ pedido, dados: null, erro: 'Não foi possível carregar. Confira a conexão e tente de novo.' })
+      })
     return () => { vivo = false }
   }, [tipo, uf, macro, tentativa, pedido])
 
   const cols = colunas(tipo)
-  const atual = dados?.tipo === tipo ? dados : null
+  const atual = dados
 
   return (
     <div>
@@ -89,10 +91,10 @@ export default function OportunidadesTab() {
           {erro} <button type="button" onClick={() => setTentativa((t) => t + 1)} style={{ marginLeft: 8, padding: '4px 10px', border: '1px solid #ddd', borderRadius: 6, background: 'white', cursor: 'pointer' }}>Tentar de novo</button>
         </div>
       )}
-      {!atual && carregando && <p style={{ color: '#777', fontSize: 14 }}>Carregando lista…</p>}
+      {carregando && <p style={{ color: '#777', fontSize: 14 }}>Carregando lista…</p>}
 
       {atual && (
-        <div style={{ opacity: carregando ? 0.5 : 1 }}>
+        <div>
           <p style={{ fontSize: 13, color: '#777', margin: '0 0 12px' }} aria-live="polite">
             <strong style={{ color: '#1a1a1a' }}>{atual.total.toLocaleString('pt-BR')}</strong> {atual.total === 1 ? 'empresa' : 'empresas'}
             {atual.total > atual.rows.length && <> (mostrando as {atual.rows.length} primeiras)</>}

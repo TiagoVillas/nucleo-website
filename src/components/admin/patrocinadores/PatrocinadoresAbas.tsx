@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { CHAVE_FILTROS_LISTA } from '@/utils/rouanet-url'
 import EmpresasTab from './EmpresasTab'
 import PanoramaTab from './PanoramaTab'
 import OportunidadesTab from './OportunidadesTab'
@@ -16,6 +18,9 @@ export default function PatrocinadoresAbas() {
   const sp = useSearchParams()
   const pedida = sp.get('aba') ?? ''
   const ativa = ABAS.some((a) => a.id === pedida) ? pedida : ''
+
+  // o "voltar" da ficha devolve para a aba e os filtros de onde a pessoa saiu
+  useEffect(() => { window.sessionStorage.setItem(CHAVE_FILTROS_LISTA, sp.toString()) }, [sp])
 
   return (
     <>

@@ -12,7 +12,7 @@ export type FiltroRegiao = { uf?: string; macro?: string }
 
 export function sanearRegiao(f: unknown): FiltroRegiao {
   const o = (f && typeof f === 'object' ? f : {}) as Record<string, unknown>
-  const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : undefined)
+  const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : undefined)
   return { uf: texto(o.uf), macro: texto(o.macro) }
 }
 
@@ -59,9 +59,9 @@ function criterio(q: any, tipo: RouanetOportunidadeTipo) {
     case 'novas': // aportou em 2025 e em nenhum dos três anos anteriores
       return comHistorico.eq('anos_ativos_4', 1).gt('total_2025', 0).order('total_2025', { ascending: false })
     case 'fieis': // aportou em pelo menos 3 dos 4 anos de 2022 a 2025
-      return comHistorico.gte('anos_ativos_4', 3).order('apoio_2025', { ascending: false })
+      return comHistorico.gte('anos_ativos_4', 3).order('total_2025', { ascending: false })
     case 'fora_dezembro': // no máximo um quarto do valor de 2022–2025 foi pago em dezembro
-      return comHistorico.gte('anos_ativos_4', 2).lte('pct_dezembro', 0.25).order('apoio_2025', { ascending: false })
+      return comHistorico.gte('anos_ativos_4', 2).lte('pct_dezembro', 0.25).order('total_2025', { ascending: false })
   }
 }
 
