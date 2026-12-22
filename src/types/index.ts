@@ -255,6 +255,8 @@ export type RouanetOutraLei = {
   ano: number
   rows: RouanetOutraLeiRow[]
   total: number
-  /** soma do valor declarado pelas empresas do filtro (todas, não só as mostradas) */
+  /** lei escolhida no filtro (campo de ECF_LEIS) ou null */
+  lei: string | null
+  /** soma declarada pelas empresas do filtro (todas, não só as mostradas); com `lei`, só o valor dessa lei */
   somaDeclarada: number
 }

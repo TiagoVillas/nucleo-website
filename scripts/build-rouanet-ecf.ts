@@ -33,7 +33,7 @@ async function montar(arquivo: string) {
     (parseSync(readFileSync('scripts/data/rouanet-2025-empresas.csv', 'utf8'), { columns: true, skip_empty_lines: true }) as Linha[]).map((l) => l.cnpj.slice(0, 8))
   )
   const linhas: Linha[] = []
-  const leitor = createReadStream(arquivo).pipe(parse({ columns: true, delimiter: '|', quote: null, bom: true, relax_column_count: true }))
+  const leitor = createReadStream(arquivo).pipe(parse({ columns: true, delimiter: '|', quote: null, bom: true }))
   for await (const l of leitor) linhas.push(l as Linha)
   const empresas = agregarEcf(linhas, base, ANO)
   const anterior = new Map(lerSaida().map((l) => [l.cnpj, l]))

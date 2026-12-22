@@ -67,7 +67,7 @@ export default function OutraLeiLista() {
       </FiltroRegiao>
 
       <p style={{ fontSize: 14, color: '#444', margin: '0 0 6px' }}>
-        Empresas que já descontam imposto por outras leis de incentivo e não usaram a Lei Rouanet. Já têm o hábito e o imposto a pagar; falta conhecerem um projeto de cultura.
+        Empresas que já descontam imposto por outras leis de incentivo e não usaram a Lei Rouanet no mesmo ano. Já têm o hábito e o imposto a pagar; falta conhecerem um projeto de cultura.
       </p>
       <p style={{ fontSize: 12, color: '#777', margin: '0 0 12px' }}>
         Fonte: Receita Federal. Os valores são o imposto que a própria empresa declarou ter descontado{dados ? ` em ${dados.ano}` : ''}; não são o valor pago aos projetos e não se comparam com os números do MinC. Uma empresa de grupo que já patrocina por outro CNPJ pode aparecer aqui.
@@ -84,7 +84,7 @@ export default function OutraLeiLista() {
         <div>
           <p style={{ fontSize: 13, color: '#777', margin: '0 0 12px' }} aria-live="polite">
             <strong style={{ color: '#1a1a1a' }}>{dados.total.toLocaleString('pt-BR')}</strong> {dados.total === 1 ? 'empresa' : 'empresas'}
-            {' · '}<strong style={{ color: '#1a1a1a' }}>{formatarReais(dados.somaDeclarada)}</strong> declarados à Receita
+            {' · '}<strong style={{ color: '#1a1a1a' }}>{formatarReais(dados.somaDeclarada)}</strong> declarados à Receita{dados.lei ? ` em ${ECF_LEIS.find((l) => l.campo === dados.lei)?.nome}` : ''}
             {dados.total > dados.rows.length && <> (mostrando as {dados.rows.length} maiores)</>}
           </p>
 

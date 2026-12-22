@@ -77,3 +77,16 @@ Baixado com OK do Tiago: `renuncia-irpj-csll-ecf.csv` (48,7 MB, UTF-8, separador
 - Só o ano de 2025 entra (o desenho previa 2022–2025): a pergunta é "quem usa outra lei hoje".
 - Empresário individual e MEI ficam ocultos, como na lista de patrocinadores.
 - O filtro por lei foi acrescentado; não estava no desenho.
+
+**Resultado da carga:** 1.821 empresas, todas encontradas no cadastro; 3 são empresário individual e ficam ocultas (a tela mostra 1.818); 11 estão com CNPJ baixado e aparecem marcadas. Por estado: SP 585, SC 577, RS 148, PR 141, MG 119.
+
+**Revisão independente (22/12/2026):** sem críticos; 4 importantes corrigidos — a carga agora lê a tabela inteira antes de apagar quem saiu e confere a contagem final; recusa rodar com empresa sem cadastro buscado (não dá para saber se é pessoa física); com uma lei no filtro, a ordem e a soma passam a ser do valor daquela lei; a leitura do arquivo da Receita falha se alguma linha tiver número de colunas diferente (conferido: as 183.401 têm 35 separadores).
+
+**Menores adiados**
+- "Não usou a Rouanet" vale só para 2025: quem usou em 2024 e parou aparece na lista.
+- Entre declarações da mesma raiz, o cadastro mostrado é o da primeira que não é de SCP (24 CNPJs listados não são a matriz).
+- Deduções feitas por uma SCP são somadas ao sócio ostensivo.
+- UF e macro-segmento do filtro vêm da tabela de patrocinadores, não desta.
+- Sem busca por nome nem exportação em CSV nesta lista.
+
+**Não verificado:** a consulta e a carga não têm teste automatizado (só `agregarEcf`); conferidas no navegador com dados reais (total, PR = 141, audiovisual = 40 empresas / R$ 19,66 mi, Pronas = 12 / R$ 0,5 mi, 375 px).

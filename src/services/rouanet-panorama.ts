@@ -106,7 +106,7 @@ export function sanearOutraLei(f: unknown): FiltroOutraLei {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function baseEcf(query: any, f: FiltroOutraLei) {
-  let q = query.eq('pessoa_fisica', false)
+  let q = query.eq('pessoa_fisica', false).eq('ano', ECF_ANO)
   if (f.uf) q = q.eq('uf', f.uf)
   if (f.macro) q = q.eq('macro_segmento', f.macro)
   if (f.lei) q = q.gt(f.lei, 0)
@@ -115,8 +115,10 @@ function baseEcf(query: any, f: FiltroOutraLei) {
 
 export async function queryOutraLei(db: SupabaseClient, filtro: unknown): Promise<RouanetOutraLei> {
   const f = sanearOutraLei(filtro)
+  // com uma lei escolhida, a ordem e a soma são do valor dessa lei, não do total da empresa
+  const valor = f.lei ?? 'total'
   const [linhas, contagem] = await Promise.all([
-    baseEcf(db.from(TABELA_ECF).select(COLUNAS_ECF), f).order('total', { ascending: false }).order('cnpj').limit(OPORTUNIDADES_LIMITE),
+    baseEcf(db.from(TABELA_ECF).select(COLUNAS_ECF), f).order(valor, { ascending: false }).order('cnpj').limit(OPORTUNIDADES_LIMITE),
     baseEcf(db.from(TABELA_ECF).select('cnpj', { count: 'exact', head: true }), f),
   ])
   for (const r of [linhas, contagem]) if (r.error) throw new Error(r.error.message)
@@ -125,17 +127,17 @@ export async function queryOutraLei(db: SupabaseClient, filtro: unknown): Promis
   const lotes = Array.from({ length: Math.ceil(total / LOTE) }, (_, i) => i * LOTE)
   const valores = await Promise.all(
     lotes.map(async (de) => {
-      const { data, error } = await baseEcf(db.from(TABELA_ECF).select('total'), f).order('cnpj').range(de, de + LOTE - 1)
+      const { data, error } = await baseEcf(db.from(TABELA_ECF).select(valor), f).order('cnpj').range(de, de + LOTE - 1)
       if (error) throw new Error(error.message)
-      return (data ?? []) as { total: number | string }[]
+      return (data ?? []) as unknown as Record<string, number | string>[]
     })
   )
-  const somaDeclarada = valores.flat().reduce((s, v) => s + Math.round(Number(v.total) * 100), 0) / 100
+  const somaDeclarada = valores.flat().reduce((s, v) => s + Math.round(Number(v[valor]) * 100), 0) / 100
 
   const rows = ((linhas.data ?? []) as Record<string, unknown>[]).map((r) => ({
     ...(r as unknown as RouanetOutraLeiRow),
     ...Object.fromEntries(ECF_LEIS.map((l) => [l.campo, Number(r[l.campo])])),
     total: Number(r.total),
   })) as RouanetOutraLeiRow[]
-  return { ano: ECF_ANO, rows, total, somaDeclarada }
+  return { ano: ECF_ANO, lei: f.lei ?? null, rows, total, somaDeclarada }
 }
