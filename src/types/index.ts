@@ -231,3 +231,30 @@ export type RouanetOportunidades = {
   /** empresas (dentro do filtro) com histórico de aportes já carregado: o universo destas listas */
   comHistorico: number
 }
+
+// ── Patrocinadores — empresas que usam outra lei de incentivo (fase 3b) ─────
+
+export type RouanetOutraLeiRow = {
+  cnpj: string
+  nome: string
+  macro_segmento: string | null
+  segmento: string | null
+  cidade: string | null
+  uf: string | null
+  situacao: string | null
+  crianca: number
+  idoso: number
+  esporte: number
+  audiovisual: number
+  pronon: number
+  pronas: number
+  total: number
+}
+
+export type RouanetOutraLei = {
+  ano: number
+  rows: RouanetOutraLeiRow[]
+  total: number
+  /** soma do valor declarado pelas empresas do filtro (todas, não só as mostradas) */
+  somaDeclarada: number
+}

@@ -38,7 +38,7 @@ Esta fase foi dividida em duas. Esta entrega é a **3a**; a 3b (dados da Receita
 
 **Não verificado:** os critérios das listas e o estado das telas não têm teste automatizado (só conferência no navegador); a falha de rede não foi provocada de verdade.
 
-## 3b — arquivo da Receita conferido (22/12/2026), implementação pendente
+## 3b — lista "Usam outra lei" (22/12/2026)
 
 Baixado com OK do Tiago: `renuncia-irpj-csll-ecf.csv` (48,7 MB, UTF-8, separador `|`, 183.400 linhas), da pasta pública `https://arquivos.receitafederal.gov.br/index.php/s/MPPfFit7g7zdA8C`. Fica fora do repositório.
 
@@ -63,3 +63,17 @@ Baixado com OK do Tiago: `renuncia-irpj-csll-ecf.csv` (48,7 MB, UTF-8, separador
 - O valor é o imposto que a empresa declarou ter deduzido, não o que o projeto recebeu. Nunca somar nem comparar com o Salic (spec §6.4).
 - A comparação é por raiz de CNPJ: empresa de um grupo que já patrocina por outro CNPJ aparece como "nova" (ex.: Bradseg Participações).
 - Sem cidade/UF no arquivo: para filtrar por estado é preciso completar pelo cadastro público do CNPJ, como na fase 1.
+
+### O que foi construído
+
+- **Tela:** sexta lista em Oportunidades (`?aba=oportunidades&lista=outra_lei`), com filtro por lei, UF e macro-segmento; mostra as 100 maiores do recorte, as leis usadas com o valor de cada uma e o total declarado. Não tem ficha (não são patrocinadoras da Rouanet) nem andamento.
+- **Banco:** tabela `rouanet_outra_lei` (`docs/migrations/20261222c_rouanet_outra_lei.sql`, já rodada em produção), RLS ligado e sem policy.
+- **Dados:** `scripts/data/rouanet-ecf-2025.csv` (1.821 empresas, R$ 86.874.393,87), montado por `scripts/build-rouanet-ecf.ts` e carregado por `scripts/load-rouanet-ecf.ts`. Cidade, UF e situação vêm do cadastro público do CNPJ (OpenCNPJ); nada de sócios, e-mail ou telefone.
+
+**Como atualizar no ano que vem:** baixar o arquivo novo da Receita, trocar `ANO` nos dois scripts e em `ECF_ANO` (`src/services/rouanet-panorama.ts`), rodar `build` (com o caminho), `build --cadastro` e `load`.
+
+**Decisões tomadas na execução**
+- A tabela `rouanet_ecf`, criada vazia na fase 1 com outro desenho (raiz + ano, sem cidade/UF), ficou sem uso. Em vez de apagá-la, a lista ganhou tabela própria. Apagar a antiga é uma limpeza para depois, com OK.
+- Só o ano de 2025 entra (o desenho previa 2022–2025): a pergunta é "quem usa outra lei hoje".
+- Empresário individual e MEI ficam ocultos, como na lista de patrocinadores.
+- O filtro por lei foi acrescentado; não estava no desenho.

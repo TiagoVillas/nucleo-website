@@ -8,6 +8,9 @@ import { ROUANET_ANDAMENTO_LABEL } from '@/types'
 import type { RouanetOportunidadeRow, RouanetOportunidades, RouanetOportunidadeTipo } from '@/types'
 import { formatarReais } from '@/utils/rouanet-format'
 import FiltroRegiao, { useRegiao } from './FiltroRegiao'
+import OutraLeiLista from './OutraLeiLista'
+
+const OUTRA_LEI = 'outra_lei'
 
 const LISTAS: { tipo: RouanetOportunidadeTipo; rotulo: string; explica: string }[] = [
   { tipo: 'encolheram', rotulo: 'Encolheram em 2025', explica: 'Aportaram menos em 2025 do que em 2024. Pode haver verba sobrando ou um projeto que saiu da carteira. As que mais davam em 2024 aparecem primeiro.' },
@@ -31,10 +34,53 @@ function colunas(tipo: RouanetOportunidadeTipo): { titulo: string; valor: (r: Ro
 }
 
 export default function OportunidadesTab() {
-  const isMobile = useIsMobile()
-  const { uf, macro, mudar, sp } = useRegiao()
+  const { mudar, sp } = useRegiao()
   const pedida = sp.get('lista')
   const tipo = LISTAS.find((l) => l.tipo === pedida)?.tipo ?? 'encolheram'
+  const outraLei = pedida === OUTRA_LEI
+
+  return (
+    <div>
+      <div role="tablist" aria-label="Listas" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        {LISTAS.map((l) => (
+          <button
+            key={l.tipo}
+            type="button"
+            role="tab"
+            aria-selected={!outraLei && l.tipo === tipo}
+            onClick={() => mudar({ lista: l.tipo })}
+            style={{
+              padding: '7px 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer', fontWeight: 600,
+              border: !outraLei && l.tipo === tipo ? '1px solid #95c13d' : '1px solid #ddd',
+              background: !outraLei && l.tipo === tipo ? '#95c13d' : 'white', color: !outraLei && l.tipo === tipo ? '#1a1a1a' : '#444',
+            }}
+          >
+            {l.rotulo}
+          </button>
+        ))}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={outraLei}
+          onClick={() => mudar({ lista: OUTRA_LEI })}
+          style={{
+            padding: '7px 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer', fontWeight: 600,
+            border: outraLei ? '1px solid #95c13d' : '1px solid #ddd',
+            background: outraLei ? '#95c13d' : 'white', color: outraLei ? '#1a1a1a' : '#444',
+          }}
+        >
+          Usam outra lei
+        </button>
+      </div>
+
+      {outraLei ? <OutraLeiLista /> : <ListaDoSalic tipo={tipo} />}
+    </div>
+  )
+}
+
+function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
+  const isMobile = useIsMobile()
+  const { uf, macro, mudar } = useRegiao()
   const info = LISTAS.find((l) => l.tipo === tipo)!
   // a resposta guarda o pedido que a gerou: só é mostrada enquanto o pedido atual for o mesmo
   const [resposta, setResposta] = useState<{ pedido: string; dados: RouanetOportunidades | null; erro: string | null } | null>(null)
@@ -63,25 +109,6 @@ export default function OportunidadesTab() {
 
   return (
     <div>
-      <div role="tablist" aria-label="Listas" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        {LISTAS.map((l) => (
-          <button
-            key={l.tipo}
-            type="button"
-            role="tab"
-            aria-selected={l.tipo === tipo}
-            onClick={() => mudar({ lista: l.tipo })}
-            style={{
-              padding: '7px 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer', fontWeight: 600,
-              border: l.tipo === tipo ? '1px solid #95c13d' : '1px solid #ddd',
-              background: l.tipo === tipo ? '#95c13d' : 'white', color: l.tipo === tipo ? '#1a1a1a' : '#444',
-            }}
-          >
-            {l.rotulo}
-          </button>
-        ))}
-      </div>
-
       <FiltroRegiao uf={uf} macro={macro} mudar={mudar} />
 
       <p style={{ fontSize: 14, color: '#444', margin: '0 0 6px' }}>{info.explica}</p>

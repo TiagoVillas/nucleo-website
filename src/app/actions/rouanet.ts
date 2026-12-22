@@ -5,7 +5,7 @@ import * as rouanet from '@/services/rouanet'
 import type { RouanetFicha, RouanetFilterOptions, RouanetFilters, RouanetListResult, RouanetProjetoDetalhe } from '@/types'
 import { validarHistorico } from '@/utils/rouanet-historico'
 import type { Panorama } from '@/utils/rouanet-panorama'
-import type { RouanetOportunidades } from '@/types'
+import type { RouanetOportunidades, RouanetOutraLei } from '@/types'
 import { cnpjValido, HistoricoVazioRecusado, sanearAndamento, sanearSegmento } from '@/services/rouanet-ficha'
 
 type Falha = { error: string }
@@ -142,4 +142,8 @@ export async function getRouanetOportunidades(tipo: string, filtro: { uf?: strin
     async () => (await rouanet.getOportunidades(tipo, filtro)) ?? recusar('Lista desconhecida.'),
     'Não foi possível carregar a lista.'
   )
+}
+
+export async function getRouanetOutraLei(filtro: { uf?: string; macro?: string; lei?: string }): Promise<RouanetOutraLei | Falha> {
+  return comoAdmin(() => rouanet.getOutraLei(filtro), 'Não foi possível carregar a lista.')
 }

@@ -1,6 +1,7 @@
 // Panorama e oportunidades. Recebem o client por parâmetro (ver rouanet.ts).
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { RouanetOportunidadeRow, RouanetOportunidades, RouanetOportunidadeTipo } from '@/types'
+import type { RouanetOportunidadeRow, RouanetOportunidades, RouanetOportunidadeTipo, RouanetOutraLei, RouanetOutraLeiRow } from '@/types'
+import { ECF_LEIS, type EcfCampo } from '@/utils/rouanet-ecf'
 import { agregarPanorama, type Panorama } from '@/utils/rouanet-panorama'
 
 const TABELA = 'rouanet_companies'
@@ -88,4 +89,53 @@ export async function queryOportunidades(db: SupabaseClient, tipo: unknown, filt
     pct_dezembro: num(r.pct_dezembro),
   }))
   return { tipo: t, rows, total: total.count ?? 0, comHistorico: comHistorico.count ?? 0 }
+}
+
+// ── Usam outra lei de incentivo (Receita Federal) ───────────────────────────
+
+const TABELA_ECF = 'rouanet_outra_lei'
+const ECF_ANO = 2025
+const COLUNAS_ECF = 'cnpj, nome, macro_segmento, segmento, cidade, uf, situacao, crianca, idoso, esporte, audiovisual, pronon, pronas, total'
+
+export type FiltroOutraLei = FiltroRegiao & { lei?: EcfCampo }
+
+export function sanearOutraLei(f: unknown): FiltroOutraLei {
+  const lei = (f && typeof f === 'object' ? (f as Record<string, unknown>).lei : undefined) as unknown
+  return { ...sanearRegiao(f), lei: ECF_LEIS.find((l) => l.campo === lei)?.campo }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function baseEcf(query: any, f: FiltroOutraLei) {
+  let q = query.eq('pessoa_fisica', false)
+  if (f.uf) q = q.eq('uf', f.uf)
+  if (f.macro) q = q.eq('macro_segmento', f.macro)
+  if (f.lei) q = q.gt(f.lei, 0)
+  return q
+}
+
+export async function queryOutraLei(db: SupabaseClient, filtro: unknown): Promise<RouanetOutraLei> {
+  const f = sanearOutraLei(filtro)
+  const [linhas, contagem] = await Promise.all([
+    baseEcf(db.from(TABELA_ECF).select(COLUNAS_ECF), f).order('total', { ascending: false }).order('cnpj').limit(OPORTUNIDADES_LIMITE),
+    baseEcf(db.from(TABELA_ECF).select('cnpj', { count: 'exact', head: true }), f),
+  ])
+  for (const r of [linhas, contagem]) if (r.error) throw new Error(r.error.message)
+  const total = contagem.count ?? 0
+
+  const lotes = Array.from({ length: Math.ceil(total / LOTE) }, (_, i) => i * LOTE)
+  const valores = await Promise.all(
+    lotes.map(async (de) => {
+      const { data, error } = await baseEcf(db.from(TABELA_ECF).select('total'), f).order('cnpj').range(de, de + LOTE - 1)
+      if (error) throw new Error(error.message)
+      return (data ?? []) as { total: number | string }[]
+    })
+  )
+  const somaDeclarada = valores.flat().reduce((s, v) => s + Math.round(Number(v.total) * 100), 0) / 100
+
+  const rows = ((linhas.data ?? []) as Record<string, unknown>[]).map((r) => ({
+    ...(r as unknown as RouanetOutraLeiRow),
+    ...Object.fromEntries(ECF_LEIS.map((l) => [l.campo, Number(r[l.campo])])),
+    total: Number(r.total),
+  })) as RouanetOutraLeiRow[]
+  return { ano: ECF_ANO, rows, total, somaDeclarada }
 }

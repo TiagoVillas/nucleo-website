@@ -33,3 +33,4 @@ import * as panorama from './rouanet-panorama'
 
 export const getPanorama = (filtro: unknown) => panorama.queryPanorama(supabaseAdmin, filtro)
 export const getOportunidades = (tipo: unknown, filtro: unknown) => panorama.queryOportunidades(supabaseAdmin, tipo, filtro)
+export const getOutraLei = (filtro: unknown) => panorama.queryOutraLei(supabaseAdmin, filtro)
