@@ -8,6 +8,7 @@ import { ROUANET_ANDAMENTO_LABEL } from '@/types'
 import type { RouanetOportunidadeRow, RouanetOportunidades, RouanetOportunidadeTipo } from '@/types'
 import { formatarReais } from '@/utils/rouanet-format'
 import FiltroRegiao, { useRegiao } from './FiltroRegiao'
+import LocalEmpresa from './LocalEmpresa'
 import OutraLeiLista from './OutraLeiLista'
 
 const OUTRA_LEI = 'outra_lei'
@@ -138,7 +139,7 @@ function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
               {atual.rows.map((r) => (
                 <div key={r.cnpj} style={{ ...cartao, padding: 12, marginBottom: 0 }}>
                   <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none', fontSize: 14 }}>{r.nome}</Link>
-                  <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{[r.macro_efetivo, r.segmento_efetivo].filter(Boolean).join(' · ') || 'Sem segmento'} · {[r.cidade, r.uf].filter(Boolean).join(' – ') || 'sem local'}</div>
+                  <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{[r.macro_efetivo, r.segmento_efetivo].filter(Boolean).join(' · ') || 'Sem segmento'} · <LocalEmpresa empresa={r} /></div>
                   <div style={{ fontSize: 13, color: '#444', marginTop: 6, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                     {cols.map((c) => <span key={c.titulo}>{c.titulo}: <strong style={{ color: c.cor?.(r) ?? '#1a1a1a' }}>{c.valor(r)}</strong></span>)}
                   </div>
@@ -167,7 +168,7 @@ function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
                       <td style={{ padding: '10px 14px', color: '#444' }}>
                         <div style={{ fontSize: 12, color: '#888' }}>{r.macro_efetivo ?? '—'}</div>{r.segmento_efetivo ?? ''}
                       </td>
-                      <td style={{ padding: '10px 14px', color: '#444' }}>{[r.cidade, r.uf].filter(Boolean).join(' – ') || '—'}</td>
+                      <td style={{ padding: '10px 14px', color: '#444' }}><LocalEmpresa empresa={r} formato="bloco" vazio="—" /></td>
                       {cols.map((c) => (
                         <td key={c.titulo} style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: c.cor?.(r) ?? '#1a1a1a', fontWeight: c.cor ? 600 : 400 }}>{c.valor(r)}</td>
                       ))}

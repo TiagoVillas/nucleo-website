@@ -103,6 +103,9 @@ export type RouanetCompanyRow = {
   segmento_efetivo: string | null
   cidade: string | null
   uf: string | null
+  /** Só para filial com matriz conhecida. */
+  matriz_cidade: string | null
+  matriz_uf: string | null
   variacao_2025: number | null
   andamento: RouanetAndamento
   revisar: boolean
@@ -180,6 +183,9 @@ export type RouanetFicha = {
   cnae_descricao: string | null
   cidade: string | null
   uf: string | null
+  /** Só para filial com matriz conhecida. */
+  matriz_cidade: string | null
+  matriz_uf: string | null
   porte: string | null
   matriz_filial: string | null
   situacao: string | null
@@ -215,6 +221,9 @@ export type RouanetOportunidadeRow = {
   segmento_efetivo: string | null
   cidade: string | null
   uf: string | null
+  /** Só para filial com matriz conhecida. */
+  matriz_cidade: string | null
+  matriz_uf: string | null
   apoio_2025: number
   total_2024: number | null
   total_2025: number | null

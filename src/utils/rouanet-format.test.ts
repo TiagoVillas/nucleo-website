@@ -1,7 +1,7 @@
 // rouanet-format.test.ts
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizarBusca, interpretarBusca, escaparLike, parseValorBR, formatarCnpj, formatarReais } from './rouanet-format'
+import { normalizarBusca, interpretarBusca, escaparLike, parseValorBR, formatarCnpj, formatarReais, cnpjDoEstabelecimento, localDaEmpresa, sedeDaEmpresa } from './rouanet-format'
 
 test('normaliza acento e caixa', () => assert.equal(normalizarBusca('  São  Paulo '), 'SAO PAULO'))
 test('busca por CNPJ com pontuação ou parcial', () => {
@@ -29,4 +29,26 @@ test('ponto sem vírgula só é milhar quando separa grupos de 3 dígitos', () =
   assert.equal(parseValorBR('1.000'), 1000)
   assert.equal(parseValorBR('1.000.000'), 1000000)
   assert.equal(parseValorBR('100.000,5'), 100000.5)
+})
+
+test('CNPJ de um estabelecimento: raiz + ordem + dígitos verificadores', () => {
+  assert.equal(cnpjDoEstabelecimento('78958717', 1), '78958717000138')
+  assert.equal(cnpjDoEstabelecimento('00000000', 1), '00000000000191')
+  assert.equal(cnpjDoEstabelecimento('00907845', 15), '00907845001560')
+})
+test('local da empresa: filial mostra também a cidade da matriz', () => {
+  assert.deepEqual(
+    localDaEmpresa({ cidade: 'Betim', uf: 'MG', matriz_cidade: 'São Paulo', matriz_uf: 'SP' }),
+    { local: 'Betim – MG', matriz: 'São Paulo – SP' }
+  )
+})
+test('local da empresa: matriz não repete a cidade; sem cidade diz "sem local"', () => {
+  assert.deepEqual(localDaEmpresa({ cidade: 'Mandaguari', uf: 'PR', matriz_cidade: null, matriz_uf: null }), { local: 'Mandaguari – PR', matriz: null })
+  assert.deepEqual(localDaEmpresa({ cidade: null, uf: null }), { local: 'sem local', matriz: null })
+})
+
+test('sede: matriz usa a própria cidade; filial usa a da matriz; filial sem matriz conhecida fica vazia', () => {
+  assert.deepEqual(sedeDaEmpresa({ cidade: 'Mandaguari', uf: 'PR', matriz_filial: 'Matriz', matriz_cidade: null, matriz_uf: null }), { cidade: 'Mandaguari', uf: 'PR' })
+  assert.deepEqual(sedeDaEmpresa({ cidade: 'Betim', uf: 'MG', matriz_filial: 'Filial', matriz_cidade: 'São Paulo', matriz_uf: 'SP' }), { cidade: 'São Paulo', uf: 'SP' })
+  assert.deepEqual(sedeDaEmpresa({ cidade: 'Betim', uf: 'MG', matriz_filial: 'Filial', matriz_cidade: null, matriz_uf: null }), { cidade: '', uf: '' })
 })

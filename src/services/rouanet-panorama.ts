@@ -43,7 +43,7 @@ export async function queryPanorama(db: SupabaseClient, filtro: unknown): Promis
 }
 
 const COLUNAS =
-  'cnpj, nome, macro_efetivo, segmento_efetivo, cidade, uf, apoio_2025, total_2024, total_2025, variacao_2025, anos_ativos_4, pct_dezembro, andamento'
+  'cnpj, nome, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, apoio_2025, total_2024, total_2025, variacao_2025, anos_ativos_4, pct_dezembro, andamento'
 
 /**
  * Critério de cada lista. Todas valem só para empresas com histórico carregado

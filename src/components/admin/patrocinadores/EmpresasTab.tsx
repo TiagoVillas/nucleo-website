@@ -19,6 +19,7 @@ import type {
 } from '@/types'
 import { formatarCnpj, formatarReais, parseValorBR } from '@/utils/rouanet-format'
 import { filtrosDaUrl, mesclarFiltros, urlDosFiltros } from '@/utils/rouanet-url'
+import LocalEmpresa from './LocalEmpresa'
 
 const SORT_LABEL: Record<RouanetSort, string> = {
   apoio_desc: 'Maior apoio em 2025',
@@ -296,7 +297,7 @@ export default function EmpresasTab() {
               {resultado.rows.map((r) => (
                 <div key={r.cnpj} style={{ background: 'white', border: '1px solid #e0e0e0', borderRadius: 8, padding: 12 }}>
                   <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none', fontSize: 14 }}>{r.nome}</Link>
-                  <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{formatarCnpj(r.cnpj)} · {[r.cidade, r.uf].filter(Boolean).join(' – ') || 'sem local'}</div>
+                  <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{formatarCnpj(r.cnpj)} · <LocalEmpresa empresa={r} /></div>
                   <div style={{ fontSize: 13, color: '#444', marginTop: 6 }}>{[r.macro_efetivo, r.segmento_efetivo].filter(Boolean).join(' · ') || 'Sem segmento'}</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
                     <strong style={{ fontSize: 15 }}>{formatarReais(r.apoio_2025)}</strong>
@@ -337,7 +338,7 @@ export default function EmpresasTab() {
                           {r.revisar && <span style={{ ...selo('#fff4d6', '#92600a'), marginLeft: 8 }} title="O CNAE pode não refletir o negócio real">revisar</span>}
                         </div>
                       </td>
-                      <td style={{ padding: '10px 14px' }}>{r.cidade ?? '—'}{r.uf ? ` – ${r.uf}` : ''}</td>
+                      <td style={{ padding: '10px 14px' }}><LocalEmpresa empresa={r} formato="bloco" vazio="—" /></td>
                       <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}><Tendencia v={r.variacao_2025} /></td>
                       <td style={{ padding: '10px 14px' }}>
                         <span style={selo(ANDAMENTO_COR[r.andamento].bg, ANDAMENTO_COR[r.andamento].fg)}>{ROUANET_ANDAMENTO_LABEL[r.andamento]}</span>

@@ -57,3 +57,29 @@ export function formatarCnpj(cnpj: string): string {
 export function formatarReais(valor: number): string {
   return 'R$ ' + Math.round(valor).toLocaleString('pt-BR')
 }
+
+/** CNPJ completo de um estabelecimento: raiz de 8 dígitos + ordem (1 = 0001) + dígitos verificadores. */
+export function cnpjDoEstabelecimento(raiz: string, ordem: number): string {
+  const base = `${raiz}${String(ordem).padStart(4, '0')}`
+  const digito = (numeros: string) => {
+    const pesos = numeros.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    const resto = [...numeros].reduce((s, n, i) => s + Number(n) * pesos[i], 0) % 11
+    return resto < 2 ? 0 : 11 - resto
+  }
+  const d1 = digito(base)
+  return `${base}${d1}${digito(`${base}${d1}`)}`
+}
+
+type ComLocal = { cidade: string | null; uf: string | null; matriz_cidade?: string | null; matriz_uf?: string | null }
+
+/** Onde fica o CNPJ que aportou e, quando ele é filial, onde fica a matriz. */
+export function localDaEmpresa(e: ComLocal): { local: string; matriz: string | null } {
+  const junta = (cidade?: string | null, uf?: string | null) => [cidade, uf].filter(Boolean).join(' – ')
+  return { local: junta(e.cidade, e.uf) || 'sem local', matriz: junta(e.matriz_cidade, e.matriz_uf) || null }
+}
+
+/** Cidade e UF da sede (matriz) para a planilha exportada; vazio quando a matriz da filial não é conhecida. */
+export function sedeDaEmpresa(e: ComLocal & { matriz_filial: string | null }): { cidade: string; uf: string } {
+  if (e.matriz_cidade) return { cidade: e.matriz_cidade, uf: e.matriz_uf ?? '' }
+  return e.matriz_filial === 'Matriz' ? { cidade: e.cidade ?? '', uf: e.uf ?? '' } : { cidade: '', uf: '' }
+}

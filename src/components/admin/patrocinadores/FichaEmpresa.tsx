@@ -18,6 +18,7 @@ import { formatarCnpj, formatarReais } from '@/utils/rouanet-format'
 import { CHAVE_FILTROS_LISTA } from '@/utils/rouanet-url'
 import { produtoresQueMaisRecebem, projetosPatrocinados, resumoHistorico } from '@/utils/rouanet-historico'
 import { carregarHistoricoPeloNavegador, ErroExplicado } from './carregar-historico'
+import LocalEmpresa from './LocalEmpresa'
 
 const VERDE = '#95c13d'
 const cartao: React.CSSProperties = { background: 'white', border: '1px solid #e0e0e0', borderRadius: 8, padding: 16, marginBottom: 16 }
@@ -173,7 +174,7 @@ function Cabecalho({ ficha, aoMudar }: { ficha: RouanetFicha; aoMudar: () => Pro
     <div style={{ ...cartao, marginTop: 16 }}>
       <h1 style={{ fontSize: 22, fontWeight: 700, color: '#1a1a1a', margin: '0 0 4px' }}>{ficha.nome}</h1>
       <p style={{ fontSize: 14, color: '#555', margin: '0 0 12px' }}>
-        {formatarCnpj(ficha.cnpj)} · {[ficha.cidade, ficha.uf].filter(Boolean).join(' – ') || 'sem local'}
+        {formatarCnpj(ficha.cnpj)} · <LocalEmpresa empresa={ficha} />
         {' · '}<strong style={{ color: '#1a1a1a' }}>{formatarReais(ficha.apoio_2025)}</strong> via Lei Rouanet em 2025
       </p>
 

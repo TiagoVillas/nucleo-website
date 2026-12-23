@@ -13,7 +13,7 @@ import type {
   RouanetSort,
 } from '@/types'
 import { ROUANET_ANDAMENTO_LABEL } from '@/types'
-import { escaparLike, interpretarBusca } from '@/utils/rouanet-format'
+import { escaparLike, interpretarBusca, sedeDaEmpresa } from '@/utils/rouanet-format'
 import { formatarCnae } from '@/utils/cnae-segmentos'
 
 export const ROUANET_PAGE_SIZE = 50
@@ -21,9 +21,9 @@ const LOTE = 1000 // limite de linhas por requisição do Supabase
 
 const TABELA = 'rouanet_companies'
 const COLUNAS_LISTA =
-  'cnpj, nome, apoio_2025, macro_efetivo, segmento_efetivo, cidade, uf, variacao_2025, andamento, revisar, patrocinou_nucleo'
+  'cnpj, nome, apoio_2025, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, variacao_2025, andamento, revisar, patrocinou_nucleo'
 const COLUNAS_EXPORT =
-  'cnpj, nome, apoio_2025, cnae, cnae_descricao, macro_efetivo, segmento_efetivo, cidade, uf, porte, andamento, revisar, motivo_revisao'
+  'cnpj, nome, apoio_2025, cnae, cnae_descricao, macro_efetivo, segmento_efetivo, cidade, uf, matriz_filial, matriz_cidade, matriz_uf, porte, andamento, revisar, motivo_revisao'
 
 const ANDAMENTOS = Object.keys(ROUANET_ANDAMENTO_LABEL) as RouanetAndamento[]
 const SORTS: RouanetSort[] = ['apoio_desc', 'apoio_asc', 'nome', 'variacao_desc', 'variacao_asc']
@@ -159,6 +159,7 @@ export async function queryRouanetFilterOptions(db: SupabaseClient): Promise<Rou
 type LinhaExport = {
   cnpj: string; nome: string; apoio_2025: number; cnae: string | null; cnae_descricao: string | null
   macro_efetivo: string | null; segmento_efetivo: string | null; cidade: string | null; uf: string | null
+  matriz_filial: string | null; matriz_cidade: string | null; matriz_uf: string | null
   porte: string | null; andamento: RouanetAndamento; revisar: boolean; motivo_revisao: string | null
 }
 
@@ -169,7 +170,7 @@ export async function queryRouanetExportCsv(db: SupabaseClient, filtros: Rouanet
   const linhas = await buscarTudo<LinhaExport>(db, COLUNAS_EXPORT, f, total)
 
   const celula = (v: string | null | undefined) => `"${(v ?? '').replace(/"/g, '""')}"`
-  const cabecalho = ['CNPJ', 'Empresa', 'Apoio 2025', 'CNAE', 'Descrição do CNAE', 'Macro-segmento', 'Segmento', 'Cidade', 'UF', 'Porte', 'Andamento', 'Revisar', 'Motivo da revisão']
+  const cabecalho = ['CNPJ', 'Empresa', 'Apoio 2025', 'CNAE', 'Descrição do CNAE', 'Macro-segmento', 'Segmento', 'Cidade', 'UF', 'Matriz ou filial', 'Cidade da matriz', 'UF da matriz', 'Porte', 'Andamento', 'Revisar', 'Motivo da revisão']
   const corpo = linhas.map((l) =>
     [
       // CNPJ como texto: sem isso o Excel converte para número e corta zeros
@@ -182,6 +183,9 @@ export async function queryRouanetExportCsv(db: SupabaseClient, filtros: Rouanet
       celula(l.segmento_efetivo),
       celula(l.cidade),
       celula(l.uf),
+      celula(l.matriz_filial),
+      celula(sedeDaEmpresa(l).cidade),
+      celula(sedeDaEmpresa(l).uf),
       celula(l.porte),
       celula(ROUANET_ANDAMENTO_LABEL[l.andamento]),
       celula(l.revisar ? 'SIM' : ''),

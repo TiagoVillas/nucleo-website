@@ -35,6 +35,10 @@ function montar() {
   const municipios = new Map(ler('municipios-ibge.csv').map((m) => [`${m.chave}|${m.uf}`, m.nome]))
   const ajustes = new Map(ler('rouanet-ajustes-segmento.csv').map((a) => [a.cnpj, a]))
 
+  // cidade da matriz, só para as filiais: scripts/build-rouanet-matrizes.ts
+  const matrizes = new Map(ler('rouanet-matrizes.csv').filter((m) => m.resultado === 'ok').map((m) => [m.cnpj_raiz, m]))
+  const nomeCidade = (cidade: string, uf: string) => municipios.get(`${chaveCidade(cidade)}|${uf}`) ?? tituloSimples(cidade)
+
   const linhas = ler('rouanet-2025-empresas.csv').map((l) => {
     const semCadastro = !l.razao_social
     const classe = classificarCnae(l.cnae || null)
@@ -50,9 +54,8 @@ function montar() {
     if (!semCadastro && l.situacao && l.situacao !== 'Ativa') motivos.push(`Situação cadastral: ${l.situacao}`)
     if (!semCadastro && !classe) motivos.push('CNAE ausente ou inválido')
 
-    const cidade = l.cidade
-      ? municipios.get(`${chaveCidade(l.cidade)}|${l.uf}`) ?? tituloSimples(l.cidade)
-      : null
+    const cidade = l.cidade ? nomeCidade(l.cidade, l.uf) : null
+    const matriz = l.matriz_filial === 'Filial' ? matrizes.get(l.cnpj.slice(0, 8)) : undefined
 
     return {
       cnpj: l.cnpj,
@@ -66,6 +69,8 @@ function montar() {
       uf: l.uf || null,
       porte: l.porte || null,
       matriz_filial: l.matriz_filial || null,
+      matriz_cidade: matriz ? nomeCidade(matriz.cidade, matriz.uf) : null,
+      matriz_uf: matriz?.uf ?? null,
       situacao: l.situacao || null,
       macro_segmento: classe?.macro ?? null,
       segmento: classe?.segmento ?? null,
@@ -92,6 +97,7 @@ async function main() {
   console.log(`soma apoio_2025: ${soma.toFixed(2)}`)
   console.log(`revisar: ${linhas.filter((l) => l.revisar).length}`)
   console.log(`pessoa_fisica: ${linhas.filter((l) => l.pessoa_fisica).length}`)
+  console.log(`filiais: ${linhas.filter((l) => l.matriz_filial === 'Filial').length} · com matriz conhecida: ${linhas.filter((l) => l.matriz_cidade).length}`)
   console.log(`sem_cadastro: ${linhas.filter((l) => l.sem_cadastro).length}`)
   if (invalidos.length) throw new Error(`${invalidos.length} linha(s) com CNPJ fora do formato de 14 dígitos; corrija o arquivo de entrada.`)
   console.log('por macro-segmento:', [...porMacro].sort((a, b) => b[1] - a[1]).map(([m, n]) => `${m}=${n}`).join(' · '))
