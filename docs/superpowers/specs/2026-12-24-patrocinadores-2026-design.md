@@ -102,3 +102,38 @@ dois arquivos e zera `apoio_2026` de quem saiu de uma versão para a outra.
 
 Converter a planilha final, rodar `build-rouanet-2026.ts`, rodar a carga, trocar
 a data do corte e o nome da lista. Sem migration nova.
+
+## Estado em 24/12/2026
+
+Implementado no PR 11. Migrations rodadas em produção; banco com 7.951 empresas
+(soma de 2025 e de 2026 conferidas com os arquivos). Revisão independente sem
+achados críticos; seis importantes corrigidos:
+
+- A carga zera quem está no banco e saiu dos dois arquivos (antes, uma empresa
+  só de 2026 que saísse da planilha final ficaria com o valor antigo).
+- Busca por nome ou CNPJ, andamento e "patrocinou o Núcleo" acham a empresa em
+  qualquer ano; quem não aportou no ano escolhido aparece "sem aporte".
+- Ao trocar de ano, a lista não mostra dados do ano anterior sob o rótulo novo.
+- "Usam outra lei" deixou de listar 126 empresas que aportaram pela Rouanet em
+  2026 (ficaram 1.695).
+- `load-rouanet-history.ts --ano 2026` alcança as empresas novas.
+- "Outras unidades do grupo", na ficha, mostra os dois anos.
+
+Também: CPF que vinha dentro do nome em 7 linhas das planilhas foi retirado dos
+arquivos e a montagem passou a retirar sempre (`semCpf`).
+
+**Menores adiados**
+
+- Trocar de aba (Empresas → Panorama) não leva o ano escolhido.
+- O aviso da ficha sobre divergência com o MinC só compara 2025.
+- Empresa só de 2026 com histórico carregado pode entrar em "Encolheram em
+  2025" com -100% (aportou em 2024 e não em 2025).
+- Opções de cidade e segmento vêm de todos os anos; algumas não têm empresa no
+  ano escolhido.
+- `?novas=1` sem `ano=2026` na URL é ignorado, mas mostra "Limpar filtros".
+- A faixa de valor continua aplicada ao trocar de ano.
+- Ordenação "mais cresceu vs 2025" compara ano parcial com ano cheio; o aviso
+  de ano em aberto fica no topo da tela, não ao lado da coluna.
+
+**Não verificado:** telas com dados no navegador (depende do login local);
+clique em Exportar CSV; comportamento do "voltar" da ficha com o ano na URL.

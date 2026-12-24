@@ -13,6 +13,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parse } from 'csv-parse/sync'
+import { semCpf } from '../src/utils/rouanet-format'
 
 const BASE_2025 = 'scripts/data/rouanet-2025-empresas.csv'
 const SAIDA = 'scripts/data/rouanet-2026-empresas.csv'
@@ -61,7 +62,7 @@ async function main() {
     const valor = Math.round(Number(l['Apoio Real 2026']) * 100)
     if (!Number.isFinite(valor)) throw new Error(`valor inválido em ${doc}`)
     const atual = porCnpj.get(doc)
-    porCnpj.set(doc, { nome: atual?.nome ?? (l.Incentivador ?? '').trim(), centavos: (atual?.centavos ?? 0) + valor })
+    porCnpj.set(doc, { nome: atual?.nome ?? semCpf(l.Incentivador ?? ''), centavos: (atual?.centavos ?? 0) + valor })
   }
 
   const linhas: Linha[] = [...porCnpj].sort((a, b) => b[1].centavos - a[1].centavos).map(([cnpj, v]) => {

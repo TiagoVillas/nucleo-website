@@ -1,7 +1,7 @@
 // rouanet-format.test.ts
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizarBusca, interpretarBusca, escaparLike, parseValorBR, formatarCnpj, formatarReais, cnpjDoEstabelecimento, localDaEmpresa, sedeDaEmpresa } from './rouanet-format'
+import { normalizarBusca, interpretarBusca, escaparLike, parseValorBR, formatarCnpj, formatarReais, cnpjDoEstabelecimento, localDaEmpresa, sedeDaEmpresa, semCpf } from './rouanet-format'
 
 test('normaliza acento e caixa', () => assert.equal(normalizarBusca('  São  Paulo '), 'SAO PAULO'))
 test('busca por CNPJ com pontuação ou parcial', () => {
@@ -51,4 +51,11 @@ test('sede: matriz usa a própria cidade; filial usa a da matriz; filial sem mat
   assert.deepEqual(sedeDaEmpresa({ cidade: 'Mandaguari', uf: 'PR', matriz_filial: 'Matriz', matriz_cidade: null, matriz_uf: null }), { cidade: 'Mandaguari', uf: 'PR' })
   assert.deepEqual(sedeDaEmpresa({ cidade: 'Betim', uf: 'MG', matriz_filial: 'Filial', matriz_cidade: 'São Paulo', matriz_uf: 'SP' }), { cidade: 'São Paulo', uf: 'SP' })
   assert.deepEqual(sedeDaEmpresa({ cidade: 'Betim', uf: 'MG', matriz_filial: 'Filial', matriz_cidade: null, matriz_uf: null }), { cidade: '', uf: '' })
+})
+
+test('nome vindo da planilha nunca carrega CPF', () => {
+  assert.equal(semCpf('FULANO DE TAL 12345678901'), 'FULANO DE TAL')
+  assert.equal(semCpf('FULANO DE TAL 123.456.789-01'), 'FULANO DE TAL')
+  assert.equal(semCpf('3M DO BRASIL LTDA'), '3M DO BRASIL LTDA')
+  assert.equal(semCpf('POSTO 2000 LTDA'), 'POSTO 2000 LTDA')
 })

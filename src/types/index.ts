@@ -222,7 +222,7 @@ export type RouanetFicha = {
   total_2025: number | null
   doacoes: RouanetDoacao[]
   projetos: RouanetProjetoResumido[]
-  unidadesDoGrupo: { cnpj: string; nome: string; cidade: string | null; uf: string | null; apoio_2025: number }[]
+  unidadesDoGrupo: { cnpj: string; nome: string; cidade: string | null; uf: string | null; apoio_2025: number; apoio_2026: number }[]
 }
 
 // ── Patrocinadores da Lei Rouanet — oportunidades (fase 3) ──────────────────

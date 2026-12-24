@@ -7,6 +7,7 @@ import { validarHistorico } from '@/utils/rouanet-historico'
 import type { Panorama } from '@/utils/rouanet-panorama'
 import type { RouanetOportunidades, RouanetOutraLei } from '@/types'
 import { cnpjValido, HistoricoVazioRecusado, sanearAndamento, sanearSegmento } from '@/services/rouanet-ficha'
+import { anoValido } from '@/utils/rouanet-anos'
 
 type Falha = { error: string }
 
@@ -34,7 +35,7 @@ export async function exportRouanetCompaniesCsv(
   filtros: RouanetFilters
 ): Promise<{ filename: string; csv: string } | Falha> {
   return comoAdmin(
-    async () => ({ filename: 'patrocinadores-rouanet.csv', csv: await rouanet.exportRouanetCompaniesCsv(filtros) }),
+    async () => ({ filename: `patrocinadores-rouanet-${anoValido(filtros?.ano)}.csv`, csv: await rouanet.exportRouanetCompaniesCsv(filtros) }),
     'Não foi possível gerar o arquivo.'
   )
 }

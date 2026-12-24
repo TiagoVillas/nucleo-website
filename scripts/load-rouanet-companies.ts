@@ -14,7 +14,9 @@
  *
  * Cada empresa é uma linha, com o valor de cada ano; zero no ano em que não
  * aparece na planilha. Quem saiu da planilha de 2026 de uma versão para a
- * outra volta a zero, porque a carga sempre envia o valor dos dois anos.
+ * outra volta a zero: a carga envia o valor dos dois anos e, no fim, zera quem
+ * está no banco e não está mais em nenhum arquivo (a linha fica, porque pode
+ * ter andamento e anotações).
  */
 import { config } from 'dotenv'
 config({ path: '.env.local' })
@@ -23,7 +25,7 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'csv-parse/sync'
 import { createClient } from '@supabase/supabase-js'
 import { classificarCnae } from '../src/utils/cnae-segmentos'
-import { normalizarBusca } from '../src/utils/rouanet-format'
+import { normalizarBusca, semCpf } from '../src/utils/rouanet-format'
 
 type Linha = Record<string, string>
 const ler = (arquivo: string): Linha[] =>
@@ -56,7 +58,7 @@ function montar() {
     const classe = classificarCnae(l.cnae || null)
     const ajuste = ajustes.get(l.cnpj)
     const pessoaFisica = l.pessoa_fisica === '1'
-    const nome = (l.razao_social || l.nome_planilha).trim()
+    const nome = semCpf(l.razao_social || l.nome_planilha)
 
     const motivos: string[] = []
     if (semCadastro) motivos.push('Cadastro não encontrado na fonte')
@@ -132,6 +134,21 @@ async function main() {
     process.stdout.write(`\rgravadas ${Math.min(i + 500, validos.length)}/${validos.length}`)
   }
 
+  // quem está no banco e saiu dos dois arquivos: zera os valores, mantém a linha
+  const noArquivo = new Set(validos.map((l) => l.cnpj))
+  const orfaos: string[] = []
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await supabase.from('rouanet_companies').select('cnpj, apoio_2025, apoio_2026').order('cnpj').range(de, de + 999)
+    if (error) throw new Error(error.message)
+    for (const r of data ?? []) if (!noArquivo.has(r.cnpj) && (Number(r.apoio_2025) !== 0 || Number(r.apoio_2026) !== 0)) orfaos.push(r.cnpj)
+    if (!data || data.length < 1000) break
+  }
+  for (let i = 0; i < orfaos.length; i += 200) {
+    const { error } = await supabase.from('rouanet_companies').update({ apoio_2025: 0, apoio_2026: 0 }).in('cnpj', orfaos.slice(i, i + 200))
+    if (error) throw new Error(`zerar órfãos: ${error.message}`)
+  }
+  console.log(`\nfora dos arquivos, zeradas: ${orfaos.length}`)
+
   // ajustes iniciais de segmento: só onde ninguém ajustou ainda
   for (const a of ajustes) {
     const { error: e } = await supabase
@@ -156,7 +173,7 @@ async function main() {
     if (!data || data.length < 1000) break
   }
   console.log(`\nno banco: ${count} linhas · soma 2025 ${(somaBanco / 100).toFixed(2)} · soma 2026 ${(soma2026Banco / 100).toFixed(2)}`)
-  if (count !== linhas.length || somaBanco / 100 !== soma || soma2026Banco / 100 !== soma2026) throw new Error('O banco não bate com os arquivos.')
+  if ((count ?? 0) < linhas.length || somaBanco / 100 !== soma || soma2026Banco / 100 !== soma2026) throw new Error('O banco não bate com os arquivos.')
 }
 
 main().catch((e) => { console.error(e); process.exit(1) })

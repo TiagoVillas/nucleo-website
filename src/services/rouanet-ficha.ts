@@ -65,7 +65,7 @@ export async function queryRouanetFicha(db: SupabaseClient, cnpj: string): Promi
 
   const { data: unidades, error: erroU } = await db
     .from('rouanet_companies')
-    .select('cnpj, nome, cidade, uf, apoio_2025')
+    .select('cnpj, nome, cidade, uf, apoio_2025, apoio_2026')
     .eq('cnpj_raiz', e.cnpj_raiz as string)
     .neq('cnpj', cnpj)
     .eq('pessoa_fisica', false)
@@ -80,7 +80,9 @@ export async function queryRouanetFicha(db: SupabaseClient, cnpj: string): Promi
     total_2025: num(e.total_2025),
     doacoes,
     projetos,
-    unidadesDoGrupo: (unidades ?? []).map((u) => ({ ...u, apoio_2025: Number(u.apoio_2025) })),
+    unidadesDoGrupo: (unidades ?? [])
+      .map((u) => ({ ...u, apoio_2025: Number(u.apoio_2025), apoio_2026: Number(u.apoio_2026) }))
+      .sort((a, b) => Math.max(b.apoio_2025, b.apoio_2026) - Math.max(a.apoio_2025, a.apoio_2026)),
   }
 }
 

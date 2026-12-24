@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sanearFiltros } from './rouanet-queries'
+import { aplicarFiltros, sanearFiltros } from './rouanet-queries'
 
 test('página inválida vira 1', () => {
   assert.equal(sanearFiltros({ page: 0 }).page, 1)
@@ -41,4 +41,22 @@ test('recortes entre os anos só valem no ano em que fazem sentido', () => {
   assert.equal(sanearFiltros({ ano: 2026, sem2026: true }).sem2026, false) // contraditório: 2026 só lista quem aportou
   // @ts-expect-error valor vindo do navegador, fora do tipo
   assert.equal(sanearFiltros({ ano: 2026, soNovas: 'sim' }).soNovas, false)
+})
+
+/** Query falsa: anota cada filtro aplicado. */
+function filtrosAplicados(f: Parameters<typeof sanearFiltros>[0]) {
+  const chamadas: string[] = []
+  const q: Record<string, (...a: unknown[]) => unknown> = {}
+  for (const m of ['eq', 'gt', 'gte', 'lte', 'like']) q[m] = (...a: unknown[]) => { chamadas.push(`${m}(${a.join(',')})`); return q }
+  aplicarFiltros(q, sanearFiltros(f))
+  return chamadas
+}
+test('sem busca, a lista só traz quem aportou no ano escolhido', () => {
+  assert.ok(filtrosAplicados({}).includes('gt(apoio_2025,0)'))
+  assert.ok(filtrosAplicados({ ano: 2026, uf: 'PR' }).includes('gt(apoio_2026,0)'))
+})
+test('busca por nome ou CNPJ, andamento e "patrocinou o Núcleo" acham a empresa em qualquer ano', () => {
+  for (const f of [{ q: 'embraer' }, { q: '07.689.002/0001-89' }, { andamento: 'em_conversa' as const }, { soNucleo: true }]) {
+    assert.ok(!filtrosAplicados(f).some((c) => c.startsWith('gt(apoio_')), JSON.stringify(f))
+  }
 })

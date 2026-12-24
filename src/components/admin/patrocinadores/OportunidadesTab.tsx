@@ -147,7 +147,7 @@ function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
             <strong style={{ color: '#1a1a1a' }}>{atual.total.toLocaleString('pt-BR')}</strong> {atual.total === 1 ? 'empresa' : 'empresas'}
             {atual.total > atual.rows.length && <> (mostrando as {atual.rows.length} primeiras)</>}
             {porPlanilha
-              ? <> · comparação entre as planilhas de 2025 e 2026{ROUANET_PARCIAL ? ` (parcial até ${ROUANET_PARCIAL.ate})` : ''}, todas as empresas.{verTodas && <> <Link href={verTodas} style={{ color: '#3f6212', fontWeight: 600 }}>Ver todas e exportar</Link></>}</>
+              ? <> · comparação entre as planilhas de 2025 e 2026{ROUANET_PARCIAL ? ` (parcial até ${ROUANET_PARCIAL.ate})` : ''}.{verTodas && <> <Link href={verTodas} style={{ color: '#3f6212', fontWeight: 600 }}>Ver todas e exportar</Link></>}</>
               : <> · entre as {atual.comHistorico.toLocaleString('pt-BR')} com histórico de aportes já carregado. Valores por ano: MinC/Salic.</>}
           </p>
 

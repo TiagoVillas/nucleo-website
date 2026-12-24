@@ -62,11 +62,14 @@ type FiltrosSaneados = RouanetFilters & { ano: RouanetAno; todosOsAnos?: boolean
 // O builder do supabase-js muda de tipo genérico a cada select(); os filtros
 // são os mesmos para lista, soma e exportação.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function aplicarFiltros<Q extends { [k: string]: any }>(query: Q, f: FiltrosSaneados): Q {
+export function aplicarFiltros<Q extends { [k: string]: any }>(query: Q, f: FiltrosSaneados): Q {
   const apoio = colunaApoio(f.ano)
-  // só quem aportou no ano escolhido: a tabela guarda zero no ano em que a empresa não aparece
+  // A lista do ano só traz quem aportou nele (a tabela guarda zero no ano em que a
+  // empresa não aparece). Quem procura uma empresa pelo nome, pelo andamento ou
+  // por "patrocinou o Núcleo" quer achá-la em qualquer ano.
+  const procuraEmpresa = !!f.q || !!f.andamento || !!f.soNucleo
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let q: any = f.todosOsAnos ? query : query.gt(apoio, 0)
+  let q: any = f.todosOsAnos || procuraEmpresa ? query : query.gt(apoio, 0)
   if (!f.incluirPF) q = q.eq('pessoa_fisica', false).eq('sem_cadastro', false)
   const busca = f.q ? interpretarBusca(f.q) : null
   if (busca?.tipo === 'cnpj') q = q.like('cnpj', `%${busca.digitos}%`)
@@ -187,7 +190,7 @@ export async function queryRouanetExportCsv(db: SupabaseClient, filtros: Rouanet
 
   const celula = (v: string | null | undefined) => `"${(v ?? '').replace(/"/g, '""')}"`
   const parcial = ROUANET_PARCIAL?.ano === 2026 ? ` (parcial até ${ROUANET_PARCIAL.ate})` : ''
-  const cabecalho = ['CNPJ', 'Empresa', 'Apoio 2025', `Apoio 2026${parcial}`, 'Variação 2026 x 2025', 'CNAE', 'Descrição do CNAE', 'Macro-segmento', 'Segmento', 'Cidade', 'UF', 'Matriz ou filial', 'Cidade da matriz', 'UF da matriz', 'Porte', 'Andamento', 'Revisar', 'Motivo da revisão']
+  const cabecalho = ['CNPJ', 'Empresa', 'Apoio 2025', `Apoio 2026${parcial}`, `Variação 2026${parcial ? ' (parcial)' : ''} x 2025`, 'CNAE', 'Descrição do CNAE', 'Macro-segmento', 'Segmento', 'Cidade', 'UF', 'Matriz ou filial', 'Cidade da matriz', 'UF da matriz', 'Porte', 'Andamento', 'Revisar', 'Motivo da revisão']
   const corpo = linhas.map((l) =>
     [
       // CNPJ como texto: sem isso o Excel converte para número e corta zeros
@@ -195,7 +198,8 @@ export async function queryRouanetExportCsv(db: SupabaseClient, filtros: Rouanet
       celula(l.nome),
       Number(l.apoio_2025).toFixed(2).replace('.', ','),
       Number(l.apoio_2026).toFixed(2).replace('.', ','),
-      l.variacao_2026 === null ? '' : `${(Number(l.variacao_2026) * 100).toFixed(1).replace('.', ',')}%`,
+      // sem aporte em 2026 não é queda de 100% enquanto o ano está aberto: fica em branco
+      l.variacao_2026 === null || Number(l.apoio_2026) === 0 ? '' : `${(Number(l.variacao_2026) * 100).toFixed(1).replace('.', ',')}%`,
       celula(l.cnae ? formatarCnae(l.cnae) : ''),
       celula(l.cnae_descricao),
       celula(l.macro_efetivo),

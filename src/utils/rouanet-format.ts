@@ -83,3 +83,8 @@ export function sedeDaEmpresa(e: ComLocal & { matriz_filial: string | null }): {
   if (e.matriz_cidade) return { cidade: e.matriz_cidade, uf: e.matriz_uf ?? '' }
   return e.matriz_filial === 'Matriz' ? { cidade: e.cidade ?? '', uf: e.uf ?? '' } : { cidade: '', uf: '' }
 }
+
+/** Tira CPF (11 dígitos, com ou sem pontuação) de um nome vindo da planilha: CPF nunca é guardado. */
+export function semCpf(nome: string): string {
+  return nome.replace(/\d{3}\.\d{3}\.\d{3}-\d{2}|(?<!\d)\d{11}(?!\d)/g, '').replace(/\s{2,}/g, ' ').trim()
+}

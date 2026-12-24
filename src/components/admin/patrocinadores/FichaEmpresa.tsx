@@ -123,7 +123,7 @@ export default function FichaEmpresa({ cnpj }: { cnpj: string }) {
             {ficha.unidadesDoGrupo.map((u) => (
               <li key={u.cnpj}>
                 <Link href={`/admin/patrocinadores/${u.cnpj}`} style={{ color: '#1a1a1a', fontWeight: 600 }}>{u.nome}</Link>
-                {' · '}{formatarCnpj(u.cnpj)} · {[u.cidade, u.uf].filter(Boolean).join(' – ') || 'sem local'} · {formatarReais(u.apoio_2025)} em 2025
+                {' · '}{formatarCnpj(u.cnpj)} · {[u.cidade, u.uf].filter(Boolean).join(' – ') || 'sem local'} · {[u.apoio_2025 > 0 && `${formatarReais(u.apoio_2025)} em 2025`, u.apoio_2026 > 0 && `${formatarReais(u.apoio_2026)} em 2026`].filter(Boolean).join(' · ') || 'sem aporte nos dois anos'}
               </li>
             ))}
           </ul>
@@ -287,7 +287,7 @@ function Historico({ ficha, isMobile }: { ficha: RouanetFicha; isMobile: boolean
   if (ficha.doacoes.length === 0) {
     return (
       <div style={{ ...cartao, color: '#555', fontSize: 14 }}>
-        Nenhum aporte desta empresa encontrado no MinC de 2019 em diante. O valor de 2025 que aparece acima veio da planilha.
+        Nenhum aporte desta empresa encontrado no MinC de 2019 em diante. Os valores que aparecem acima vieram das planilhas.
       </div>
     )
   }

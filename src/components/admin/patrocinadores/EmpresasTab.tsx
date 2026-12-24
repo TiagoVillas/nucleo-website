@@ -83,7 +83,9 @@ export default function EmpresasTab() {
   const filtros = useMemo(() => filtrosDaUrl(searchParams.toString()), [searchParams])
 
   const [opcoes, setOpcoes] = useState<RouanetFilterOptions | null>(null)
-  const [resultado, setResultado] = useState<RouanetListResult | null>(null)
+  const [recebido, setResultado] = useState<RouanetListResult | null>(null)
+  // dados de outro ano nunca aparecem sob os rótulos do ano escolhido
+  const resultado = recebido && recebido.ano === (filtros.ano ?? ROUANET_ANO_PADRAO) ? recebido : null
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [exportando, setExportando] = useState(false)
@@ -161,6 +163,8 @@ export default function EmpresasTab() {
   const SORT_LABEL = sortLabel(ano)
   // em 2026 a comparação é entre as duas planilhas; em 2025, pelo histórico do Salic
   const apoioDe = (r: RouanetListResult['rows'][number]) => (ano === 2026 ? r.apoio_2026 : r.apoio_2025)
+  // a busca acha empresas de qualquer ano; quem não aportou no ano escolhido aparece sem valor
+  const valorDe = (r: RouanetListResult['rows'][number]) => (apoioDe(r) > 0 ? formatarReais(apoioDe(r)) : `sem aporte em ${ano}`)
   const variacaoDe = (r: RouanetListResult['rows'][number]) => (ano === 2026 ? r.variacao_2026 : r.variacao_2025)
   const semVariacao = ano === 2026 ? 'Não aportou em 2025' : 'Histórico ainda não carregado'
   const explicaVariacao = ano === 2026
@@ -325,7 +329,7 @@ export default function EmpresasTab() {
                   <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{formatarCnpj(r.cnpj)} · <LocalEmpresa empresa={r} /></div>
                   <div style={{ fontSize: 13, color: '#444', marginTop: 6 }}>{[r.macro_efetivo, r.segmento_efetivo].filter(Boolean).join(' · ') || 'Sem segmento'}</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
-                    <strong style={{ fontSize: 15 }}>{formatarReais(apoioDe(r))}</strong>
+                    <strong style={{ fontSize: 15 }}>{valorDe(r)}</strong>
                     {ano === 2026 && <span style={{ fontSize: 12, color: '#666' }}>{r.apoio_2025 > 0 ? `2025: ${formatarReais(r.apoio_2025)}` : 'nova em 2026'}</span>}
                     <span style={{ fontSize: 12 }}><Tendencia v={variacaoDe(r)} semDado={semVariacao} /></span>
                     <span style={selo(ANDAMENTO_COR[r.andamento].bg, ANDAMENTO_COR[r.andamento].fg)}>{ROUANET_ANDAMENTO_LABEL[r.andamento]}</span>
@@ -357,7 +361,7 @@ export default function EmpresasTab() {
                         {r.patrocinou_nucleo && <span style={{ ...selo('#e3f4d0', '#3f6212'), marginLeft: 8 }}>Núcleo</span>}
                         <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>{formatarCnpj(r.cnpj)}</div>
                       </td>
-                      <td style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{formatarReais(apoioDe(r))}</td>
+                      <td style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{valorDe(r)}</td>
                       {ano === 2026 && (
                         <td style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: '#666' }}>
                           {r.apoio_2025 > 0 ? formatarReais(r.apoio_2025) : <span style={selo('#e6f0ff', '#1d4ed8')}>nova em 2026</span>}
