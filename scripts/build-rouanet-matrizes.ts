@@ -18,7 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parse } from 'csv-parse/sync'
 import { cnpjDoEstabelecimento } from '../src/utils/rouanet-format'
 
-const ENTRADA = 'scripts/data/rouanet-2025-empresas.csv'
+const ENTRADAS = ['scripts/data/rouanet-2025-empresas.csv', 'scripts/data/rouanet-2026-empresas.csv']
 const SAIDA = 'scripts/data/rouanet-matrizes.csv'
 const COLUNAS = ['cnpj_raiz', 'cidade', 'uf', 'resultado']
 type Linha = Record<string, string>
@@ -51,7 +51,7 @@ async function matrizEm(cnpj: string): Promise<{ cidade: string; uf: string } | 
 }
 
 async function main() {
-  const base = ler(ENTRADA)
+  const base = ENTRADAS.flatMap(ler)
   const matrizNaBase = new Map(base.filter((l) => l.matriz_filial === 'Matriz' && l.cidade && l.uf).map((l) => [l.cnpj.slice(0, 8), l]))
   const raizes = [...new Set(base.filter((l) => l.matriz_filial === 'Filial').map((l) => l.cnpj.slice(0, 8)))].sort()
   const feitas = new Map(ler(SAIDA).map((l) => [l.cnpj_raiz, l]))

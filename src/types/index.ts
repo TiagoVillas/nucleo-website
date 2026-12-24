@@ -107,6 +107,10 @@ export type RouanetCompanyRow = {
   matriz_cidade: string | null
   matriz_uf: string | null
   variacao_2025: number | null
+  /** Zero quando a empresa não aportou em 2026 (até a data do corte). */
+  apoio_2026: number
+  /** 2026 contra 2025, pelas planilhas; nulo quando não aportou em 2025. */
+  variacao_2026: number | null
   andamento: RouanetAndamento
   revisar: boolean
   patrocinou_nucleo: boolean
@@ -115,6 +119,8 @@ export type RouanetCompanyRow = {
 export type RouanetSort = 'apoio_desc' | 'apoio_asc' | 'nome' | 'variacao_desc' | 'variacao_asc'
 
 export type RouanetFilters = {
+  /** Ano da planilha que a lista mostra, filtra e ordena. Padrão: 2025. */
+  ano?: import('@/utils/rouanet-anos').RouanetAno
   q?: string
   macro?: string
   segmento?: string
@@ -125,6 +131,10 @@ export type RouanetFilters = {
   andamento?: RouanetAndamento
   soNucleo?: boolean
   incluirPF?: boolean
+  /** Com ano 2026: só quem não aportou em 2025. */
+  soNovas?: boolean
+  /** Com ano 2025: só quem ainda não aportou em 2026. */
+  sem2026?: boolean
   sort?: RouanetSort
   page?: number
 }
@@ -132,7 +142,9 @@ export type RouanetFilters = {
 export type RouanetListResult = {
   rows: RouanetCompanyRow[]
   total: number
+  /** soma do apoio no ano escolhido */
   somaApoio: number
+  ano: import('@/utils/rouanet-anos').RouanetAno
   page: number
   pageSize: number
 }
@@ -179,6 +191,9 @@ export type RouanetFicha = {
   cnpj_raiz: string
   nome: string
   apoio_2025: number
+  /** Zero quando não aportou em 2026 (até a data do corte). */
+  apoio_2026: number
+  grupo_em_2025: boolean
   cnae: string | null
   cnae_descricao: string | null
   cidade: string | null
@@ -212,7 +227,9 @@ export type RouanetFicha = {
 
 // ── Patrocinadores da Lei Rouanet — oportunidades (fase 3) ──────────────────
 
-export type RouanetOportunidadeTipo = 'encolheram' | 'cresceram' | 'novas' | 'fieis' | 'fora_dezembro'
+export type RouanetOportunidadeTipo =
+  | 'encolheram' | 'cresceram' | 'novas' | 'fieis' | 'fora_dezembro' // histórico do Salic, até 2025
+  | 'novas_2026' | 'sem_2026' | 'acima_2025' | 'abaixo_2025' // planilha de 2026 contra a de 2025
 
 export type RouanetOportunidadeRow = {
   cnpj: string
@@ -225,6 +242,10 @@ export type RouanetOportunidadeRow = {
   matriz_cidade: string | null
   matriz_uf: string | null
   apoio_2025: number
+  apoio_2026: number
+  variacao_2026: number | null
+  /** Nova em 2026, mas outro CNPJ do mesmo grupo já aportava em 2025. */
+  grupo_em_2025: boolean
   total_2024: number | null
   total_2025: number | null
   variacao_2025: number | null

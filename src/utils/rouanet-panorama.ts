@@ -1,9 +1,9 @@
-// Panorama da base de 2025: agregações para os gráficos. Sempre sobre
-// `apoio_2025` (o valor da planilha), o único número que existe para todas.
+// Panorama da base: agregações para os gráficos. Sempre sobre o valor da
+// planilha do ano escolhido, o único número que existe para todas.
 
 export type FaixaApoio = { rotulo: string; min: number | null; max: number | null }
 
-/** Faixas de apoio em 2025: `min` exclusivo, `max` inclusivo (a primeira começa em zero). */
+/** Faixas de apoio no ano: `min` exclusivo, `max` inclusivo (a primeira começa em zero). */
 export const FAIXAS_APOIO: FaixaApoio[] = [
   { rotulo: 'até R$ 10 mil', min: null, max: 10_000 },
   { rotulo: 'R$ 10 mil a 50 mil', min: 10_000, max: 50_000 },
@@ -29,7 +29,7 @@ export type Panorama = {
 export const SEM_SEGMENTO = 'Sem segmento'
 export const SEM_UF = 'Sem UF'
 
-type Linha = { macro_efetivo: string | null; segmento_efetivo: string | null; uf: string | null; apoio_2025: number | string }
+type Linha = { macro_efetivo: string | null; segmento_efetivo: string | null; uf: string | null; valor: number | string }
 
 export function agregarPanorama(linhas: Linha[]): Panorama {
   // somas em centavos para não acumular erro de ponto flutuante
@@ -46,7 +46,7 @@ export function agregarPanorama(linhas: Linha[]): Panorama {
   let total = 0
 
   for (const l of linhas) {
-    const valor = Number(l.apoio_2025)
+    const valor = Number(l.valor)
     const centavos = Math.round(valor * 100)
     const macro = l.macro_efetivo ?? SEM_SEGMENTO
     total += centavos

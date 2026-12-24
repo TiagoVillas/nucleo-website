@@ -26,3 +26,19 @@ test('mudar filtro volta para a página 1; trocar de página mantém os filtros'
   const f = filtrosDaUrl('?' + mesclarFiltros('?uf=PR&page=2', { page: 3 }, true))
   assert.equal(f.page, 3); assert.equal(f.uf, 'PR')
 })
+
+test('ano escolhido vai para a URL; 2025 é o padrão e não aparece', () => {
+  assert.equal(urlDosFiltros({ ano: 2026 }), 'ano=2026')
+  assert.equal(urlDosFiltros({ ano: 2025 }), '')
+  assert.equal(filtrosDaUrl('ano=2026').ano, 2026)
+  assert.equal(filtrosDaUrl('ano=1999').ano, 2025)
+  assert.equal(filtrosDaUrl('').ano, 2025)
+})
+
+test('recortes entre os anos: só novas em 2026 e só quem ainda não aportou em 2026', () => {
+  assert.equal(urlDosFiltros({ ano: 2026, soNovas: true }), 'ano=2026&novas=1')
+  assert.equal(filtrosDaUrl('ano=2026&novas=1').soNovas, true)
+  assert.equal(urlDosFiltros({ sem2026: true }), 'sem2026=1')
+  assert.equal(filtrosDaUrl('sem2026=1').sem2026, true)
+  assert.equal(filtrosDaUrl('').soNovas, false)
+})

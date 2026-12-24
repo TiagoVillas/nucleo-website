@@ -19,15 +19,17 @@ import type {
 } from '@/types'
 import { formatarCnpj, formatarReais, parseValorBR } from '@/utils/rouanet-format'
 import { filtrosDaUrl, mesclarFiltros, urlDosFiltros } from '@/utils/rouanet-url'
+import { anoEhParcial, ROUANET_ANO_PADRAO, ROUANET_PARCIAL, rotuloAno, type RouanetAno } from '@/utils/rouanet-anos'
 import LocalEmpresa from './LocalEmpresa'
+import SeletorAno from './SeletorAno'
 
-const SORT_LABEL: Record<RouanetSort, string> = {
-  apoio_desc: 'Maior apoio em 2025',
-  apoio_asc: 'Menor apoio em 2025',
+const sortLabel = (ano: RouanetAno): Record<RouanetSort, string> => ({
+  apoio_desc: `Maior apoio em ${ano}`,
+  apoio_asc: `Menor apoio em ${ano}`,
   nome: 'Nome (A–Z)',
-  variacao_desc: 'Mais cresceu vs 2024',
-  variacao_asc: 'Mais encolheu vs 2024',
-}
+  variacao_desc: `Mais cresceu vs ${ano - 1}`,
+  variacao_asc: `Mais encolheu vs ${ano - 1}`,
+})
 
 const ANDAMENTO_COR: Record<RouanetAndamento, { bg: string; fg: string }> = {
   nao_abordada: { bg: '#f1f1f1', fg: '#777' },
@@ -61,8 +63,8 @@ function abreviarReais(v: number): string {
   return formatarReais(v)
 }
 
-function Tendencia({ v }: { v: number | null }) {
-  if (v === null) return <span style={{ color: '#bbb' }} title="Histórico ainda não carregado">—</span>
+function Tendencia({ v, semDado }: { v: number | null; semDado: string }) {
+  if (v === null) return <span style={{ color: '#bbb' }} title={semDado}>—</span>
   const pct = Math.round(v * 100)
   if (pct === 0) return <span style={{ color: '#777' }}>= 0%</span>
   const subiu = pct > 0
@@ -155,10 +157,21 @@ export default function EmpresasTab() {
     if (v !== (filtros[chave] ?? null)) mudar({ [chave]: v })
   }
 
+  const ano = filtros.ano ?? ROUANET_ANO_PADRAO
+  const SORT_LABEL = sortLabel(ano)
+  // em 2026 a comparação é entre as duas planilhas; em 2025, pelo histórico do Salic
+  const apoioDe = (r: RouanetListResult['rows'][number]) => (ano === 2026 ? r.apoio_2026 : r.apoio_2025)
+  const variacaoDe = (r: RouanetListResult['rows'][number]) => (ano === 2026 ? r.variacao_2026 : r.variacao_2025)
+  const semVariacao = ano === 2026 ? 'Não aportou em 2025' : 'Histórico ainda não carregado'
+  const explicaVariacao = ano === 2026
+    ? `Apoio de 2026${ROUANET_PARCIAL ? ` (até ${ROUANET_PARCIAL.ate})` : ''} sobre o de 2025, pelas planilhas`
+    : 'Variação do apoio de 2025 sobre 2024 (Salic)'
+
   const limpar = () => {
     qEnviado.current = ''
     setBusca(''); setMinTxt(''); setMaxTxt('')
-    window.history.replaceState(null, '', pathname)
+    const resto = urlDosFiltros({ ano })
+    window.history.replaceState(null, '', resto ? `${pathname}?${resto}` : pathname)
   }
 
   const exportar = async () => {
@@ -178,12 +191,13 @@ export default function EmpresasTab() {
 
   const segmentos = opcoes?.macros.find((m) => m.macro === filtros.macro)?.segmentos ?? []
   const cidades = opcoes?.ufs.find((u) => u.uf === filtros.uf)?.cidades ?? []
-  const temFiltro = urlDosFiltros({ ...filtros, page: 1, sort: 'apoio_desc' }) !== ''
+  const temFiltro = urlDosFiltros({ ...filtros, ano: ROUANET_ANO_PADRAO, page: 1, sort: 'apoio_desc' }) !== ''
   const paginas = resultado ? Math.max(1, Math.ceil(resultado.total / resultado.pageSize)) : 1
   const pagina = filtros.page ?? 1
 
   return (
     <div>
+      <SeletorAno ano={ano} mudar={(a) => mudar({ ano: a, soNovas: false, sem2026: false })} />
       {/* ── Filtros ── */}
       <div style={{ background: 'white', border: '1px solid #e0e0e0', borderRadius: 8, padding: 16, marginBottom: 16 }}>
         <div style={{ marginBottom: 12 }}>
@@ -222,7 +236,7 @@ export default function EmpresasTab() {
             </select>
           </div>
           <div>
-            <label style={rotulo} htmlFor="pat-min">Apoio 2025 de (R$)</label>
+            <label style={rotulo} htmlFor="pat-min">Apoio {ano} de (R$)</label>
             <input id="pat-min" style={campo} inputMode="decimal" value={minTxt} placeholder="ex.: 100.000"
               onChange={(e) => setMinTxt(e.target.value)} onBlur={() => aplicarValor('apoioMin', minTxt, setMinTxt)}
               onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
@@ -257,6 +271,17 @@ export default function EmpresasTab() {
             <input type="checkbox" checked={!!filtros.incluirPF} onChange={(e) => mudar({ incluirPF: e.target.checked })} />
             Incluir pessoas físicas (MEI)
           </label>
+          {ano === 2026 ? (
+            <label style={{ fontSize: 13, color: '#444', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input type="checkbox" checked={!!filtros.soNovas} onChange={(e) => mudar({ soNovas: e.target.checked })} />
+              Só novas em 2026 (não aportaram em 2025)
+            </label>
+          ) : (
+            <label style={{ fontSize: 13, color: '#444', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input type="checkbox" checked={!!filtros.sem2026} onChange={(e) => mudar({ sem2026: e.target.checked })} />
+              Só quem ainda não aportou em 2026
+            </label>
+          )}
           <div style={{ marginLeft: isMobile ? 0 : 'auto', display: 'flex', gap: 8 }}>
             {temFiltro && <button type="button" style={botao} onClick={limpar}>Limpar filtros</button>}
             <button type="button" style={{ ...botao, opacity: exportando ? 0.6 : 1 }} disabled={exportando} onClick={exportar}>
@@ -277,7 +302,7 @@ export default function EmpresasTab() {
       {resultado && (
         <p style={{ fontSize: 14, color: '#444', marginBottom: 10 }} aria-live="polite">
           <strong>{resultado.total.toLocaleString('pt-BR')}</strong> {resultado.total === 1 ? 'empresa' : 'empresas'}
-          {' · '}<strong>{abreviarReais(resultado.somaApoio)}</strong> em 2025
+          {' · '}<strong>{abreviarReais(resultado.somaApoio)}</strong> em {rotuloAno(ano)}
         </p>
       )}
 
@@ -300,8 +325,9 @@ export default function EmpresasTab() {
                   <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{formatarCnpj(r.cnpj)} · <LocalEmpresa empresa={r} /></div>
                   <div style={{ fontSize: 13, color: '#444', marginTop: 6 }}>{[r.macro_efetivo, r.segmento_efetivo].filter(Boolean).join(' · ') || 'Sem segmento'}</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
-                    <strong style={{ fontSize: 15 }}>{formatarReais(r.apoio_2025)}</strong>
-                    <span style={{ fontSize: 12 }}><Tendencia v={r.variacao_2025} /></span>
+                    <strong style={{ fontSize: 15 }}>{formatarReais(apoioDe(r))}</strong>
+                    {ano === 2026 && <span style={{ fontSize: 12, color: '#666' }}>{r.apoio_2025 > 0 ? `2025: ${formatarReais(r.apoio_2025)}` : 'nova em 2026'}</span>}
+                    <span style={{ fontSize: 12 }}><Tendencia v={variacaoDe(r)} semDado={semVariacao} /></span>
                     <span style={selo(ANDAMENTO_COR[r.andamento].bg, ANDAMENTO_COR[r.andamento].fg)}>{ROUANET_ANDAMENTO_LABEL[r.andamento]}</span>
                     {r.revisar && <span style={selo('#fff4d6', '#92600a')}>revisar</span>}
                     {r.patrocinou_nucleo && <span style={selo('#e3f4d0', '#3f6212')}>Núcleo</span>}
@@ -315,10 +341,11 @@ export default function EmpresasTab() {
                 <thead>
                   <tr style={{ textAlign: 'left', color: '#666', fontSize: 12, borderBottom: '1px solid #e0e0e0' }}>
                     <th style={{ padding: '10px 14px', fontWeight: 600 }}>Empresa</th>
-                    <th style={{ padding: '10px 14px', fontWeight: 600, textAlign: 'right' }}>Apoio 2025</th>
+                    <th style={{ padding: '10px 14px', fontWeight: 600, textAlign: 'right' }}>Apoio {ano}{anoEhParcial(ano) ? ' (parcial)' : ''}</th>
+                    {ano === 2026 && <th style={{ padding: '10px 14px', fontWeight: 600, textAlign: 'right' }}>Apoio 2025</th>}
                     <th style={{ padding: '10px 14px', fontWeight: 600 }}>Segmento</th>
                     <th style={{ padding: '10px 14px', fontWeight: 600 }}>Cidade / UF</th>
-                    <th style={{ padding: '10px 14px', fontWeight: 600 }} title="Variação do apoio de 2025 sobre 2024 (Salic)">Tendência</th>
+                    <th style={{ padding: '10px 14px', fontWeight: 600 }} title={explicaVariacao}>Tendência</th>
                     <th style={{ padding: '10px 14px', fontWeight: 600 }}>Andamento</th>
                   </tr>
                 </thead>
@@ -330,7 +357,12 @@ export default function EmpresasTab() {
                         {r.patrocinou_nucleo && <span style={{ ...selo('#e3f4d0', '#3f6212'), marginLeft: 8 }}>Núcleo</span>}
                         <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>{formatarCnpj(r.cnpj)}</div>
                       </td>
-                      <td style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{formatarReais(r.apoio_2025)}</td>
+                      <td style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{formatarReais(apoioDe(r))}</td>
+                      {ano === 2026 && (
+                        <td style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: '#666' }}>
+                          {r.apoio_2025 > 0 ? formatarReais(r.apoio_2025) : <span style={selo('#e6f0ff', '#1d4ed8')}>nova em 2026</span>}
+                        </td>
+                      )}
                       <td style={{ padding: '10px 14px' }}>
                         <div style={{ fontSize: 12, color: '#888' }}>{r.macro_efetivo ?? '—'}</div>
                         <div>
@@ -339,7 +371,7 @@ export default function EmpresasTab() {
                         </div>
                       </td>
                       <td style={{ padding: '10px 14px' }}><LocalEmpresa empresa={r} formato="bloco" vazio="—" /></td>
-                      <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}><Tendencia v={r.variacao_2025} /></td>
+                      <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}><Tendencia v={variacaoDe(r)} semDado={semVariacao} /></td>
                       <td style={{ padding: '10px 14px' }}>
                         <span style={selo(ANDAMENTO_COR[r.andamento].bg, ANDAMENTO_COR[r.andamento].fg)}>{ROUANET_ANDAMENTO_LABEL[r.andamento]}</span>
                       </td>

@@ -8,7 +8,7 @@ import type { SalicDoacao, SalicProjeto } from '@/lib/salic'
 
 const LOTE = 1000
 const COLUNAS_FICHA =
-  'cnpj, cnpj_raiz, nome, apoio_2025, cnae, cnae_descricao, cidade, uf, matriz_cidade, matriz_uf, porte, matriz_filial, situacao, ' +
+  'cnpj, cnpj_raiz, nome, apoio_2025, apoio_2026, grupo_em_2025, cnae, cnae_descricao, cidade, uf, matriz_cidade, matriz_uf, porte, matriz_filial, situacao, ' +
   'macro_segmento, segmento, macro_ajuste, segmento_ajuste, macro_efetivo, segmento_efetivo, revisar, motivo_revisao, ' +
   'pessoa_fisica, sem_cadastro, patrocinou_nucleo, andamento, notas, andamento_atualizado_em, historico_carregado_em, total_2025'
 // Sem resumo, situação e locais: numa empresa com milhares de projetos eles
@@ -76,6 +76,7 @@ export async function queryRouanetFicha(db: SupabaseClient, cnpj: string): Promi
   return {
     ...(e as unknown as RouanetFicha),
     apoio_2025: Number(e.apoio_2025),
+    apoio_2026: Number(e.apoio_2026),
     total_2025: num(e.total_2025),
     doacoes,
     projetos,

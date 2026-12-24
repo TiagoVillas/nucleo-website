@@ -26,3 +26,19 @@ test('pessoas físicas ficam fora a não ser que se peça explicitamente', () =>
   assert.equal(sanearFiltros({ incluirPF: 'true' }).incluirPF, false)
   assert.equal(sanearFiltros({ incluirPF: true }).incluirPF, true)
 })
+
+test('ano fora da lista vira 2025', () => {
+  assert.equal(sanearFiltros({}).ano, 2025)
+  assert.equal(sanearFiltros({ ano: 2026 }).ano, 2026)
+  // @ts-expect-error valor vindo do navegador, fora do tipo
+  assert.equal(sanearFiltros({ ano: 'apoio_2026' }).ano, 2025)
+})
+
+test('recortes entre os anos só valem no ano em que fazem sentido', () => {
+  assert.equal(sanearFiltros({ ano: 2026, soNovas: true }).soNovas, true)
+  assert.equal(sanearFiltros({ ano: 2025, soNovas: true }).soNovas, false) // toda empresa de 2025 "não é nova"
+  assert.equal(sanearFiltros({ ano: 2025, sem2026: true }).sem2026, true)
+  assert.equal(sanearFiltros({ ano: 2026, sem2026: true }).sem2026, false) // contraditório: 2026 só lista quem aportou
+  // @ts-expect-error valor vindo do navegador, fora do tipo
+  assert.equal(sanearFiltros({ ano: 2026, soNovas: 'sim' }).soNovas, false)
+})

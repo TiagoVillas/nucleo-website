@@ -1,4 +1,5 @@
 import type { RouanetAndamento, RouanetFilters, RouanetSort } from '@/types'
+import { anoValido, ROUANET_ANO_PADRAO } from './rouanet-anos'
 
 // Os filtros da lista de patrocinadores vivem na URL (para o "voltar" da ficha
 // manter a lista onde estava). Estas funções são a única tradução filtros ↔ URL.
@@ -10,6 +11,7 @@ export function filtrosDaUrl(search: string): RouanetFilters {
     return v && Number.isFinite(Number(v)) ? Number(v) : null
   }
   return {
+    ano: anoValido(sp.get('ano')),
     q: sp.get('q') ?? '',
     macro: sp.get('macro') ?? '',
     segmento: sp.get('segmento') ?? '',
@@ -20,6 +22,8 @@ export function filtrosDaUrl(search: string): RouanetFilters {
     andamento: (sp.get('andamento') as RouanetAndamento) || undefined,
     soNucleo: sp.get('nucleo') === '1',
     incluirPF: sp.get('pf') === '1',
+    soNovas: sp.get('novas') === '1',
+    sem2026: sp.get('sem2026') === '1',
     sort: (sp.get('sort') as RouanetSort) || 'apoio_desc',
     page: Math.max(1, Math.trunc(Number(sp.get('page')) || 1)),
   }
@@ -27,6 +31,7 @@ export function filtrosDaUrl(search: string): RouanetFilters {
 
 export function urlDosFiltros(f: RouanetFilters): string {
   const sp = new URLSearchParams()
+  if (f.ano && f.ano !== ROUANET_ANO_PADRAO) sp.set('ano', String(f.ano))
   if (f.q) sp.set('q', f.q)
   if (f.macro) sp.set('macro', f.macro)
   if (f.segmento) sp.set('segmento', f.segmento)
@@ -37,6 +42,8 @@ export function urlDosFiltros(f: RouanetFilters): string {
   if (f.andamento) sp.set('andamento', f.andamento)
   if (f.soNucleo) sp.set('nucleo', '1')
   if (f.incluirPF) sp.set('pf', '1')
+  if (f.soNovas) sp.set('novas', '1')
+  if (f.sem2026) sp.set('sem2026', '1')
   if (f.sort && f.sort !== 'apoio_desc') sp.set('sort', f.sort)
   if (f.page && f.page > 1) sp.set('page', String(f.page))
   return sp.toString()

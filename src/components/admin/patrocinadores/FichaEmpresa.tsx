@@ -19,6 +19,7 @@ import { CHAVE_FILTROS_LISTA } from '@/utils/rouanet-url'
 import { produtoresQueMaisRecebem, projetosPatrocinados, resumoHistorico } from '@/utils/rouanet-historico'
 import { carregarHistoricoPeloNavegador, ErroExplicado } from './carregar-historico'
 import LocalEmpresa from './LocalEmpresa'
+import { rotuloAno } from '@/utils/rouanet-anos'
 
 const VERDE = '#95c13d'
 const cartao: React.CSSProperties = { background: 'white', border: '1px solid #e0e0e0', borderRadius: 8, padding: 16, marginBottom: 16 }
@@ -175,7 +176,16 @@ function Cabecalho({ ficha, aoMudar }: { ficha: RouanetFicha; aoMudar: () => Pro
       <h1 style={{ fontSize: 22, fontWeight: 700, color: '#1a1a1a', margin: '0 0 4px' }}>{ficha.nome}</h1>
       <p style={{ fontSize: 14, color: '#555', margin: '0 0 12px' }}>
         {formatarCnpj(ficha.cnpj)} · <LocalEmpresa empresa={ficha} />
-        {' · '}<strong style={{ color: '#1a1a1a' }}>{formatarReais(ficha.apoio_2025)}</strong> via Lei Rouanet em 2025
+      </p>
+      <p style={{ fontSize: 14, color: '#555', margin: '0 0 12px' }}>
+        Via Lei Rouanet:{' '}
+        2025 <strong style={{ color: '#1a1a1a' }}>{ficha.apoio_2025 > 0 ? formatarReais(ficha.apoio_2025) : 'sem aporte'}</strong>
+        {' · '}{rotuloAno(2026)} <strong style={{ color: '#1a1a1a' }}>{ficha.apoio_2026 > 0 ? formatarReais(ficha.apoio_2026) : 'sem aporte'}</strong>
+        {ficha.apoio_2025 === 0 && ficha.apoio_2026 > 0 && (
+          <span style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, background: '#e6f0ff', color: '#1d4ed8' }}>
+            nova em 2026{ficha.grupo_em_2025 ? ' (grupo já aportava em 2025)' : ''}
+          </span>
+        )}
       </p>
 
       <p style={{ fontSize: 14, color: '#1a1a1a', margin: '0 0 4px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

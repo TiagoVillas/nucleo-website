@@ -6,7 +6,9 @@ import { getRouanetPanorama } from '@/app/actions/rouanet'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { formatarReais } from '@/utils/rouanet-format'
 import { SEM_SEGMENTO, SEM_UF, type Barra, type Panorama } from '@/utils/rouanet-panorama'
+import { anoValido, ROUANET_ANO_PADRAO, rotuloAno } from '@/utils/rouanet-anos'
 import FiltroRegiao, { useRegiao } from './FiltroRegiao'
+import SeletorAno from './SeletorAno'
 
 const cartao: React.CSSProperties = { background: 'white', border: '1px solid #e0e0e0', borderRadius: 8, padding: 16, marginBottom: 16 }
 const titulo: React.CSSProperties = { fontSize: 15, fontWeight: 700, color: '#1a1a1a', margin: '0 0 4px' }
@@ -61,19 +63,21 @@ function Barras({ itens, total, href, isMobile, limite }: {
 
 export default function PanoramaTab() {
   const isMobile = useIsMobile()
-  const { uf, macro, mudar } = useRegiao()
+  const { uf, macro, mudar, sp } = useRegiao()
+  const ano = anoValido(sp.get('ano'))
+  const anoUrl = ano === ROUANET_ANO_PADRAO ? undefined : String(ano)
   // a resposta guarda o pedido que a gerou: só é mostrada enquanto o pedido atual for o mesmo
   const [resposta, setResposta] = useState<{ pedido: string; dados: Panorama | null; erro: string | null } | null>(null)
   const [tentativa, setTentativa] = useState(0)
 
-  const pedido = `${uf}|${macro}|${tentativa}`
+  const pedido = `${ano}|${uf}|${macro}|${tentativa}`
   const carregando = resposta?.pedido !== pedido
   const dados = carregando ? null : resposta.dados
   const erro = carregando ? null : resposta.erro
 
   useEffect(() => {
     let vivo = true
-    getRouanetPanorama({ uf, macro })
+    getRouanetPanorama({ uf, macro, ano })
       .then((r) => {
         if (!vivo) return
         setResposta('error' in r ? { pedido, dados: null, erro: r.error } : { pedido, dados: r, erro: null })
@@ -82,12 +86,13 @@ export default function PanoramaTab() {
         if (vivo) setResposta({ pedido, dados: null, erro: 'Não foi possível carregar. Confira a conexão e tente de novo.' })
       })
     return () => { vivo = false }
-  }, [uf, macro, tentativa, pedido])
+  }, [ano, uf, macro, tentativa, pedido])
 
   const semChave = (chave: string) => chave === SEM_SEGMENTO || chave === SEM_UF
 
   return (
     <div>
+      <SeletorAno ano={ano} mudar={(a) => mudar({ ano: a === ROUANET_ANO_PADRAO ? '' : String(a) })} />
       <FiltroRegiao uf={uf} macro={macro} mudar={mudar} />
 
       {erro && (
@@ -100,7 +105,7 @@ export default function PanoramaTab() {
       {dados && (
         <div>
           <p style={{ fontSize: 14, color: '#444', marginBottom: 12 }} aria-live="polite">
-            <strong>{dados.empresas.toLocaleString('pt-BR')}</strong> empresas · <strong>{compacto(dados.valor)}</strong> via Lei Rouanet em 2025
+            <strong>{dados.empresas.toLocaleString('pt-BR')}</strong> empresas · <strong>{compacto(dados.valor)}</strong> via Lei Rouanet em {rotuloAno(ano)}
             {(uf || macro) && <> · recorte: {[uf, macro].filter(Boolean).join(' · ')}</>}
           </p>
 
@@ -108,7 +113,7 @@ export default function PanoramaTab() {
             <div style={cartao}>
               <h2 style={titulo}>Por macro-segmento</h2>
               <p style={legenda}>De que setores vem o dinheiro. Clique num nome para ver os segmentos dele.</p>
-              <Barras itens={dados.porMacro} total={dados.valor} isMobile={isMobile} href={(b) => (semChave(b.chave) ? null : `/admin/patrocinadores?${new URLSearchParams({ aba: 'panorama', ...(uf ? { uf } : {}), macro: b.chave })}`)} />
+              <Barras itens={dados.porMacro} total={dados.valor} isMobile={isMobile} href={(b) => (semChave(b.chave) ? null : `/admin/patrocinadores?${new URLSearchParams({ aba: 'panorama', ...(anoUrl ? { ano: anoUrl } : {}), ...(uf ? { uf } : {}), macro: b.chave })}`)} />
             </div>
           )}
 
@@ -116,7 +121,7 @@ export default function PanoramaTab() {
             <div style={cartao}>
               <h2 style={titulo}>Segmentos de {macro}</h2>
               <p style={legenda}>Clique num segmento para abrir a lista das empresas dele.</p>
-              <Barras itens={dados.porSegmento} total={dados.valor} isMobile={isMobile} limite={15} href={(b) => (semChave(b.chave) ? null : lista({ macro, segmento: b.chave, uf }))} />
+              <Barras itens={dados.porSegmento} total={dados.valor} isMobile={isMobile} limite={15} href={(b) => (semChave(b.chave) ? null : lista({ ano: anoUrl,  macro, segmento: b.chave, uf }))} />
             </div>
           )}
 
@@ -124,12 +129,12 @@ export default function PanoramaTab() {
             <div style={cartao}>
               <h2 style={titulo}>Por estado</h2>
               <p style={legenda}>Estado da sede da empresa. Clique para abrir a lista.</p>
-              <Barras itens={dados.porUf} total={dados.valor} isMobile={isMobile} limite={10} href={(b) => (semChave(b.chave) ? null : lista({ uf: b.chave, macro }))} />
+              <Barras itens={dados.porUf} total={dados.valor} isMobile={isMobile} limite={10} href={(b) => (semChave(b.chave) ? null : lista({ ano: anoUrl,  uf: b.chave, macro }))} />
             </div>
           )}
 
           <div style={cartao}>
-            <h2 style={titulo}>Por tamanho do apoio em 2025</h2>
+            <h2 style={titulo}>Por tamanho do apoio em {ano}</h2>
             <p style={legenda}>Quantas empresas dão quanto. Clique para abrir a lista da faixa.</p>
             <Barras
               itens={dados.porFaixa}
@@ -138,7 +143,7 @@ export default function PanoramaTab() {
               href={(b) => {
                 const f = dados.porFaixa.find((x) => x.chave === b.chave)?.faixa
                 // `min` da faixa é exclusivo; a lista filtra com "maior ou igual"
-                return lista({ uf, macro, min: f?.min != null ? String(f.min + 0.01) : undefined, max: f?.max != null ? String(f.max) : undefined })
+                return lista({ ano: anoUrl,  uf, macro, min: f?.min != null ? String(f.min + 0.01) : undefined, max: f?.max != null ? String(f.max) : undefined })
               }}
             />
           </div>

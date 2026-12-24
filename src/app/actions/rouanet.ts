@@ -34,7 +34,7 @@ export async function exportRouanetCompaniesCsv(
   filtros: RouanetFilters
 ): Promise<{ filename: string; csv: string } | Falha> {
   return comoAdmin(
-    async () => ({ filename: 'patrocinadores-rouanet-2025.csv', csv: await rouanet.exportRouanetCompaniesCsv(filtros) }),
+    async () => ({ filename: 'patrocinadores-rouanet.csv', csv: await rouanet.exportRouanetCompaniesCsv(filtros) }),
     'Não foi possível gerar o arquivo.'
   )
 }
@@ -133,7 +133,7 @@ export async function getRouanetProjectDetails(pronac: string): Promise<RouanetP
 
 // ── Panorama e oportunidades ────────────────────────────────────────────────
 
-export async function getRouanetPanorama(filtro: { uf?: string; macro?: string }): Promise<Panorama | Falha> {
+export async function getRouanetPanorama(filtro: { uf?: string; macro?: string; ano?: number }): Promise<Panorama | Falha> {
   return comoAdmin(() => rouanet.getPanorama(filtro), 'Não foi possível carregar o panorama.')
 }
 
