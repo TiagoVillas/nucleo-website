@@ -13,17 +13,18 @@ import type {
   RouanetSort,
 } from '@/types'
 import { ROUANET_ANDAMENTO_LABEL } from '@/types'
-import { escaparLike, interpretarBusca } from '@/utils/rouanet-format'
+import { escaparLike, interpretarBusca, sedeDaEmpresa } from '@/utils/rouanet-format'
 import { formatarCnae } from '@/utils/cnae-segmentos'
+import { anoValido, colunaApoio, colunaVariacao, ROUANET_PARCIAL, type RouanetAno } from '@/utils/rouanet-anos'
 
 export const ROUANET_PAGE_SIZE = 50
 const LOTE = 1000 // limite de linhas por requisição do Supabase
 
 const TABELA = 'rouanet_companies'
 const COLUNAS_LISTA =
-  'cnpj, nome, apoio_2025, macro_efetivo, segmento_efetivo, cidade, uf, variacao_2025, andamento, revisar, patrocinou_nucleo'
+  'cnpj, nome, apoio_2025, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, variacao_2025, apoio_2026, variacao_2026, andamento, revisar, patrocinou_nucleo'
 const COLUNAS_EXPORT =
-  'cnpj, nome, apoio_2025, cnae, cnae_descricao, macro_efetivo, segmento_efetivo, cidade, uf, porte, andamento, revisar, motivo_revisao'
+  'cnpj, nome, apoio_2025, apoio_2026, variacao_2026, cnae, cnae_descricao, macro_efetivo, segmento_efetivo, cidade, uf, matriz_filial, matriz_cidade, matriz_uf, porte, andamento, revisar, motivo_revisao'
 
 const ANDAMENTOS = Object.keys(ROUANET_ANDAMENTO_LABEL) as RouanetAndamento[]
 const SORTS: RouanetSort[] = ['apoio_desc', 'apoio_asc', 'nome', 'variacao_desc', 'variacao_asc']
@@ -32,10 +33,12 @@ const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slic
 const numero = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null)
 
 /** Filtros chegam do navegador: nunca confiar no formato. */
-export function sanearFiltros(f: RouanetFilters | null | undefined): Required<Pick<RouanetFilters, 'sort' | 'page'>> & RouanetFilters {
+export function sanearFiltros(f: RouanetFilters | null | undefined): Required<Pick<RouanetFilters, 'sort' | 'page' | 'ano'>> & RouanetFilters {
   const bruto = f ?? {}
   const pagina = typeof bruto.page === 'number' && Number.isInteger(bruto.page) && bruto.page >= 1 ? bruto.page : 1
+  const ano = anoValido(bruto.ano)
   return {
+    ano,
     q: texto(bruto.q),
     macro: texto(bruto.macro),
     segmento: texto(bruto.segmento),
@@ -46,17 +49,27 @@ export function sanearFiltros(f: RouanetFilters | null | undefined): Required<Pi
     andamento: ANDAMENTOS.includes(bruto.andamento as RouanetAndamento) ? bruto.andamento : undefined,
     soNucleo: bruto.soNucleo === true,
     incluirPF: bruto.incluirPF === true,
+    soNovas: ano === 2026 && bruto.soNovas === true,
+    sem2026: ano === 2025 && bruto.sem2026 === true,
     sort: SORTS.includes(bruto.sort as RouanetSort) ? (bruto.sort as RouanetSort) : 'apoio_desc',
     page: pagina,
   }
 }
 
+/** `todosOsAnos` é só de uso interno (opções dos filtros); nunca vem do navegador. */
+type FiltrosSaneados = RouanetFilters & { ano: RouanetAno; todosOsAnos?: boolean }
+
 // O builder do supabase-js muda de tipo genérico a cada select(); os filtros
 // são os mesmos para lista, soma e exportação.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function aplicarFiltros<Q extends { [k: string]: any }>(query: Q, f: RouanetFilters): Q {
+export function aplicarFiltros<Q extends { [k: string]: any }>(query: Q, f: FiltrosSaneados): Q {
+  const apoio = colunaApoio(f.ano)
+  // A lista do ano só traz quem aportou nele (a tabela guarda zero no ano em que a
+  // empresa não aparece). Quem procura uma empresa pelo nome, pelo andamento ou
+  // por "patrocinou o Núcleo" quer achá-la em qualquer ano.
+  const procuraEmpresa = !!f.q || !!f.andamento || !!f.soNucleo
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let q: any = query
+  let q: any = f.todosOsAnos || procuraEmpresa ? query : query.gt(apoio, 0)
   if (!f.incluirPF) q = q.eq('pessoa_fisica', false).eq('sem_cadastro', false)
   const busca = f.q ? interpretarBusca(f.q) : null
   if (busca?.tipo === 'cnpj') q = q.like('cnpj', `%${busca.digitos}%`)
@@ -65,22 +78,24 @@ function aplicarFiltros<Q extends { [k: string]: any }>(query: Q, f: RouanetFilt
   if (f.segmento) q = q.eq('segmento_efetivo', f.segmento)
   if (f.uf) q = q.eq('uf', f.uf)
   if (f.cidade) q = q.eq('cidade', f.cidade)
-  if (f.apoioMin != null) q = q.gte('apoio_2025', f.apoioMin)
-  if (f.apoioMax != null) q = q.lte('apoio_2025', f.apoioMax)
+  if (f.apoioMin != null) q = q.gte(apoio, f.apoioMin)
+  if (f.apoioMax != null) q = q.lte(apoio, f.apoioMax)
   if (f.andamento) q = q.eq('andamento', f.andamento)
   if (f.soNucleo) q = q.eq('patrocinou_nucleo', true)
+  if (f.soNovas) q = q.eq('apoio_2025', 0)
+  if (f.sem2026) q = q.eq('apoio_2026', 0)
   return q
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function aplicarOrdem<Q extends { [k: string]: any }>(query: Q, sort: RouanetSort): Q {
+function aplicarOrdem<Q extends { [k: string]: any }>(query: Q, sort: RouanetSort, ano: RouanetAno): Q {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let q: any = query
-  if (sort === 'apoio_desc') q = q.order('apoio_2025', { ascending: false })
-  if (sort === 'apoio_asc') q = q.order('apoio_2025', { ascending: true })
+  if (sort === 'apoio_desc') q = q.order(colunaApoio(ano), { ascending: false })
+  if (sort === 'apoio_asc') q = q.order(colunaApoio(ano), { ascending: true })
   if (sort === 'nome') q = q.order('nome_busca', { ascending: true })
-  if (sort === 'variacao_desc') q = q.order('variacao_2025', { ascending: false, nullsFirst: false })
-  if (sort === 'variacao_asc') q = q.order('variacao_2025', { ascending: true, nullsFirst: false })
+  if (sort === 'variacao_desc') q = q.order(colunaVariacao(ano), { ascending: false, nullsFirst: false })
+  if (sort === 'variacao_asc') q = q.order(colunaVariacao(ano), { ascending: true, nullsFirst: false })
   return q.order('cnpj', { ascending: true }) // desempate estável para a paginação
 }
 
@@ -88,13 +103,13 @@ function aplicarOrdem<Q extends { [k: string]: any }>(query: Q, sort: RouanetSor
 async function buscarTudo<T>(
   db: SupabaseClient,
   colunas: string,
-  f: RouanetFilters & { sort: RouanetSort },
+  f: FiltrosSaneados & { sort: RouanetSort },
   total: number
 ): Promise<T[]> {
   const lotes = Array.from({ length: Math.ceil(total / LOTE) }, (_, i) => i * LOTE)
   const partes = await Promise.all(
     lotes.map(async (de) => {
-      const { data, error } = await aplicarOrdem(aplicarFiltros(db.from(TABELA).select(colunas), f), f.sort).range(de, de + LOTE - 1)
+      const { data, error } = await aplicarOrdem(aplicarFiltros(db.from(TABELA).select(colunas), f), f.sort, f.ano).range(de, de + LOTE - 1)
       if (error) throw new Error(error.message)
       return (data ?? []) as T[]
     })
@@ -102,7 +117,7 @@ async function buscarTudo<T>(
   return partes.flat()
 }
 
-async function contar(db: SupabaseClient, f: RouanetFilters): Promise<number> {
+async function contar(db: SupabaseClient, f: FiltrosSaneados): Promise<number> {
   const { count, error } = await aplicarFiltros(db.from(TABELA).select('cnpj', { count: 'exact', head: true }), f)
   if (error) throw new Error(error.message)
   return count ?? 0
@@ -114,24 +129,28 @@ export async function queryRouanetCompanies(db: SupabaseClient, filtros: Rouanet
 
   const [total, pagina] = await Promise.all([
     contar(db, f),
-    aplicarOrdem(aplicarFiltros(db.from(TABELA).select(COLUNAS_LISTA), f), f.sort).range(de, de + ROUANET_PAGE_SIZE - 1),
+    aplicarOrdem(aplicarFiltros(db.from(TABELA).select(COLUNAS_LISTA), f), f.sort, f.ano).range(de, de + ROUANET_PAGE_SIZE - 1),
   ])
   if (pagina.error) throw new Error(pagina.error.message)
 
-  const valores = await buscarTudo<{ apoio_2025: number }>(db, 'apoio_2025', f, total)
+  const apoio = colunaApoio(f.ano)
+  const valores = await buscarTudo<Record<string, number>>(db, apoio, f, total)
   // soma em centavos para não acumular erro de ponto flutuante
-  const somaApoio = valores.reduce((s, v) => s + Math.round(Number(v.apoio_2025) * 100), 0) / 100
+  const somaApoio = valores.reduce((s, v) => s + Math.round(Number(v[apoio]) * 100), 0) / 100
 
   const rows = ((pagina.data ?? []) as unknown as RouanetCompanyRow[]).map((r) => ({
     ...r,
     apoio_2025: Number(r.apoio_2025),
     variacao_2025: r.variacao_2025 === null ? null : Number(r.variacao_2025),
+    apoio_2026: Number(r.apoio_2026),
+    variacao_2026: r.variacao_2026 === null ? null : Number(r.variacao_2026),
   }))
-  return { rows, total, somaApoio, page: f.page, pageSize: ROUANET_PAGE_SIZE }
+  return { rows, total, somaApoio, ano: f.ano, page: f.page, pageSize: ROUANET_PAGE_SIZE }
 }
 
 export async function queryRouanetFilterOptions(db: SupabaseClient): Promise<RouanetFilterOptions> {
-  const f = sanearFiltros({ sort: 'apoio_desc' })
+  // opções dos filtros: de todas as empresas, de qualquer ano
+  const f = { ...sanearFiltros({ sort: 'apoio_desc' }), todosOsAnos: true }
   const total = await contar(db, f)
   const linhas = await buscarTudo<{ macro_efetivo: string | null; segmento_efetivo: string | null; uf: string | null; cidade: string | null }>(
     db, 'macro_efetivo, segmento_efetivo, uf, cidade', f, total
@@ -157,8 +176,9 @@ export async function queryRouanetFilterOptions(db: SupabaseClient): Promise<Rou
 }
 
 type LinhaExport = {
-  cnpj: string; nome: string; apoio_2025: number; cnae: string | null; cnae_descricao: string | null
+  cnpj: string; nome: string; apoio_2025: number; apoio_2026: number; variacao_2026: number | null; cnae: string | null; cnae_descricao: string | null
   macro_efetivo: string | null; segmento_efetivo: string | null; cidade: string | null; uf: string | null
+  matriz_filial: string | null; matriz_cidade: string | null; matriz_uf: string | null
   porte: string | null; andamento: RouanetAndamento; revisar: boolean; motivo_revisao: string | null
 }
 
@@ -169,19 +189,26 @@ export async function queryRouanetExportCsv(db: SupabaseClient, filtros: Rouanet
   const linhas = await buscarTudo<LinhaExport>(db, COLUNAS_EXPORT, f, total)
 
   const celula = (v: string | null | undefined) => `"${(v ?? '').replace(/"/g, '""')}"`
-  const cabecalho = ['CNPJ', 'Empresa', 'Apoio 2025', 'CNAE', 'Descrição do CNAE', 'Macro-segmento', 'Segmento', 'Cidade', 'UF', 'Porte', 'Andamento', 'Revisar', 'Motivo da revisão']
+  const parcial = ROUANET_PARCIAL?.ano === 2026 ? ` (parcial até ${ROUANET_PARCIAL.ate})` : ''
+  const cabecalho = ['CNPJ', 'Empresa', 'Apoio 2025', `Apoio 2026${parcial}`, `Variação 2026${parcial ? ' (parcial)' : ''} x 2025`, 'CNAE', 'Descrição do CNAE', 'Macro-segmento', 'Segmento', 'Cidade', 'UF', 'Matriz ou filial', 'Cidade da matriz', 'UF da matriz', 'Porte', 'Andamento', 'Revisar', 'Motivo da revisão']
   const corpo = linhas.map((l) =>
     [
       // CNPJ como texto: sem isso o Excel converte para número e corta zeros
       celula(l.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')),
       celula(l.nome),
       Number(l.apoio_2025).toFixed(2).replace('.', ','),
+      Number(l.apoio_2026).toFixed(2).replace('.', ','),
+      // sem aporte em 2026 não é queda de 100% enquanto o ano está aberto: fica em branco
+      l.variacao_2026 === null || Number(l.apoio_2026) === 0 ? '' : `${(Number(l.variacao_2026) * 100).toFixed(1).replace('.', ',')}%`,
       celula(l.cnae ? formatarCnae(l.cnae) : ''),
       celula(l.cnae_descricao),
       celula(l.macro_efetivo),
       celula(l.segmento_efetivo),
       celula(l.cidade),
       celula(l.uf),
+      celula(l.matriz_filial),
+      celula(sedeDaEmpresa(l).cidade),
+      celula(sedeDaEmpresa(l).uf),
       celula(l.porte),
       celula(ROUANET_ANDAMENTO_LABEL[l.andamento]),
       celula(l.revisar ? 'SIM' : ''),

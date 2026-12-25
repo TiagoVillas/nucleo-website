@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { agregarPanorama, FAIXAS_APOIO, faixaDoValor } from './rouanet-panorama'
 
 const linhas = [
-  { macro_efetivo: 'INDÚSTRIA', segmento_efetivo: 'QUÍMICA', uf: 'PR', apoio_2025: 100000.1 },
-  { macro_efetivo: 'INDÚSTRIA', segmento_efetivo: 'QUÍMICA', uf: 'SP', apoio_2025: 0.2 },
-  { macro_efetivo: 'INDÚSTRIA', segmento_efetivo: 'ALIMENTOS', uf: 'PR', apoio_2025: 5000 },
-  { macro_efetivo: 'FINANCEIRO', segmento_efetivo: 'BANCOS', uf: 'SP', apoio_2025: 2000000 },
-  { macro_efetivo: null, segmento_efetivo: null, uf: null, apoio_2025: 10 },
+  { macro_efetivo: 'INDÚSTRIA', segmento_efetivo: 'QUÍMICA', uf: 'PR', valor: 100000.1 },
+  { macro_efetivo: 'INDÚSTRIA', segmento_efetivo: 'QUÍMICA', uf: 'SP', valor: 0.2 },
+  { macro_efetivo: 'INDÚSTRIA', segmento_efetivo: 'ALIMENTOS', uf: 'PR', valor: 5000 },
+  { macro_efetivo: 'FINANCEIRO', segmento_efetivo: 'BANCOS', uf: 'SP', valor: 2000000 },
+  { macro_efetivo: null, segmento_efetivo: null, uf: null, valor: 10 },
 ]
 
 test('agregarPanorama soma por macro, segmento, UF e faixa, do maior para o menor', () => {

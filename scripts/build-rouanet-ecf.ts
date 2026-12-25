@@ -30,7 +30,10 @@ const gravar = (linhas: Linha[]) =>
 
 async function montar(arquivo: string) {
   const base = new Set(
-    (parseSync(readFileSync('scripts/data/rouanet-2025-empresas.csv', 'utf8'), { columns: true, skip_empty_lines: true }) as Linha[]).map((l) => l.cnpj.slice(0, 8))
+    // quem aportou pela Rouanet em qualquer ano da base não entra em "usam outra lei"
+    ['scripts/data/rouanet-2025-empresas.csv', 'scripts/data/rouanet-2026-empresas.csv'].flatMap((f) =>
+      (parseSync(readFileSync(f, 'utf8'), { columns: true, skip_empty_lines: true }) as Linha[]).map((l) => l.cnpj.slice(0, 8))
+    )
   )
   const linhas: Linha[] = []
   const leitor = createReadStream(arquivo).pipe(parse({ columns: true, delimiter: '|', quote: null, bom: true }))

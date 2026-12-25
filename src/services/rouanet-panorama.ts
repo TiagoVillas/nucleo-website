@@ -3,11 +3,18 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { RouanetOportunidadeRow, RouanetOportunidades, RouanetOportunidadeTipo, RouanetOutraLei, RouanetOutraLeiRow } from '@/types'
 import { ECF_LEIS, type EcfCampo } from '@/utils/rouanet-ecf'
 import { agregarPanorama, type Panorama } from '@/utils/rouanet-panorama'
+import { anoValido, colunaApoio, type RouanetAno } from '@/utils/rouanet-anos'
 
 const TABELA = 'rouanet_companies'
 const LOTE = 1000
 export const OPORTUNIDADES_LIMITE = 100
-export const OPORTUNIDADE_TIPOS: RouanetOportunidadeTipo[] = ['encolheram', 'cresceram', 'novas', 'fieis', 'fora_dezembro']
+export const OPORTUNIDADE_TIPOS: RouanetOportunidadeTipo[] = [
+  'novas_2026', 'sem_2026', 'acima_2025', 'abaixo_2025',
+  'encolheram', 'cresceram', 'novas', 'fieis', 'fora_dezembro',
+]
+const TIPOS_PLANILHA: RouanetOportunidadeTipo[] = ['novas_2026', 'sem_2026', 'acima_2025', 'abaixo_2025']
+/** As listas de 2026 comparam as duas planilhas e valem para todas as empresas; as outras só para quem tem histórico do Salic carregado. */
+export const usaHistorico = (tipo: RouanetOportunidadeTipo) => !TIPOS_PLANILHA.includes(tipo)
 
 export type FiltroRegiao = { uf?: string; macro?: string }
 
@@ -25,32 +32,52 @@ function base(query: any, f: FiltroRegiao) {
   return q
 }
 
-export async function queryPanorama(db: SupabaseClient, filtro: unknown): Promise<Panorama> {
+export async function queryPanorama(db: SupabaseClient, filtro: unknown): Promise<Panorama & { ano: RouanetAno }> {
   const f = sanearRegiao(filtro)
-  const { count, error } = await base(db.from(TABELA).select('cnpj', { count: 'exact', head: true }), f)
+  const ano = anoValido((filtro as { ano?: unknown } | null)?.ano)
+  const apoio = colunaApoio(ano)
+  // só quem aportou no ano escolhido entra na conta
+  const { count, error } = await base(db.from(TABELA).select('cnpj', { count: 'exact', head: true }), f).gt(apoio, 0)
   if (error) throw new Error(error.message)
   const lotes = Array.from({ length: Math.ceil((count ?? 0) / LOTE) }, (_, i) => i * LOTE)
   const partes = await Promise.all(
     lotes.map(async (de) => {
-      const { data, error: erro } = await base(db.from(TABELA).select('macro_efetivo, segmento_efetivo, uf, apoio_2025'), f)
+      const { data, error: erro } = await base(db.from(TABELA).select(`macro_efetivo, segmento_efetivo, uf, ${apoio}`), f)
+        .gt(apoio, 0)
         .order('cnpj')
         .range(de, de + LOTE - 1)
       if (erro) throw new Error(erro.message)
-      return data ?? []
+      return ((data ?? []) as unknown as Record<string, string | number | null>[]).map((l) => ({
+        macro_efetivo: l.macro_efetivo as string | null,
+        segmento_efetivo: l.segmento_efetivo as string | null,
+        uf: l.uf as string | null,
+        valor: l[apoio] as number,
+      }))
     })
   )
-  return agregarPanorama(partes.flat())
+  return { ...agregarPanorama(partes.flat()), ano }
 }
 
 const COLUNAS =
-  'cnpj, nome, macro_efetivo, segmento_efetivo, cidade, uf, apoio_2025, total_2024, total_2025, variacao_2025, anos_ativos_4, pct_dezembro, andamento'
+  'cnpj, nome, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, apoio_2025, apoio_2026, variacao_2026, grupo_em_2025, total_2024, total_2025, variacao_2025, anos_ativos_4, pct_dezembro, andamento'
 
 /**
- * Critério de cada lista. Todas valem só para empresas com histórico carregado
- * e usam os totais do Salic (nunca o valor da planilha) para comparar anos.
+ * Critério de cada lista. As de 2026 comparam o valor das duas planilhas
+ * (`apoio_2026` contra `apoio_2025`) e valem para todas as empresas. As outras
+ * valem só para empresas com histórico carregado e usam os totais do Salic.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function criterio(q: any, tipo: RouanetOportunidadeTipo) {
+export function criterio(q: any, tipo: RouanetOportunidadeTipo) {
+  switch (tipo) {
+    case 'novas_2026': // aportou em 2026 e não está na planilha de 2025
+      return q.gt('apoio_2026', 0).eq('apoio_2025', 0).order('apoio_2026', { ascending: false })
+    case 'sem_2026': // aportou em 2025 e nada em 2026 até a data do corte
+      return q.gt('apoio_2025', 0).eq('apoio_2026', 0).order('apoio_2025', { ascending: false })
+    case 'acima_2025': // variacao_2026 só existe para quem aportou em 2025
+      return q.gt('apoio_2026', 0).gt('variacao_2026', 0).order('apoio_2026', { ascending: false })
+    case 'abaixo_2025':
+      return q.gt('apoio_2026', 0).lt('variacao_2026', 0).order('apoio_2025', { ascending: false })
+  }
   const comHistorico = q.not('historico_carregado_em', 'is', null)
   switch (tipo) {
     case 'encolheram': // aportou menos em 2025 que em 2024; as que mais davam primeiro
@@ -83,6 +110,8 @@ export async function queryOportunidades(db: SupabaseClient, tipo: unknown, filt
   const rows = ((linhas.data ?? []) as Record<string, unknown>[]).map((r) => ({
     ...(r as unknown as RouanetOportunidadeRow),
     apoio_2025: Number(r.apoio_2025),
+    apoio_2026: Number(r.apoio_2026),
+    variacao_2026: num(r.variacao_2026),
     total_2024: num(r.total_2024),
     total_2025: num(r.total_2025),
     variacao_2025: num(r.variacao_2025),

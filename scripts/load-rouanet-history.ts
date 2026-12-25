@@ -35,7 +35,9 @@ async function main() {
   const refazer = process.argv.includes('--refazer')
   const unico = arg('cnpj')
 
-  let consulta = db.from('rouanet_companies').select('cnpj, nome, apoio_2025').order('apoio_2025', { ascending: false }).order('cnpj')
+  // --ano 2026: começa pelas maiores de 2026 (para alcançar as empresas novas, que têm zero em 2025)
+  const ordem = arg('ano') === '2026' ? 'apoio_2026' : 'apoio_2025'
+  let consulta = db.from('rouanet_companies').select('cnpj, nome, apoio_2025').order(ordem, { ascending: false }).order('cnpj')
   if (unico) consulta = consulta.eq('cnpj', unico)
   else {
     consulta = consulta.eq('pessoa_fisica', false)
