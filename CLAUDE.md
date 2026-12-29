@@ -35,6 +35,7 @@ src/
 | `/acompanhamento/instancia/[id]` | público |
 | `/login` | público (só admin — signup desabilitado) |
 | `/admin/*` | autenticado (admin) |
+| `/api/cron/editais` | só a Vercel (cron; exige `CRON_SECRET`) |
 
 > Login de cliente foi descontinuado (2026-04). As rotas `/dashboard` não existem mais;
 > o acompanhamento de projetos é público via `/acompanhamento`. Segurança: ver
@@ -57,6 +58,7 @@ NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=
 NEXT_PUBLIC_WHATSAPP_NUMBER=      # opcional (tem fallback no código)
 RESEND_API_KEY=                   # envio do formulário de leads
 LEAD_NOTIFICATION_EMAIL=          # opcional (default contato@nucleocultural.com)
+CRON_SECRET=                      # segredo do cron da Vercel (coleta de editais)
 ```
 
 ## Convenções

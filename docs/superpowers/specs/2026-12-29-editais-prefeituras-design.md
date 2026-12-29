@@ -38,9 +38,9 @@ Sucesso: ele abre uma página do admin, vê duas listas curtas e confiáveis, cl
 
 ## Como funciona
 
-**Coleta.** A Vercel chama `GET /api/cron/editais` dez vezes por madrugada (dez agendamentos diários, em horas diferentes, no mesmo caminho). Cada chamada confere o segredo `CRON_SECRET`, lê onde a anterior parou, e segue pelo PNCP (`/contratacoes/proposta`, SP, uma modalidade por vez, 50 por página, `dataFinal` = hoje + 3 anos) com pausa entre páginas, limite de tempo por requisição e espera crescente no erro 429. Grava o cursor a cada página e para aos 240 segundos. Quando termina todas as modalidades, fecha a rodada.
+**Coleta.** A Vercel chama `GET /api/cron/editais` dezesseis vezes por dia (dezesseis agendamentos diários, em horas diferentes, no mesmo caminho). Cada chamada confere o segredo `CRON_SECRET`, lê onde a anterior parou, e segue pelo PNCP (`/contratacoes/proposta`, SP, uma modalidade por vez, 50 por página, `dataFinal` = hoje + 3 anos) com pausa entre páginas, limite de tempo por requisição e espera crescente no erro 429. Grava o cursor a cada página e para de começar páginas novas aos 150 segundos (ajuste de 29/12: com páginas de até 45 s e uma nova tentativa, 240 s estouraria os 300 s da função). Quando termina todas as modalidades, fecha a rodada.
 
-Modalidades, na ordem (tiradas da amostra real, não de memória): credenciamento (12), dispensa (8), concurso (3), manifestação de interesse (10), pré-qualificação (11), concorrência (4 e 5), pregão (7 e 6). Ficam de fora leilão (1 e 13) e as internacionais (16 e 18), 28 de 3.841 na amostra. Conferido em 29/12: o filtro por modalidade funciona; com `dataFinal` curta a lista vem cortada (331 credenciamentos contra 658 com data distante); as páginas hoje levaram de 20 a 40 segundos, daí os dez agendamentos.
+Modalidades, na ordem (tiradas da amostra real, não de memória): credenciamento (12), dispensa (8), concurso (3), manifestação de interesse (10), pré-qualificação (11), concorrência (4 e 5), pregão (7 e 6). Ficam de fora leilão (1 e 13) e as internacionais (16 e 18), 28 de 3.841 na amostra. Conferido em 29/12: o filtro por modalidade funciona; com `dataFinal` curta a lista vem cortada (331 credenciamentos contra 658 com data distante); as páginas hoje levaram de 20 a 40 segundos, daí os dezesseis agendamentos.
 
 **Classificação.** Função pura `classificarEdital(objeto)` devolve, para cada lista, `alta`, `media` ou nada. Três grupos de termos por lista: os que dão aderência alta, os que dão média e os que excluem. Texto comparado sem acento e sem caixa. As regras nascem dos termos do documento do pai e são testadas contra objetos reais guardados como amostra.
 
@@ -101,4 +101,4 @@ Guarujá     Credenciamento de art...  não inform. 18/07    Credenciamento  alt
 
 ## Deixado para quem implementa
 
-Nomes internos, pausa exata entre páginas, horários dos dez crons, layout fino no celular.
+Nomes internos, pausa exata entre páginas, horários dos crons, layout fino no celular.

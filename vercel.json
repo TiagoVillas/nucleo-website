@@ -1,0 +1,69 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/editais",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "7 1 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "14 2 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "21 3 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "28 4 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "35 5 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "42 6 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "49 7 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "56 8 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "3 9 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "10 10 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "17 11 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "24 12 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "31 13 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "38 14 * * *"
+    },
+    {
+      "path": "/api/cron/editais",
+      "schedule": "45 15 * * *"
+    }
+  ]
+}
