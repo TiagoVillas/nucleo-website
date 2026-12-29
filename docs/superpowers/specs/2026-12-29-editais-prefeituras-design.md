@@ -38,23 +38,25 @@ Sucesso: ele abre uma página do admin, vê duas listas curtas e confiáveis, cl
 
 ## Como funciona
 
-**Coleta.** A Vercel chama `GET /api/cron/editais` seis vezes por dia, de madrugada. Cada chamada confere o segredo `CRON_SECRET`, lê onde a anterior parou, e segue pelo PNCP (`/contratacoes/proposta`, SP, uma modalidade por vez, 50 por página) com pausa entre páginas e espera crescente no erro 429. Para aos 240 segundos e grava o cursor. Quando termina todas as modalidades, fecha a rodada.
+**Coleta.** A Vercel chama `GET /api/cron/editais` dez vezes por madrugada (dez agendamentos diários, em horas diferentes, no mesmo caminho). Cada chamada confere o segredo `CRON_SECRET`, lê onde a anterior parou, e segue pelo PNCP (`/contratacoes/proposta`, SP, uma modalidade por vez, 50 por página, `dataFinal` = hoje + 3 anos) com pausa entre páginas, limite de tempo por requisição e espera crescente no erro 429. Grava o cursor a cada página e para aos 240 segundos. Quando termina todas as modalidades, fecha a rodada.
 
-Modalidades, na ordem: credenciamento (12), dispensa (8), inexigibilidade (9), concorrência (4 e 5), pregão (6 e 7). Conferido em 29/12: o filtro por modalidade funciona.
+Modalidades, na ordem (tiradas da amostra real, não de memória): credenciamento (12), dispensa (8), concurso (3), manifestação de interesse (10), pré-qualificação (11), concorrência (4 e 5), pregão (7 e 6). Ficam de fora leilão (1 e 13) e as internacionais (16 e 18), 28 de 3.841 na amostra. Conferido em 29/12: o filtro por modalidade funciona; com `dataFinal` curta a lista vem cortada (331 credenciamentos contra 658 com data distante); as páginas hoje levaram de 20 a 40 segundos, daí os dez agendamentos.
 
 **Classificação.** Função pura `classificarEdital(objeto)` devolve, para cada lista, `alta`, `media` ou nada. Três grupos de termos por lista: os que dão aderência alta, os que dão média e os que excluem. Texto comparado sem acento e sem caixa. As regras nascem dos termos do documento do pai e são testadas contra objetos reais guardados como amostra.
 
 Teste na amostra de 25/12 (rascunho das regras): Truks 7 altas e 8 médias, com 5 excluídos corretos (restauro de teatro, anfiteatro, carnaval); Ciência 4 altas e 5 médias. Erros a corrigir nos testes: "painéis de LED" e "projeto executivo do futuro teatro" passaram; "scanner planetário" entrou em ciência.
 
-**Fim da rodada.** Edital que estava guardado e não apareceu na rodada inteira é marcado como encerrado, não apagado (a marcação manual do pai fica).
+**Edital encerrado.** Não há marcação: a tela mostra só edital com prazo ainda aberto, pela data de encerramento. Edital que não apareceu na última rodada completa ganha o aviso "não visto na última coleta" e continua na lista até o prazo. Nada é apagado e a coleta nunca mexe na marcação manual.
+
+**Por quê (29/12/2026):** marcar como encerrado o que "sumiu da rodada" daria falso positivo, porque a rodada se espalha por horas, a paginação desloca e uma página com erro some com editais.
 
 ## Dados
 
 Duas tabelas novas, com RLS ligado e sem policy, como as `rouanet_*`. Migration em `docs/migrations/`, rodada só com OK.
 
-`pncp_editais`: `pncp_id` (chave), `orgao_cnpj`, `orgao_nome`, `municipio`, `esfera`, `modalidade`, `objeto`, `valor_estimado` (nulo quando o PNCP manda 0), `abertura`, `encerramento`, `ano`, `sequencial`, `link_origem`, `truks`, `ciencia` (`alta` | `media` | nulo), `estado` (`novo` | `interessa` | `descartado`), `visto_em`, `ultima_rodada`, `encerrado`.
+`pncp_editais`: `pncp_id` (chave), `orgao_cnpj`, `orgao_nome`, `municipio`, `esfera`, `modalidade`, `objeto`, `valor_estimado` (nulo quando o PNCP manda 0), `abertura`, `encerramento`, `ano`, `sequencial`, `link_origem`, `truks`, `ciencia` (`alta` | `media` | nulo), `estado` (`novo` | `interessa` | `descartado`), `visto_em`, `ultima_rodada`.
 
-`pncp_coletas`: uma linha por rodada, com cursor (modalidade e página), início, fim, páginas lidas, editais guardados e último erro.
+`pncp_coletas`: uma linha por rodada, com cursor (modalidade e página), início, fim, páginas lidas, editais guardados, excluídos por lista (para enxergar termo de exclusão largo demais) e último erro.
 
 Não guardamos `usuarioNome` (nome de servidor) nem nada de pessoa física.
 
@@ -81,14 +83,14 @@ Guarujá     Credenciamento de art...  não inform. 18/07    Credenciamento  alt
 ## Segurança
 
 - Leitura e marcação por server actions com `comoAdmin`; `supabaseAdmin` só no servidor; colunas nomeadas.
-- A rota do cron fica fora de `/admin`, então o middleware não a protege: ela mesma recusa qualquer chamada sem `Authorization: Bearer $CRON_SECRET`.
+- A rota do cron fica fora de `/admin`, então o middleware não a protege: ela mesma recusa qualquer chamada sem `Authorization: Bearer $CRON_SECRET`, e recusa tudo quando o segredo não está definido.
 - `estado` vindo do navegador é validado contra a lista fixa.
 
 ## Riscos
 
 1. **PNCP bloquear os servidores da Vercel (429).** Só dá para saber em produção. A tela mostra a idade da lista; plano B é o GitHub Actions, que precisa de OK próprio por causa da chave.
 2. **Deploy bloqueado com o repositório privado.** O cron só muda com deploy. Hoje o repositório está público.
-3. **Cron do plano Hobby** roda "dentro da hora marcada", não no minuto. Aceitável.
+3. **Cron do plano Hobby** roda "dentro da hora marcada", só em produção, sem nova tentativa quando falha, e o deploy falha se algum agendamento for mais frequente que diário (doc da Vercel, lida em 29/12). O cursor cobre a falha: a chamada seguinte continua.
 4. **Regra de palavra-chave deixar passar edital bom.** Mitigação: aderência média é larga de propósito; o pai descarta.
 
 ## Passos manuais do Tiago
@@ -99,4 +101,4 @@ Guarujá     Credenciamento de art...  não inform. 18/07    Credenciamento  alt
 
 ## Deixado para quem implementa
 
-Nomes internos, pausa exata entre páginas, horários dos seis crons, layout fino no celular.
+Nomes internos, pausa exata entre páginas, horários dos dez crons, layout fino no celular.
