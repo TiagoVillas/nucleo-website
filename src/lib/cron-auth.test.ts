@@ -14,3 +14,9 @@ test('sem segredo configurado, recusa tudo', () => {
   assert.equal(autorizado('Bearer ', ''), false)
   assert.equal(autorizado('Bearer   ', '  '), false)
 })
+
+test('ignora quebra de linha ou espaço colado junto com o segredo', () => {
+  assert.equal(autorizado('Bearer segredo-bem-comprido', 'segredo-bem-comprido\n'), true)
+  assert.equal(autorizado('Bearer segredo-bem-comprido', ' segredo-bem-comprido '), true)
+  assert.equal(autorizado('Bearer outro', 'segredo-bem-comprido\n'), false)
+})
