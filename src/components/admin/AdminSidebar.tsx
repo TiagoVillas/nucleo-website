@@ -95,6 +95,9 @@ export default function AdminSidebar({ onClose, isMobile }: Props) {
         <NavItem href="/admin/patrocinadores" active={isActive('/admin/patrocinadores')} icon="🎯" onClick={isMobile ? onClose : () => {}}>
           Patrocinadores
         </NavItem>
+        <NavItem href="/admin/editais" active={isActive('/admin/editais')} icon="📋" onClick={isMobile ? onClose : () => {}}>
+          Editais
+        </NavItem>
         <NavItem href="/admin/admins" active={isActive('/admin/admins')} icon="🔑" onClick={isMobile ? onClose : () => {}}>
           Admins
         </NavItem>

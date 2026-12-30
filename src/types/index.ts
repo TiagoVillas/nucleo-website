@@ -290,3 +290,40 @@ export type RouanetOutraLei = {
   /** soma declarada pelas empresas do filtro (todas, não só as mostradas); com `lei`, só o valor dessa lei */
   somaDeclarada: number
 }
+
+// ── Editais de prefeituras (admin) ──────────────────────────────────────────
+
+export type EditalEstado = 'novo' | 'interessa' | 'descartado'
+
+export type EditaisFiltros = {
+  lista: 'truks' | 'ciencia'
+  soPrefeituras: boolean
+  aderencia: 'alta' | 'media' | 'todas'
+  estado: 'ativos' | 'interessa' | 'descartados'
+}
+
+export type EditalLinha = {
+  pncp_id: string
+  orgao_nome: string
+  municipio: string
+  esfera: string
+  modalidade: string
+  objeto: string
+  valor_estimado: number | null
+  abertura: string | null
+  encerramento: string
+  link_origem: string | null
+  link_pncp: string
+  aderencia: 'alta' | 'media'
+  estado: EditalEstado
+  visto_em: string
+  /** Não apareceu na última rodada completa: pode ter sido retirado do PNCP. */
+  naoVistoNaUltima: boolean
+}
+
+export type EditaisResultado = {
+  linhas: EditalLinha[]
+  contagem: { truks: number; ciencia: number }
+  /** Quando terminou a última rodada completa da coleta; nulo se nenhuma terminou. */
+  ultimaRodada: string | null
+}
