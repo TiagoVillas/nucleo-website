@@ -23,7 +23,7 @@ const REGRAS: Record<Lista, Regras> = {
     media: /credenciamento de (propostas de )?artistas|apresentac(ao|oes) artistic|servicos artistic|programacao cultural|circuito cultural|formacao cultural|atividades culturais|agentes culturais|fazedores de cultura|atracoes (artistic|cultura)|espetaculo/,
   },
   ciencia: {
-    duro: /sistema (de ensino|apostilado|estruturado)|apostil|acervo (documental|arquivistic|museologic|tecnico)|digitalizacao|licenciamento ambiental|estudos? ambienta|laboratorio de analises|analises clinicas|scanner|estruturas? temporaria|locacao/,
+    duro: /sistema (de ensino|apostilado|estruturado)|apostil|acervo (documental|arquivistic|museologic|tecnico)|digitalizacao|licenciamento ambiental|estudos? ambienta|laboratorio de analises|analises clinicas|scanner|estruturas? temporaria|locacao|reforma|arquitet|engenharia|mao de obra|materia(l|is) de expediente/,
     alta: /oficinas? de ciencia|experiencias? cientific|experiment(o|os|acao)\b|laboratorio (itinerante|movel)|feira de ciencias|mostra cientific|clube de ciencias|divulgacao cientific|popularizacao da ciencia|educacao cientific|kits? (de experiment|cientific|de ciencias)|paradidatic|robotica educacional|astronomia|planetario|\bsteam\b|cultura maker|educacao ambiental/,
     leve: null,
     media: /iniciacao cientific|livros? de ciencias|kits? pedagogic|jogos educativos|literatura infant|incentivo a leitura|biblioteca escolar|mediacao de leitura|aquisicao de livros|salas? de leitura|acervo (bibliografic|literari|de livros)|materia(l|is) pedagogic|robotica|atividades educativas/,
