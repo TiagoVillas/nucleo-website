@@ -100,3 +100,20 @@ test('rodada já no fim só fecha, sem buscar', async () => {
   assert.deepEqual(m.log, ['fechar 3'])
   assert.equal(r.concluida, true)
 })
+
+test('falha ao guardar: registra o erro, não avança o cursor e devolve o erro', async () => {
+  const m = mundo(() => ({ itens: [item('a', TEATRO)], totalPaginas: 9 }), { rodada: 3, modalidadeIdx: 0, pagina: 4 })
+  m.deps.guardar = async () => { throw new Error('banco recusou') }
+  const r = await coletarFatia(m.deps, 240_000)
+  assert.equal(r.erro, 'banco recusou')
+  assert.deepEqual(m.cursor(), { rodada: 3, modalidadeIdx: 0, pagina: 4 })
+  assert.equal(m.log.at(-1), 'erro 3: banco recusou')
+})
+
+test('outra chamada abriu a rodada primeiro: este turno sai sem buscar nada', async () => {
+  const m = mundo(() => vazia)
+  m.deps.abrirRodada = async () => null
+  const r = await coletarFatia(m.deps, 240_000)
+  assert.deepEqual(r, { rodada: 0, paginas: 0, guardados: 0, concluida: false, erro: null })
+  assert.deepEqual(m.log, [])
+})

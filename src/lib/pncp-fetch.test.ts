@@ -20,9 +20,34 @@ test('204 é página vazia', async () => {
   assert.deepEqual(await buscarPaginaPncp('https://x', m.f, m.pausa), { itens: [], totalPaginas: 0 })
 })
 
-test('corpo fora do formato vira página vazia', async () => {
-  const m = fila(resposta(200, { data: 'oi' }))
+const ilegivel = () => new Response('<html>erro</html>', { status: 200 })
+
+test('200 com corpo ilegível é falha, não página vazia: tenta de novo e desiste', async () => {
+  const m = fila(ilegivel(), ilegivel())
+  await assert.rejects(() => buscarPaginaPncp('https://x', m.f, m.pausa), /corpo ilegível/)
+  assert.equal(m.chamadas(), 2)
+})
+
+test('200 sem a lista de itens também é falha', async () => {
+  const m = fila(resposta(200, { data: 'oi' }), resposta(200, { erro: 'x' }))
+  await assert.rejects(() => buscarPaginaPncp('https://x', m.f, m.pausa), /corpo ilegível/)
+})
+
+test('corpo ilegível e depois um bom: usa o bom', async () => {
+  const m = fila(ilegivel(), resposta(200, { data: [{ a: 1 }], totalPaginas: 3 }))
+  assert.deepEqual(await buscarPaginaPncp('https://x', m.f, m.pausa), { itens: [{ a: 1 }], totalPaginas: 3 })
+})
+
+test('lista vazia de verdade é página vazia', async () => {
+  const m = fila(resposta(200, { data: [], totalPaginas: 0 }))
   assert.deepEqual(await buscarPaginaPncp('https://x', m.f, m.pausa), { itens: [], totalPaginas: 0 })
+})
+
+test('itens sem o total de páginas: não encerra a modalidade por conta própria', async () => {
+  const m = fila(resposta(200, { data: [{ a: 1 }] }))
+  const r = await buscarPaginaPncp('https://x', m.f, m.pausa)
+  assert.equal(r.itens.length, 1)
+  assert.ok(r.totalPaginas > 1_000_000)
 })
 
 test('429 e depois 200: tenta de novo, com uma pausa', async () => {

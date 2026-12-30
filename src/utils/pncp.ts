@@ -27,7 +27,11 @@ const texto = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g,
 /** O PNCP manda data e hora de Brasília sem fuso; guardamos com o fuso explícito. */
 function dataBrasilia(v: unknown): string | null {
   const t = texto(v)
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(t) ? `${t}-03:00` : null
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(t)) return null
+  // 30 de fevereiro passa no formato, e o banco recusaria o lote inteiro por causa dele.
+  const d = new Date(`${t}Z`)
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 19) !== t) return null
+  return `${t}-03:00`
 }
 
 export function paraEdital(item: unknown): EditalColetado | null {

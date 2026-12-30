@@ -22,7 +22,7 @@ export function depsDaColeta(): Deps {
         .from('pncp_coletas')
         .select('id, modalidade_idx, pagina, paginas, guardados, excluidos_truks, excluidos_ciencia')
         .is('concluida_em', null)
-        .order('id', { ascending: false })
+        .order('id', { ascending: true })
         .limit(1)
         .maybeSingle()
       exigir(error, 'ler cursor')
@@ -34,6 +34,16 @@ export function depsDaColeta(): Deps {
     async abrirRodada() {
       const { data, error } = await supabaseAdmin.from('pncp_coletas').insert({}).select('id').single()
       exigir(error, 'abrir rodada')
+      // A Vercel pode entregar o mesmo agendamento duas vezes. Se duas chamadas abrirem
+      // rodada ao mesmo tempo, vale a de id mais baixo: a outra apaga a sua e sai.
+      const abertas = await supabaseAdmin.from('pncp_coletas').select('id').is('concluida_em', null).order('id', { ascending: true }).limit(1)
+      exigir(abertas.error, 'conferir rodada aberta')
+      const primeira = abertas.data?.[0]?.id
+      if (primeira !== undefined && primeira !== data!.id) {
+        const apagar = await supabaseAdmin.from('pncp_coletas').delete().eq('id', data!.id)
+        exigir(apagar.error, 'desfazer rodada repetida')
+        return null
+      }
       return { rodada: data!.id, modalidadeIdx: 0, pagina: 1 }
     },
 

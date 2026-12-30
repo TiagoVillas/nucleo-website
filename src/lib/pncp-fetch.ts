@@ -26,10 +26,18 @@ export async function buscarPaginaPncp(
     }
     if (r.status === 204) return { itens: [], totalPaginas: 0 }
     if (r.ok) {
+      // Corpo cortado pelo limite de tempo, HTML de erro ou JSON sem a lista NÃO é página
+      // vazia: página vazia encerra a modalidade, e isso pularia o resto dela em silêncio.
       const corpo = (await r.json().catch(() => null)) as { data?: unknown; totalPaginas?: unknown } | null
-      const itens = Array.isArray(corpo?.data) ? corpo.data : []
-      const total = Number(corpo?.totalPaginas)
-      return { itens, totalPaginas: itens.length && Number.isFinite(total) ? total : 0 }
+      if (!corpo || !Array.isArray(corpo.data)) {
+        motivo = 'PNCP mandou corpo ilegível'
+        continue
+      }
+      const itens = corpo.data
+      const total = Number(corpo.totalPaginas)
+      if (!itens.length) return { itens, totalPaginas: 0 }
+      // Sem total confiável, segue até o PNCP devolver uma página vazia (204).
+      return { itens, totalPaginas: Number.isFinite(total) && total > 0 ? total : Number.MAX_SAFE_INTEGER }
     }
     motivo = `PNCP respondeu ${r.status}`
     if (r.status !== 429 && r.status < 500) break

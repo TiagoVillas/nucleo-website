@@ -14,7 +14,8 @@ export type Deps = {
   buscarPagina(modalidade: number, pagina: number): Promise<Pagina>
   /** A rodada em aberto, se houver. */
   lerCursor(): Promise<Cursor | null>
-  abrirRodada(): Promise<Cursor>
+  /** `null` quando outra chamada abriu a rodada primeiro: este turno não faz nada. */
+  abrirRodada(): Promise<Cursor | null>
   guardar(rodada: number, linhas: EditalClassificado[]): Promise<void>
   /** Grava o novo cursor e soma os contadores da página lida. */
   avancar(cursor: Cursor, soma: Soma): Promise<void>
@@ -45,7 +46,9 @@ export function classificarPagina(itens: unknown[]): { linhas: EditalClassificad
 
 export async function coletarFatia(deps: Deps, orcamentoMs: number): Promise<Resultado> {
   const inicio = deps.agora()
-  let cursor = (await deps.lerCursor()) ?? (await deps.abrirRodada())
+  const inicial = (await deps.lerCursor()) ?? (await deps.abrirRodada())
+  if (!inicial) return { rodada: 0, paginas: 0, guardados: 0, concluida: false, erro: null }
+  let cursor: Cursor = inicial
   const r: Resultado = { rodada: cursor.rodada, paginas: 0, guardados: 0, concluida: false, erro: null }
 
   while (true) {
@@ -66,13 +69,20 @@ export async function coletarFatia(deps: Deps, orcamentoMs: number): Promise<Res
     }
 
     const { linhas, excluidosTruks, excluidosCiencia } = classificarPagina(pagina.itens)
-    if (linhas.length) await deps.guardar(cursor.rodada, linhas)
-
     const acabouModalidade = pagina.itens.length === 0 || cursor.pagina >= pagina.totalPaginas
-    cursor = acabouModalidade
+    const proximo: Cursor = acabouModalidade
       ? { rodada: cursor.rodada, modalidadeIdx: cursor.modalidadeIdx + 1, pagina: 1 }
       : { ...cursor, pagina: cursor.pagina + 1 }
-    await deps.avancar(cursor, { paginas: 1, guardados: linhas.length, excluidosTruks, excluidosCiencia })
+    // Falha do banco também fica registrada na rodada, senão o motivo some.
+    try {
+      if (linhas.length) await deps.guardar(cursor.rodada, linhas)
+      await deps.avancar(proximo, { paginas: 1, guardados: linhas.length, excluidosTruks, excluidosCiencia })
+    } catch (e) {
+      r.erro = e instanceof Error ? e.message : String(e)
+      await deps.registrarErro(cursor.rodada, r.erro).catch(() => {})
+      return r
+    }
+    cursor = proximo
     r.paginas++
     r.guardados += linhas.length
 

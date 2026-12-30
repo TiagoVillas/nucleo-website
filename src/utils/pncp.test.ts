@@ -88,3 +88,11 @@ test('modalidades: credenciamento primeiro, pregão eletrônico por último, sem
   assert.equal(PNCP_MODALIDADES.at(-1), 6)
   assert.ok(!PNCP_MODALIDADES.includes(1 as never) && !PNCP_MODALIDADES.includes(13 as never))
 })
+
+test('data que não existe no calendário descarta o item (senão o banco recusa o lote inteiro)', () => {
+  assert.equal(paraEdital({ ...item, dataEncerramentoProposta: '2027-02-30T08:00:00' }), null)
+  assert.equal(paraEdital({ ...item, dataEncerramentoProposta: '2027-13-01T08:00:00' }), null)
+  assert.equal(paraEdital({ ...item, dataEncerramentoProposta: '2027-02-19T25:00:00' }), null)
+  assert.equal(paraEdital({ ...item, dataAberturaProposta: '2026-02-31T08:30:00' })?.abertura, null)
+  assert.ok(paraEdital({ ...item, dataEncerramentoProposta: '2028-02-29T08:00:00' }))
+})
