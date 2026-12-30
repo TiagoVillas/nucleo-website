@@ -68,7 +68,15 @@ function Acoes({ e, salvando, marcar }: { e: EditalLinha; salvando: boolean; mar
   )
 }
 
-export default function EditaisPagina() {
+type Falha = { error: string }
+/** De onde a tela lê e onde grava. O padrão são as server actions; outra fonte serve para ver a tela com dados fixos. */
+export type FonteEditais = {
+  listar: (filtros: EditaisFiltros) => Promise<EditaisResultado | Falha>
+  marcar: (pncpId: string, estado: EditalEstado) => Promise<{ ok: true } | Falha>
+}
+const SERVIDOR: FonteEditais = { listar: listarEditais, marcar: marcarEdital }
+
+export default function EditaisPagina({ fonte = SERVIDOR }: { fonte?: FonteEditais }) {
   const isMobile = useIsMobile()
   const [filtros, setFiltros] = useState<EditaisFiltros>(PADRAO)
   const [resultado, setResultado] = useState<EditaisResultado | null>(null)
@@ -82,7 +90,7 @@ export default function EditaisPagina() {
 
   useEffect(() => {
     const id = ++pedido.current
-    listarEditais(filtros)
+    fonte.listar(filtros)
       .then((r) => {
         if (id !== pedido.current) return // chegou resposta de um filtro antigo
         setAgora(Date.now())
@@ -92,14 +100,14 @@ export default function EditaisPagina() {
       })
       .catch(() => { if (id === pedido.current) setErro('Não foi possível carregar os editais.') })
       .finally(() => { if (id === pedido.current) setCarregando(false) })
-  }, [filtros, tentativa])
+  }, [filtros, tentativa, fonte])
 
   const recarregar = () => { setCarregando(true); setTentativa((t) => t + 1) }
   const mudar = (parte: Partial<EditaisFiltros>) => { setCarregando(true); setFiltros((f) => ({ ...f, ...parte })) }
 
   async function marcar(e: EditalLinha, estado: EditalEstado) {
     setSalvando(e.pncp_id)
-    const r = await marcarEdital(e.pncp_id, estado).catch(() => ({ error: 'Não foi possível salvar a marcação.' }))
+    const r = await fonte.marcar(e.pncp_id, estado).catch(() => ({ error: 'Não foi possível salvar a marcação.' }))
     setSalvando(null)
     if ('error' in r) { setErro(r.error); return }
     recarregar()
