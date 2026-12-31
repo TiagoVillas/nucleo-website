@@ -1,5 +1,5 @@
 import type { RouanetAndamento, RouanetFilters, RouanetSort } from '@/types'
-import { anoValido, ROUANET_ANO_PADRAO } from './rouanet-anos'
+import { anoValido, recorte2025Valido, ROUANET_ANO_PADRAO } from './rouanet-anos'
 
 // Os filtros da lista de patrocinadores vivem na URL (para o "voltar" da ficha
 // manter a lista onde estava). Estas funções são a única tradução filtros ↔ URL.
@@ -24,6 +24,7 @@ export function filtrosDaUrl(search: string): RouanetFilters {
     incluirPF: sp.get('pf') === '1',
     soNovas: sp.get('novas') === '1',
     sem2026: sp.get('sem2026') === '1',
+    recorte2025: recorte2025Valido(sp.get('em2025')),
     sort: (sp.get('sort') as RouanetSort) || 'apoio_desc',
     page: Math.max(1, Math.trunc(Number(sp.get('page')) || 1)),
   }
@@ -44,6 +45,7 @@ export function urlDosFiltros(f: RouanetFilters): string {
   if (f.incluirPF) sp.set('pf', '1')
   if (f.soNovas) sp.set('novas', '1')
   if (f.sem2026) sp.set('sem2026', '1')
+  if (f.recorte2025) sp.set('em2025', f.recorte2025)
   if (f.sort && f.sort !== 'apoio_desc') sp.set('sort', f.sort)
   if (f.page && f.page > 1) sp.set('page', String(f.page))
   return sp.toString()

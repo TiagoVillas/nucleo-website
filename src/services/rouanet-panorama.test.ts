@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { aplicarFiltros, sanearFiltros } from './rouanet-queries'
 import { criterio, OPORTUNIDADE_TIPOS, usaHistorico } from './rouanet-panorama'
 
 /** Query falsa: anota cada filtro e ordenação aplicados. */
@@ -34,7 +35,22 @@ test('acima e abaixo de 2025 só olham quem aportou nos dois anos', () => {
   assert.deepEqual(filtrosDe('acima_2025'), ['gt("apoio_2026",0)', 'gt("variacao_2026",0)', 'order("apoio_2026",{"ascending":false})'])
   assert.deepEqual(filtrosDe('abaixo_2025'), ['gt("apoio_2026",0)', 'lt("variacao_2026",0)', 'order("apoio_2025",{"ascending":false})'])
 })
-test('listas antigas continuam exigindo histórico carregado', () => {
-  assert.equal(usaHistorico('encolheram'), true)
-  assert.ok(filtrosDe('encolheram')[0].includes('historico_carregado_em'))
+test('listas de 2025 comparam as planilhas de 2024 e 2025, só de quem aportou em 2025', () => {
+  assert.deepEqual(filtrosDe('novas'), ['gt("apoio_2025",0)', 'eq("apoio_2024",0)', 'order("apoio_2025",{"ascending":false})'])
+  assert.deepEqual(filtrosDe('cresceram'), ['gt("apoio_2025",0)', 'gt("variacao_2025_planilha",0)', 'order("apoio_2025",{"ascending":false})'])
+  assert.deepEqual(filtrosDe('encolheram'), ['gt("apoio_2025",0)', 'lt("variacao_2025_planilha",0)', 'order("apoio_2024",{"ascending":false})'])
+  for (const tipo of ['novas', 'cresceram', 'encolheram'] as const) assert.equal(usaHistorico(tipo), false)
+})
+test('"Ver todas" na aba Empresas usa o mesmo critério da lista', () => {
+  for (const [tipo, recorte2025] of [['novas', 'entraram'], ['cresceram', 'cresceram'], ['encolheram', 'encolheram']] as const) {
+    const g = gravador()
+    aplicarFiltros(g.q, sanearFiltros({ recorte2025 }))
+    for (const c of filtrosDe(tipo).filter((c) => !c.startsWith('order'))) assert.ok(g.chamadas.includes(c), `${tipo}: ${c}`)
+  }
+})
+test('fiéis e fora de dezembro continuam exigindo histórico carregado', () => {
+  for (const tipo of ['fieis', 'fora_dezembro'] as const) {
+    assert.equal(usaHistorico(tipo), true)
+    assert.ok(filtrosDe(tipo)[0].includes('historico_carregado_em'))
+  }
 })

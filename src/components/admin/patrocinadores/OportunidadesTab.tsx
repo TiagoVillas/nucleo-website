@@ -7,7 +7,7 @@ import { useIsMobile } from '@/hooks/useIsMobile'
 import { ROUANET_ANDAMENTO_LABEL } from '@/types'
 import type { RouanetOportunidadeRow, RouanetOportunidades, RouanetOportunidadeTipo } from '@/types'
 import { formatarReais } from '@/utils/rouanet-format'
-import { ROUANET_PARCIAL } from '@/utils/rouanet-anos'
+import { ROUANET_PARCIAL, situacaoEm2026, type Recorte2025 } from '@/utils/rouanet-anos'
 import FiltroRegiao, { useRegiao } from './FiltroRegiao'
 import LocalEmpresa from './LocalEmpresa'
 import OutraLeiLista from './OutraLeiLista'
@@ -18,13 +18,13 @@ const ATE = ROUANET_PARCIAL ? ` até ${ROUANET_PARCIAL.ate}` : ''
 const AVISO_PARCIAL = ROUANET_PARCIAL ? ' O ano ainda está aberto e dezembro concentra os pagamentos: parte destas empresas ainda vai aportar.' : ''
 
 const LISTAS: { tipo: RouanetOportunidadeTipo; rotulo: string; explica: string }[] = [
-  { tipo: 'novas_2026', rotulo: 'Novas em 2026', explica: 'Aportaram em 2026 e não aparecem na planilha de 2025. Estão começando a usar a lei ou voltaram depois de um ano fora; a ficha mostra os anos anteriores. As que mais aportaram aparecem primeiro.' },
+  { tipo: 'novas_2026', rotulo: 'Novas em 2026', explica: 'Aportaram em 2026 e não aparecem na planilha de 2025. Estão começando a usar a lei ou voltaram depois de um ano fora: quem aportou em 2024 tem o selo “voltou”. As que mais aportaram aparecem primeiro.' },
   { tipo: 'sem_2026', rotulo: ROUANET_PARCIAL ? 'Ainda não aportaram em 2026' : 'Saíram em 2026', explica: `Aportaram em 2025 e nada em 2026${ATE}.${AVISO_PARCIAL} As que mais deram em 2025 aparecem primeiro.` },
   { tipo: 'abaixo_2025', rotulo: 'Abaixo de 2025', explica: `Aportaram em 2026${ATE} menos do que no ano inteiro de 2025. Pode haver imposto ainda sem destino.${AVISO_PARCIAL}` },
   { tipo: 'acima_2025', rotulo: 'Acima de 2025', explica: `Já aportaram em 2026${ATE} mais do que no ano inteiro de 2025. Estão ampliando o investimento em cultura.` },
-  { tipo: 'encolheram', rotulo: 'Encolheram em 2025', explica: 'Aportaram menos em 2025 do que em 2024. Pode haver verba sobrando ou um projeto que saiu da carteira. As que mais davam em 2024 aparecem primeiro.' },
-  { tipo: 'cresceram', rotulo: 'Cresceram em 2025', explica: 'Aportaram mais em 2025 do que em 2024. Estão ampliando o investimento em cultura.' },
-  { tipo: 'novas', rotulo: 'Entraram em 2025', explica: 'Aportaram em 2025 e em nenhum ano de 2022 a 2024. Ainda estão formando a carteira de projetos.' },
+  { tipo: 'encolheram', rotulo: 'Encolheram em 2025', explica: 'Aportaram nos dois anos, menos em 2025 do que em 2024. Pode haver verba sobrando ou um projeto que saiu da carteira. As que mais davam em 2024 aparecem primeiro.' },
+  { tipo: 'cresceram', rotulo: 'Cresceram em 2025', explica: 'Aportaram nos dois anos, mais em 2025 do que em 2024. Estão ampliando o investimento em cultura.' },
+  { tipo: 'novas', rotulo: 'Entraram em 2025', explica: 'Aportaram em 2025 e não aparecem na planilha de 2024. Algumas já tinham usado a lei antes disso; a ficha mostra os anos anteriores.' },
   { tipo: 'fieis', rotulo: 'Fiéis', explica: 'Aportaram em pelo menos 3 dos 4 anos de 2022 a 2025. Usam a lei todo ano.' },
   { tipo: 'fora_dezembro', rotulo: 'Pagam fora de dezembro', explica: 'No máximo um quarto do valor de 2022 a 2025 foi pago em dezembro. Dá para abordar ao longo do ano, sem esperar o fechamento do imposto.' },
 ]
@@ -39,14 +39,35 @@ function colunas(tipo: RouanetOportunidadeTipo): { titulo: string; valor: (r: Ro
   if (tipo === 'novas_2026') return [apoio26]
   if (tipo === 'sem_2026') return [apoio25]
   if (tipo === 'abaixo_2025' || tipo === 'acima_2025') return [apoio25, apoio26, variacao26]
-  const total24 = { titulo: '2024', valor: (r: RouanetOportunidadeRow) => (r.total_2024 === null ? '—' : formatarReais(r.total_2024)) }
+  if (tipo === 'novas') return [apoio25]
+  if (tipo === 'encolheram' || tipo === 'cresceram') {
+    return [
+      { titulo: '2024', valor: (r) => formatarReais(r.apoio_2024) },
+      apoio25,
+      { titulo: 'Variação', valor: (r) => pct(r.variacao_2025_planilha), cor: (r) => ((r.variacao_2025_planilha ?? 0) < 0 ? '#b91c1c' : '#3f6212') },
+    ]
+  }
+  // daqui para baixo, listas do histórico do Salic
   const total25 = { titulo: '2025', valor: (r: RouanetOportunidadeRow) => (r.total_2025 === null ? '—' : formatarReais(r.total_2025)) }
-  const variacao = { titulo: 'Variação', valor: (r: RouanetOportunidadeRow) => pct(r.variacao_2025), cor: (r: RouanetOportunidadeRow) => ((r.variacao_2025 ?? 0) < 0 ? '#b91c1c' : '#3f6212') }
-  if (tipo === 'encolheram' || tipo === 'cresceram') return [total24, total25, variacao]
-  if (tipo === 'novas') return [total25]
   if (tipo === 'fieis') return [total25, { titulo: 'Anos ativos (de 4)', valor: (r) => String(r.anos_ativos_4 ?? '—') }]
   return [total25, { titulo: 'Pago em dezembro', valor: (r) => (r.pct_dezembro === null ? '—' : `${Math.round(r.pct_dezembro * 100)}%`) }]
 }
+
+const selo: React.CSSProperties = { marginLeft: 8, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }
+
+/** Em "Novas em 2026": quem voltou e quem tem outro CNPJ do grupo que já aportava. */
+function SelosDeNova({ r }: { r: RouanetOportunidadeRow }) {
+  return (
+    <>
+      {situacaoEm2026(r) === 'voltou' && <span title={`Aportou ${formatarReais(r.apoio_2024)} em 2024 e nada em 2025`} style={{ ...selo, background: '#e6f0ff', color: '#1d4ed8' }}>voltou</span>}
+      {r.grupo_em_2025 && <span title="Outro CNPJ do mesmo grupo aportou em 2025" style={{ ...selo, background: '#fff4d6', color: '#92600a' }}>grupo já aportava</span>}
+    </>
+  )
+}
+
+const LISTAS_2026: RouanetOportunidadeTipo[] = ['novas_2026', 'sem_2026', 'abaixo_2025', 'acima_2025']
+/** Lista de Oportunidades → recorte equivalente na aba Empresas. */
+const RECORTE_2025: Partial<Record<RouanetOportunidadeTipo, Recorte2025>> = { novas: 'entraram', cresceram: 'cresceram', encolheram: 'encolheram' }
 
 export default function OportunidadesTab() {
   const { mudar, sp } = useRegiao()
@@ -120,11 +141,13 @@ function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
   }, [tipo, uf, macro, tentativa, pedido])
 
   const cols = colunas(tipo)
-  const porPlanilha = ['novas_2026', 'sem_2026', 'abaixo_2025', 'acima_2025'].includes(tipo)
+  const recorte2025 = RECORTE_2025[tipo]
+  const porPlanilha = LISTAS_2026.includes(tipo) || !!recorte2025
   // as listas mostram as 100 primeiras; a aba Empresas tem a lista inteira, com filtros e CSV
   const recorte = { ...(uf ? { uf } : {}), ...(macro ? { macro } : {}) }
   const verTodas = tipo === 'novas_2026' ? `/admin/patrocinadores?${new URLSearchParams({ ano: '2026', novas: '1', ...recorte })}`
     : tipo === 'sem_2026' ? `/admin/patrocinadores?${new URLSearchParams({ sem2026: '1', ...recorte })}`
+    : recorte2025 ? `/admin/patrocinadores?${new URLSearchParams({ em2025: recorte2025, ...recorte })}`
     : null
   const atual = dados
 
@@ -147,7 +170,7 @@ function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
             <strong style={{ color: '#1a1a1a' }}>{atual.total.toLocaleString('pt-BR')}</strong> {atual.total === 1 ? 'empresa' : 'empresas'}
             {atual.total > atual.rows.length && <> (mostrando as {atual.rows.length} primeiras)</>}
             {porPlanilha
-              ? <> · comparação entre as planilhas de 2025 e 2026{ROUANET_PARCIAL ? ` (parcial até ${ROUANET_PARCIAL.ate})` : ''}.{verTodas && <> <Link href={verTodas} style={{ color: '#3f6212', fontWeight: 600 }}>Ver todas e exportar</Link></>}</>
+              ? <> · comparação entre as planilhas {recorte2025 ? 'de 2024 e 2025' : `de 2025 e 2026${ROUANET_PARCIAL ? ` (parcial até ${ROUANET_PARCIAL.ate})` : ''}`}.{verTodas && <> <Link href={verTodas} style={{ color: '#3f6212', fontWeight: 600 }}>Ver todas e exportar</Link></>}</>
               : <> · entre as {atual.comHistorico.toLocaleString('pt-BR')} com histórico de aportes já carregado. Valores por ano: MinC/Salic.</>}
           </p>
 
@@ -160,7 +183,7 @@ function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {atual.rows.map((r) => (
                 <div key={r.cnpj} style={{ ...cartao, padding: 12, marginBottom: 0 }}>
-                  <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none', fontSize: 14 }}>{r.nome}</Link>{tipo === 'novas_2026' && r.grupo_em_2025 && <span title="Outro CNPJ do mesmo grupo aportou em 2025" style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, background: '#fff4d6', color: '#92600a', whiteSpace: 'nowrap' }}>grupo já aportava</span>}
+                  <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none', fontSize: 14 }}>{r.nome}</Link>{tipo === 'novas_2026' && <SelosDeNova r={r} />}
                   <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{[r.macro_efetivo, r.segmento_efetivo].filter(Boolean).join(' · ') || 'Sem segmento'} · <LocalEmpresa empresa={r} /></div>
                   <div style={{ fontSize: 13, color: '#444', marginTop: 6, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                     {cols.map((c) => <span key={c.titulo}>{c.titulo}: <strong style={{ color: c.cor?.(r) ?? '#1a1a1a' }}>{c.valor(r)}</strong></span>)}
@@ -185,7 +208,7 @@ function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
                   {atual.rows.map((r) => (
                     <tr key={r.cnpj} style={{ borderBottom: '1px solid #f0f0f0' }}>
                       <td style={{ padding: '10px 14px' }}>
-                        <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none' }}>{r.nome}</Link>{tipo === 'novas_2026' && r.grupo_em_2025 && <span title="Outro CNPJ do mesmo grupo aportou em 2025" style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, background: '#fff4d6', color: '#92600a', whiteSpace: 'nowrap' }}>grupo já aportava</span>}
+                        <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none' }}>{r.nome}</Link>{tipo === 'novas_2026' && <SelosDeNova r={r} />}
                       </td>
                       <td style={{ padding: '10px 14px', color: '#444' }}>
                         <div style={{ fontSize: 12, color: '#888' }}>{r.macro_efetivo ?? '—'}</div>{r.segmento_efetivo ?? ''}

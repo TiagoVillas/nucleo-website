@@ -15,16 +15,16 @@ import type {
 import { ROUANET_ANDAMENTO_LABEL } from '@/types'
 import { escaparLike, interpretarBusca, sedeDaEmpresa } from '@/utils/rouanet-format'
 import { formatarCnae } from '@/utils/cnae-segmentos'
-import { anoValido, colunaApoio, colunaVariacao, ROUANET_PARCIAL, type RouanetAno } from '@/utils/rouanet-anos'
+import { anoValido, colunaApoio, colunaVariacao, recorte2025Valido, ROUANET_PARCIAL, type Recorte2025, type RouanetAno } from '@/utils/rouanet-anos'
 
 export const ROUANET_PAGE_SIZE = 50
 const LOTE = 1000 // limite de linhas por requisição do Supabase
 
 const TABELA = 'rouanet_companies'
 const COLUNAS_LISTA =
-  'cnpj, nome, apoio_2025, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, variacao_2025, apoio_2026, variacao_2026, andamento, revisar, patrocinou_nucleo'
+  'cnpj, nome, apoio_2025, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, apoio_2024, variacao_2025_planilha, apoio_2026, variacao_2026, andamento, revisar, patrocinou_nucleo'
 const COLUNAS_EXPORT =
-  'cnpj, nome, apoio_2025, apoio_2026, variacao_2026, cnae, cnae_descricao, macro_efetivo, segmento_efetivo, cidade, uf, matriz_filial, matriz_cidade, matriz_uf, porte, andamento, revisar, motivo_revisao'
+  'cnpj, nome, apoio_2024, apoio_2025, apoio_2026, variacao_2025_planilha, variacao_2026, cnae, cnae_descricao, macro_efetivo, segmento_efetivo, cidade, uf, matriz_filial, matriz_cidade, matriz_uf, porte, andamento, revisar, motivo_revisao'
 
 const ANDAMENTOS = Object.keys(ROUANET_ANDAMENTO_LABEL) as RouanetAndamento[]
 const SORTS: RouanetSort[] = ['apoio_desc', 'apoio_asc', 'nome', 'variacao_desc', 'variacao_asc']
@@ -51,6 +51,7 @@ export function sanearFiltros(f: RouanetFilters | null | undefined): Required<Pi
     incluirPF: bruto.incluirPF === true,
     soNovas: ano === 2026 && bruto.soNovas === true,
     sem2026: ano === 2025 && bruto.sem2026 === true,
+    recorte2025: ano === 2025 ? recorte2025Valido(bruto.recorte2025) : undefined,
     sort: SORTS.includes(bruto.sort as RouanetSort) ? (bruto.sort as RouanetSort) : 'apoio_desc',
     page: pagina,
   }
@@ -58,6 +59,18 @@ export function sanearFiltros(f: RouanetFilters | null | undefined): Required<Pi
 
 /** `todosOsAnos` é só de uso interno (opções dos filtros); nunca vem do navegador. */
 type FiltrosSaneados = RouanetFilters & { ano: RouanetAno; todosOsAnos?: boolean }
+
+/**
+ * Quem aportou em 2025 comparado com 2024, pelas planilhas. É o critério único
+ * das listas de Oportunidades e do filtro da aba Empresas ("Ver todas"). Quem
+ * aportou em 2024 e parou em 2025 não entra em "encolheram".
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function aplicarRecorte2025(q: any, recorte: Recorte2025) {
+  const de2025 = q.gt('apoio_2025', 0)
+  if (recorte === 'entraram') return de2025.eq('apoio_2024', 0)
+  return recorte === 'cresceram' ? de2025.gt('variacao_2025_planilha', 0) : de2025.lt('variacao_2025_planilha', 0)
+}
 
 // O builder do supabase-js muda de tipo genérico a cada select(); os filtros
 // são os mesmos para lista, soma e exportação.
@@ -84,6 +97,7 @@ export function aplicarFiltros<Q extends { [k: string]: any }>(query: Q, f: Filt
   if (f.soNucleo) q = q.eq('patrocinou_nucleo', true)
   if (f.soNovas) q = q.eq('apoio_2025', 0)
   if (f.sem2026) q = q.eq('apoio_2026', 0)
+  if (f.recorte2025) q = aplicarRecorte2025(q, f.recorte2025)
   return q
 }
 
@@ -141,7 +155,8 @@ export async function queryRouanetCompanies(db: SupabaseClient, filtros: Rouanet
   const rows = ((pagina.data ?? []) as unknown as RouanetCompanyRow[]).map((r) => ({
     ...r,
     apoio_2025: Number(r.apoio_2025),
-    variacao_2025: r.variacao_2025 === null ? null : Number(r.variacao_2025),
+    apoio_2024: Number(r.apoio_2024),
+    variacao_2025_planilha: r.variacao_2025_planilha === null ? null : Number(r.variacao_2025_planilha),
     apoio_2026: Number(r.apoio_2026),
     variacao_2026: r.variacao_2026 === null ? null : Number(r.variacao_2026),
   }))
@@ -176,7 +191,7 @@ export async function queryRouanetFilterOptions(db: SupabaseClient): Promise<Rou
 }
 
 type LinhaExport = {
-  cnpj: string; nome: string; apoio_2025: number; apoio_2026: number; variacao_2026: number | null; cnae: string | null; cnae_descricao: string | null
+  cnpj: string; nome: string; apoio_2024: number; apoio_2025: number; apoio_2026: number; variacao_2025_planilha: number | null; variacao_2026: number | null; cnae: string | null; cnae_descricao: string | null
   macro_efetivo: string | null; segmento_efetivo: string | null; cidade: string | null; uf: string | null
   matriz_filial: string | null; matriz_cidade: string | null; matriz_uf: string | null
   porte: string | null; andamento: RouanetAndamento; revisar: boolean; motivo_revisao: string | null
@@ -188,18 +203,22 @@ export async function queryRouanetExportCsv(db: SupabaseClient, filtros: Rouanet
   const total = await contar(db, f)
   const linhas = await buscarTudo<LinhaExport>(db, COLUNAS_EXPORT, f, total)
 
+  const reais = (v: number) => Number(v).toFixed(2).replace('.', ',')
+  const porcento = (v: number) => `${(Number(v) * 100).toFixed(1).replace('.', ',')}%`
   const celula = (v: string | null | undefined) => `"${(v ?? '').replace(/"/g, '""')}"`
   const parcial = ROUANET_PARCIAL?.ano === 2026 ? ` (parcial até ${ROUANET_PARCIAL.ate})` : ''
-  const cabecalho = ['CNPJ', 'Empresa', 'Apoio 2025', `Apoio 2026${parcial}`, `Variação 2026${parcial ? ' (parcial)' : ''} x 2025`, 'CNAE', 'Descrição do CNAE', 'Macro-segmento', 'Segmento', 'Cidade', 'UF', 'Matriz ou filial', 'Cidade da matriz', 'UF da matriz', 'Porte', 'Andamento', 'Revisar', 'Motivo da revisão']
+  const cabecalho = ['CNPJ', 'Empresa', 'Apoio 2024', 'Apoio 2025', `Apoio 2026${parcial}`, 'Variação 2025 x 2024', `Variação 2026${parcial ? ' (parcial)' : ''} x 2025`, 'CNAE', 'Descrição do CNAE', 'Macro-segmento', 'Segmento', 'Cidade', 'UF', 'Matriz ou filial', 'Cidade da matriz', 'UF da matriz', 'Porte', 'Andamento', 'Revisar', 'Motivo da revisão']
   const corpo = linhas.map((l) =>
     [
       // CNPJ como texto: sem isso o Excel converte para número e corta zeros
       celula(l.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')),
       celula(l.nome),
-      Number(l.apoio_2025).toFixed(2).replace('.', ','),
-      Number(l.apoio_2026).toFixed(2).replace('.', ','),
+      reais(l.apoio_2024),
+      reais(l.apoio_2025),
+      reais(l.apoio_2026),
+      l.variacao_2025_planilha === null ? '' : porcento(l.variacao_2025_planilha),
       // sem aporte em 2026 não é queda de 100% enquanto o ano está aberto: fica em branco
-      l.variacao_2026 === null || Number(l.apoio_2026) === 0 ? '' : `${(Number(l.variacao_2026) * 100).toFixed(1).replace('.', ',')}%`,
+      l.variacao_2026 === null || Number(l.apoio_2026) === 0 ? '' : porcento(l.variacao_2026),
       celula(l.cnae ? formatarCnae(l.cnae) : ''),
       celula(l.cnae_descricao),
       celula(l.macro_efetivo),

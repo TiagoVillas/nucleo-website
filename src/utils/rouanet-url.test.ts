@@ -42,3 +42,10 @@ test('recortes entre os anos: só novas em 2026 e só quem ainda não aportou em
   assert.equal(filtrosDaUrl('sem2026=1').sem2026, true)
   assert.equal(filtrosDaUrl('').soNovas, false)
 })
+
+test('recorte de 2025 contra 2024 vai e volta pela URL; valor desconhecido é descartado', () => {
+  assert.equal(urlDosFiltros({ recorte2025: 'entraram' }), 'em2025=entraram')
+  assert.equal(filtrosDaUrl('em2025=encolheram').recorte2025, 'encolheram')
+  assert.equal(filtrosDaUrl('em2025=qualquer').recorte2025, undefined)
+  assert.equal(filtrosDaUrl('').recorte2025, undefined)
+})
