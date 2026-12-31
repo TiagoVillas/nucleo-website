@@ -137,21 +137,29 @@ extras saem.
 
 **Segmento, área e UF do projeto.** Dos 13.757 projetos dos três anos, 9.207 já
 têm segmento e UF no banco. Os 4.550 restantes vêm de `/projetos?PRONAC=`, rápido
-(cerca de 1 h). A área sai do segmento, pelo resumo do próprio 2A. Alguns
-segmentos existem em mais de uma área (o principal é "Empreend Ações
-Educ-Cult/Capacitação/Treinamento", 1.641 projetos já no banco): esses pedem a
-ficha completa do projeto, mais lenta (umas 2 a 3 h). Enquanto não carregam,
+(cerca de 1 h). A área não vem no
+Excel nem nessa busca. Ela sai de uma tabela segmento → área
+(`scripts/data/segmentos-area.csv`), copiada da tela de resumo do 2A, que mostra
+os segmentos dentro de cada área. Segmento que aparece em mais de uma área (o
+principal é "Empreend Ações Educ-Cult/Capacitação/Treinamento", 1.641 projetos já
+no banco) pede o campo `area` de `/projetos/{PRONAC}`, conferido em 31/12/2026 e
+mais lento (umas 2 a 3 h). Enquanto não carregam,
 aparecem como "Área a confirmar".
 
 ### Conferência
 
-A montagem falha, sem gravar nada, se:
+**Para tudo, sem gravar,** se a soma ou o número de linhas do 2A do ano não bater
+com o total anual da API **guardado no mesmo dia da planilha**
+(`scripts/data/brutos/api-captacao-<ano>.json`). Comparar com a API do dia da
+carga não serviria: o MinC continua registrando aportes.
 
-- a soma e o número de linhas do 2A do ano não baterem com `/projetos?ano_captacao=`;
-- a soma dos aportes de uma empresa não bater com o 1B do ano (tolerância de R$ 1).
+**Carrega e avisa** quando é só uma empresa que não bate com o 1B (diferença
+acima de R$ 1). Entram os aportes da API, o valor do 1B continua valendo para a
+empresa, e a diferença aparece na tela como "sem projeto identificado". A carga
+imprime a lista e o total. Se esse total passar de 0,5% do valor do ano, para.
 
-Empresa que continuar sem bater depois da API entra numa lista impressa no fim.
-O valor do 1B vale para ela, e a tela por área mostra quanto ficou sem projeto.
+A 1B de 2025 é a que já está no repo, um pouco mais velha que o 2A de 2025
+(R$ 0,5 mi de diferença). Pode gerar avisos até a recarga de janeiro.
 
 ### Telas
 
@@ -168,15 +176,20 @@ v Artes Cênicas              R$ …        R$ …        R$ …             …
     Circo                    R$ …        R$ …        R$ …             …%        …
 > Música                     R$ …        R$ …        R$ …             …%        …
 
-Teatro: quem patrocina                                   [Baixar CSV]
+Quem patrocina: Teatro                                   [Baixar CSV]
 Empresa            UF   2024     2025     2026     Projetos   Andamento
 …                  SP   R$ …     R$ …     R$ …     …          Não abordada
 ```
 
-- Clicar na área abre os segmentos; clicar no segmento lista as empresas, das que
-  mais aportaram para as que menos, 50 por página, com link para a ficha.
+- A lista de empresas aparece sempre. Sem escolher área, mostra todas as que
+  atendem aos filtros (é o 1A: por exemplo, todas que apoiaram projeto em SP).
+- Clicar na área abre os segmentos e filtra a lista; clicar no segmento filtra
+  mais. Das que mais aportaram para as que menos, 50 por página, com link para a
+  ficha.
 - O CSV traz uma linha por aporte: empresa, CNPJ, UF da empresa, Pronac, projeto,
-  área, segmento, UF do projeto, data e valor. Respeita os filtros da tela.
+  área, segmento, UF do projeto, data e valor. Respeita os filtros da tela e o
+  ano escolhido. Pode chegar a 64 mil linhas, então é gerado aos pedaços por uma
+  rota de download, não pela server action que devolve o texto inteiro.
 
 **Oportunidades**
 
@@ -184,10 +197,14 @@ Empresa            UF   2024     2025     2026     Projetos   Andamento
   planilha de 2024 e valem para todas as empresas, não só para as 1.752 com
   histórico. "Entraram em 2025" passa a ser "não aportou em 2024", que é a
   referência pedida; antes era "não aportou de 2022 a 2024".
+- As três ganham "Ver todas e exportar", como "Novas em 2026" já tem, porque a
+  tela mostra só as 100 primeiras e só "Entraram em 2025" tem 2.281.
 - "Novas em 2026" marca com selo quem voltou (aportou em 2024).
 - "Fiéis" e "Pagam fora de dezembro" não mudam.
 
-**Empresas, ficha e CSV:** ganham o valor de 2024. O seletor de ano continua com
+**Empresas, ficha e CSV:** ganham o valor de 2024. Com 2025 escolhido, a variação
+da aba Empresas passa a ser a das planilhas (2025 contra 2024), igual à de
+Oportunidades; hoje ela só existe para as 1.752 com histórico. O seletor de ano continua com
 2025 e 2026, porque 2024 é referência, não base de trabalho.
 
 **Celular:** as tabelas viram cartões, como nas outras abas.
@@ -197,13 +214,14 @@ Empresa            UF   2024     2025     2026     Projetos   Andamento
 Por volta de 10/01/2027: baixar de novo 1B e 2A de 2025 e 2026 (o MinC mexe um
 pouco no ano anterior: 2025 já variou R$ 0,5 mi), pôr em `scripts/data/brutos/`,
 rodar a montagem e a carga, e trocar `ROUANET_PARCIAL`. Só os projetos novos vão
-à API.
+à API, então a carga de segmentos feita agora não se perde.
 
 ## Decisões minhas, para o Tiago conferir
 
 - Aba separada, em vez de mais filtros na aba Empresas, que já tem muitos.
 - 2024 não entra no seletor de ano.
 - "Entraram em 2025" muda de critério (ver acima).
+- A variação de 2025 na aba Empresas muda de fonte (ver acima).
 - Planilhas brutas fora do git. No git fica só o que é de empresa.
 
 ## Etapas
