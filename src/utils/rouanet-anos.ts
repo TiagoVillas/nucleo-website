@@ -30,6 +30,8 @@ export const rotuloAno = (ano: RouanetAno) => (ROUANET_PARCIAL?.ano === ano ? `$
 export const RECORTES_2025 = ['entraram', 'cresceram', 'encolheram'] as const
 /** Quem aportou em 2025, comparado com 2024. */
 export type Recorte2025 = (typeof RECORTES_2025)[number]
+/** Lista de Oportunidades → recorte: vale para o critério da lista e para o link "Ver todas". */
+export const RECORTE_DA_LISTA = { novas: 'entraram', cresceram: 'cresceram', encolheram: 'encolheram' } as const satisfies Record<string, Recorte2025>
 export const recorte2025Valido = (v: unknown): Recorte2025 | undefined => RECORTES_2025.find((r) => r === v)
 
 /** Aportou em 2026 e não em 2025: nova, ou voltou (tinha aportado em 2024)? */

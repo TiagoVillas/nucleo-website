@@ -255,6 +255,8 @@ export type RouanetOportunidadeRow = {
   /** Pelas planilhas; nulas quando não aportou no ano anterior. */
   variacao_2025_planilha: number | null
   variacao_2026: number | null
+  /** Entrou em 2025, mas outro CNPJ do mesmo grupo já aportava em 2024. */
+  grupo_em_2024: boolean
   /** Nova em 2026, mas outro CNPJ do mesmo grupo já aportava em 2025. */
   grupo_em_2025: boolean
   total_2025: number | null

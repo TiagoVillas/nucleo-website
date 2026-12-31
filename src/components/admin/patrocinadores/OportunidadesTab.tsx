@@ -7,7 +7,7 @@ import { useIsMobile } from '@/hooks/useIsMobile'
 import { ROUANET_ANDAMENTO_LABEL } from '@/types'
 import type { RouanetOportunidadeRow, RouanetOportunidades, RouanetOportunidadeTipo } from '@/types'
 import { formatarReais } from '@/utils/rouanet-format'
-import { ROUANET_PARCIAL, situacaoEm2026, type Recorte2025 } from '@/utils/rouanet-anos'
+import { RECORTE_DA_LISTA, ROUANET_PARCIAL, situacaoEm2026, type Recorte2025 } from '@/utils/rouanet-anos'
 import FiltroRegiao, { useRegiao } from './FiltroRegiao'
 import LocalEmpresa from './LocalEmpresa'
 import OutraLeiLista from './OutraLeiLista'
@@ -55,19 +55,20 @@ function colunas(tipo: RouanetOportunidadeTipo): { titulo: string; valor: (r: Ro
 
 const selo: React.CSSProperties = { marginLeft: 8, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }
 
-/** Em "Novas em 2026": quem voltou e quem tem outro CNPJ do grupo que já aportava. */
-function SelosDeNova({ r }: { r: RouanetOportunidadeRow }) {
+/** Nas listas de quem chegou: quem voltou e quem tem outro CNPJ do grupo que já aportava. */
+function SelosDeNova({ r, tipo }: { r: RouanetOportunidadeRow; tipo: RouanetOportunidadeTipo }) {
+  if (tipo !== 'novas_2026' && tipo !== 'novas') return null
+  const em2026 = tipo === 'novas_2026'
   return (
     <>
-      {situacaoEm2026(r) === 'voltou' && <span title={`Aportou ${formatarReais(r.apoio_2024)} em 2024 e nada em 2025`} style={{ ...selo, background: '#e6f0ff', color: '#1d4ed8' }}>voltou</span>}
-      {r.grupo_em_2025 && <span title="Outro CNPJ do mesmo grupo aportou em 2025" style={{ ...selo, background: '#fff4d6', color: '#92600a' }}>grupo já aportava</span>}
+      {em2026 && situacaoEm2026(r) === 'voltou' && <span title={`Aportou ${formatarReais(r.apoio_2024)} em 2024 e nada em 2025`} style={{ ...selo, background: '#e6f0ff', color: '#1d4ed8' }}>voltou</span>}
+      {(em2026 ? r.grupo_em_2025 : r.grupo_em_2024) && <span title={`Outro CNPJ do mesmo grupo aportou em ${em2026 ? 2025 : 2024}`} style={{ ...selo, background: '#fff4d6', color: '#92600a' }}>grupo já aportava</span>}
     </>
   )
 }
 
 const LISTAS_2026: RouanetOportunidadeTipo[] = ['novas_2026', 'sem_2026', 'abaixo_2025', 'acima_2025']
-/** Lista de Oportunidades → recorte equivalente na aba Empresas. */
-const RECORTE_2025: Partial<Record<RouanetOportunidadeTipo, Recorte2025>> = { novas: 'entraram', cresceram: 'cresceram', encolheram: 'encolheram' }
+const RECORTE_2025: Partial<Record<RouanetOportunidadeTipo, Recorte2025>> = RECORTE_DA_LISTA
 
 export default function OportunidadesTab() {
   const { mudar, sp } = useRegiao()
@@ -183,7 +184,7 @@ function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {atual.rows.map((r) => (
                 <div key={r.cnpj} style={{ ...cartao, padding: 12, marginBottom: 0 }}>
-                  <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none', fontSize: 14 }}>{r.nome}</Link>{tipo === 'novas_2026' && <SelosDeNova r={r} />}
+                  <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none', fontSize: 14 }}>{r.nome}</Link><SelosDeNova r={r} tipo={tipo} />
                   <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{[r.macro_efetivo, r.segmento_efetivo].filter(Boolean).join(' · ') || 'Sem segmento'} · <LocalEmpresa empresa={r} /></div>
                   <div style={{ fontSize: 13, color: '#444', marginTop: 6, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                     {cols.map((c) => <span key={c.titulo}>{c.titulo}: <strong style={{ color: c.cor?.(r) ?? '#1a1a1a' }}>{c.valor(r)}</strong></span>)}
@@ -208,7 +209,7 @@ function ListaDoSalic({ tipo }: { tipo: RouanetOportunidadeTipo }) {
                   {atual.rows.map((r) => (
                     <tr key={r.cnpj} style={{ borderBottom: '1px solid #f0f0f0' }}>
                       <td style={{ padding: '10px 14px' }}>
-                        <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none' }}>{r.nome}</Link>{tipo === 'novas_2026' && <SelosDeNova r={r} />}
+                        <Link href={`/admin/patrocinadores/${r.cnpj}`} style={{ fontWeight: 600, color: '#1a1a1a', textDecoration: 'none' }}>{r.nome}</Link><SelosDeNova r={r} tipo={tipo} />
                       </td>
                       <td style={{ padding: '10px 14px', color: '#444' }}>
                         <div style={{ fontSize: 12, color: '#888' }}>{r.macro_efetivo ?? '—'}</div>{r.segmento_efetivo ?? ''}

@@ -72,3 +72,7 @@ test('recorte de 2025 exige aporte em 2025 mesmo quando se busca por nome', () =
     assert.ok(filtrosAplicados({ recorte2025, q: 'embraer' }).includes('gt(apoio_2025,0)'), recorte2025)
   }
 })
+
+test('"Não abordada" continua restrita ao ano: é o estado de quase todas, não uma procura', () => {
+  assert.ok(filtrosAplicados({ andamento: 'nao_abordada' }).includes('gt(apoio_2025,0)'))
+})

@@ -29,29 +29,29 @@
 
 ### 1. Dados de 2024 e 2026
 **Files:** renomear `scripts/build-rouanet-2026.ts` → `scripts/build-rouanet-ano.ts`; `scripts/build-rouanet-matrizes.ts`; `scripts/data/rouanet-{2024,2026}-empresas.csv`; `scripts/data/rouanet-matrizes.csv`
-- [ ] Uso: `npx tsx scripts/build-rouanet-ano.ts <2024|2026> <csv>`. Lê `Ano`, `CNPJ / CPF`, `Incentivador`, `Apoio Real`; ano diferente do pedido é erro. Cadastro reaproveitado de 2025, da rodada anterior e do outro ano; o resto vem da OpenCNPJ.
-- [ ] Conferir: 2024 com 5.855 empresas e 2026 com 6.471, somas iguais às da planilha, nenhum nome com 11 dígitos seguidos.
-- [ ] Incluir 2024 nas matrizes, rodar e commitar.
+- [x] Uso: `npx tsx scripts/build-rouanet-ano.ts <2024|2026> <csv>`. Lê `Ano`, `CNPJ / CPF`, `Incentivador`, `Apoio Real`; ano diferente do pedido é erro. Cadastro reaproveitado de 2025, da rodada anterior e do outro ano; o resto vem da OpenCNPJ.
+- [x] Conferir: 2024 com 5.855 empresas e 2026 com 6.471, somas iguais às da planilha, nenhum nome com 11 dígitos seguidos.
+- [x] Incluir 2024 nas matrizes, rodar e commitar.
 
 ### 2. Migration e carga (sem rodar no banco)
 **Files:** `docs/migrations/20261231_rouanet_2024.sql`; `scripts/load-rouanet-companies.ts`
-- [ ] `apoio_2024 numeric(16,2) not null default 0`; `variacao_2025_planilha` gerada, nula quando `apoio_2024 = 0`; índice em `apoio_2024`.
-- [ ] A carga junta os três arquivos, zera e confere os três anos no fim.
-- [ ] `--dry-run` imprime os comparativos. Esperado: 9.990 linhas; 2.281 entraram em 2025; 2.208 novas em 2026, 354 delas voltaram; 1.847 saíram em 2025.
+- [x] `apoio_2024 numeric(16,2) not null default 0`; `variacao_2025_planilha` gerada, nula quando `apoio_2024 = 0`; índice em `apoio_2024`.
+- [x] A carga junta os três arquivos, zera e confere os três anos no fim.
+- [x] `--dry-run` imprime os comparativos. Esperado: 9.990 linhas; 2.281 entraram em 2025; 2.208 novas em 2026, 354 delas voltaram; 1.847 saíram em 2025.
 
 ### 3. Critério e consultas
 **Files:** `src/types/index.ts`, `src/utils/rouanet-{anos,url}.ts`, `src/services/rouanet-{queries,panorama,ficha}.ts` e os testes
 **Produces:** `Recorte2025 = 'entraram' | 'cresceram' | 'encolheram'`; `RouanetFilters.recorte2025` (URL `em2025`); `aplicarRecorte2025(q, recorte)`; `situacaoEm2026(e): 'nova' | 'voltou' | null`; `colunaVariacao(2025) === 'variacao_2025_planilha'`
-- [ ] Testes: entraram = `gt(apoio_2025,0)`, `eq(apoio_2024,0)`; cresceram = `gt(apoio_2025,0)`, `gt(variacao_2025_planilha,0)`; encolheram = `gt(apoio_2025,0)`, `lt(variacao_2025_planilha,0)`; as três com `usaHistorico === false`; filtro ignorado em 2026; ida e volta pela URL.
-- [ ] Implementar e rodar `npm test`.
-- [ ] CSV e ficha com o valor de 2024.
+- [x] Testes: entraram = `gt(apoio_2025,0)`, `eq(apoio_2024,0)`; cresceram = `gt(apoio_2025,0)`, `gt(variacao_2025_planilha,0)`; encolheram = `gt(apoio_2025,0)`, `lt(variacao_2025_planilha,0)`; as três com `usaHistorico === false`; filtro ignorado em 2026; ida e volta pela URL.
+- [x] Implementar e rodar `npm test`.
+- [x] CSV e ficha com o valor de 2024.
 
 ### 4. Telas
 **Files:** `OportunidadesTab.tsx`, `EmpresasTab.tsx`, `FichaEmpresa.tsx`, `src/app/admin/patrocinadores/page.tsx`
-- [ ] Oportunidades: colunas, textos e subtítulo das três listas pelas planilhas, com "Ver todas e exportar".
-- [ ] Empresas: coluna do ano anterior também em 2025, seletor "Em relação a 2024", variação pelas planilhas.
-- [ ] Selo "voltou em 2026" em Oportunidades, Empresas (celular e computador) e ficha.
-- [ ] `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`.
+- [x] Oportunidades: colunas, textos e subtítulo das três listas pelas planilhas, com "Ver todas e exportar".
+- [x] Empresas: coluna do ano anterior também em 2025, seletor "Em relação a 2024", variação pelas planilhas.
+- [x] Selo "voltou em 2026" em Oportunidades, Empresas (celular e computador) e ficha.
+- [x] `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`.
 
 ### 5. Revisão e PR
-- [ ] Revisor novo sobre o ramo inteiro; corrigir; PR em rascunho com a ordem de publicação.
+- [x] Revisor novo sobre o ramo inteiro; corrigir; PR em rascunho com a ordem de publicação.

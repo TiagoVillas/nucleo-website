@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { RECORTE_DA_LISTA } from '@/utils/rouanet-anos'
 import { aplicarFiltros, sanearFiltros } from './rouanet-queries'
 import { criterio, OPORTUNIDADE_TIPOS, usaHistorico } from './rouanet-panorama'
 
@@ -42,10 +43,12 @@ test('listas de 2025 comparam as planilhas de 2024 e 2025, só de quem aportou e
   for (const tipo of ['novas', 'cresceram', 'encolheram'] as const) assert.equal(usaHistorico(tipo), false)
 })
 test('"Ver todas" na aba Empresas usa o mesmo critério da lista', () => {
-  for (const [tipo, recorte2025] of [['novas', 'entraram'], ['cresceram', 'cresceram'], ['encolheram', 'encolheram']] as const) {
+  for (const tipo of ['novas', 'cresceram', 'encolheram'] as const) {
     const g = gravador()
-    aplicarFiltros(g.q, sanearFiltros({ recorte2025 }))
-    for (const c of filtrosDe(tipo).filter((c) => !c.startsWith('order'))) assert.ok(g.chamadas.includes(c), `${tipo}: ${c}`)
+    aplicarFiltros(g.q, sanearFiltros({ recorte2025: RECORTE_DA_LISTA[tipo] }))
+    // além do critério da lista, só a exclusão de MEI e sem cadastro, que a lista também aplica
+    const daLista = filtrosDe(tipo).filter((c) => !c.startsWith('order'))
+    assert.deepEqual([...new Set(g.chamadas)].sort(), [...daLista, 'eq("pessoa_fisica",false)', 'eq("sem_cadastro",false)'].sort(), tipo)
   }
 })
 test('fiéis e fora de dezembro continuam exigindo histórico carregado', () => {

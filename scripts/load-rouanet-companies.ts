@@ -44,7 +44,9 @@ function montar() {
   const ajustes = new Map(ler('rouanet-ajustes-segmento.csv').map((a) => [a.cnpj, a]))
 
   // cidade da matriz, só para as filiais: scripts/build-rouanet-matrizes.ts
-  const matrizes = new Map(ler('rouanet-matrizes.csv').filter((m) => m.resultado === 'ok').map((m) => [m.cnpj_raiz, m]))
+  const buscadas = ler('rouanet-matrizes.csv').filter((m) => m.resultado)
+  const raizesBuscadas = new Set(buscadas.map((m) => m.cnpj_raiz))
+  const matrizes = new Map(buscadas.filter((m) => m.resultado === 'ok').map((m) => [m.cnpj_raiz, m]))
   const nomeCidade = (cidade: string, uf: string) => municipios.get(`${chaveCidade(cidade)}|${uf}`) ?? tituloSimples(cidade)
 
   // uma linha por CNPJ: o cadastro vem do arquivo de 2025, depois do de 2026, depois do de 2024
@@ -54,6 +56,7 @@ function montar() {
   const valor2024 = new Map(de2024.map((l) => [l.cnpj, Number(l.apoio_2024)]))
   const valor2026 = new Map(de2026.map((l) => [l.cnpj, Number(l.apoio_2026)]))
   const cnpjs2025 = new Set(de2025.map((l) => l.cnpj))
+  const raizes2024 = new Set(de2024.map((l) => l.cnpj.slice(0, 8)))
   const raizes2025 = new Set(de2025.map((l) => l.cnpj.slice(0, 8)))
   const soDe2026 = de2026.filter((l) => !cnpjs2025.has(l.cnpj)).map((l): Linha => ({ ...l, apoio_2025: '0' }))
   const soDe2024 = de2024.filter((l) => !cnpjs2025.has(l.cnpj) && !valor2026.has(l.cnpj)).map((l): Linha => ({ ...l, apoio_2025: '0' }))
@@ -85,6 +88,7 @@ function montar() {
       apoio_2025: Number(l.apoio_2025),
       apoio_2026: valor2026.get(l.cnpj) ?? 0,
       grupo_em_2025: valor2026.has(l.cnpj) && !cnpjs2025.has(l.cnpj) && raizes2025.has(l.cnpj.slice(0, 8)),
+      grupo_em_2024: cnpjs2025.has(l.cnpj) && !valor2024.has(l.cnpj) && raizes2024.has(l.cnpj.slice(0, 8)),
       cnae: classe?.cnae ?? null,
       cnae_descricao: l.cnae_descricao || null,
       cidade,
@@ -102,12 +106,13 @@ function montar() {
       sem_cadastro: semCadastro,
     }
   })
-  return { linhas, ajustes: [...ajustes.values()], semBusca: [...de2024, ...de2026].filter((l) => !l.cadastro).length }
+  const semMatriz = linhas.filter((l) => l.matriz_filial === 'Filial' && !raizesBuscadas.has(l.cnpj_raiz)).length
+  return { linhas, semMatriz, ajustes: [...ajustes.values()], semBusca: [...de2024, ...de2026].filter((l) => !l.cadastro).length }
 }
 
 async function main() {
   const dryRun = process.argv.includes('--dry-run')
-  const { linhas, ajustes, semBusca } = montar()
+  const { linhas, ajustes, semBusca, semMatriz } = montar()
 
   const invalidos = linhas.filter((l) => !/^\d{14}$/.test(l.cnpj))
   const porMacro = new Map<string, number>()
@@ -118,11 +123,12 @@ async function main() {
 
   console.log(`linhas: ${linhas.length}`)
   for (const c of COLUNAS_APOIO) console.log(`soma ${c}: ${somaDe(c).toFixed(2)} · em ${quantas((l) => l[c] > 0)} empresas`)
-  console.log(`entraram em 2025: ${quantas((l) => l.apoio_2025 > 0 && l.apoio_2024 === 0)} · cresceram: ${quantas((l) => l.apoio_2024 > 0 && l.apoio_2025 > l.apoio_2024)} · encolheram: ${quantas((l) => l.apoio_2025 > 0 && l.apoio_2025 < l.apoio_2024)} · saíram em 2025: ${quantas((l) => l.apoio_2024 > 0 && l.apoio_2025 === 0)}`)
+  console.log(`entraram em 2025: ${quantas((l) => l.apoio_2025 > 0 && l.apoio_2024 === 0)} (de grupo que já aportava em 2024: ${quantas((l) => l.grupo_em_2024)}) · cresceram: ${quantas((l) => l.apoio_2024 > 0 && l.apoio_2025 > l.apoio_2024)} · encolheram: ${quantas((l) => l.apoio_2025 > 0 && l.apoio_2025 < l.apoio_2024)} · saíram em 2025: ${quantas((l) => l.apoio_2024 > 0 && l.apoio_2025 === 0)}`)
   console.log(`2026 e não 2025: ${quantas((l) => l.apoio_2026 > 0 && l.apoio_2025 === 0)} · delas, voltaram (2024): ${quantas((l) => l.apoio_2026 > 0 && l.apoio_2025 === 0 && l.apoio_2024 > 0)} · de grupo que já aportava em 2025: ${quantas((l) => l.grupo_em_2025)} · 2025 e não 2026: ${quantas((l) => l.apoio_2025 > 0 && l.apoio_2026 === 0)}`)
   const semValor = linhas.filter((l) => COLUNAS_APOIO.some((c) => !Number.isFinite(l[c])))
   if (semValor.length) throw new Error(`${semValor.length} linha(s) com valor inválido.`)
   if (semBusca) throw new Error(`${semBusca} empresa(s) de 2024 ou 2026 ainda sem busca de cadastro; rode scripts/build-rouanet-ano.ts de novo.`)
+  if (semMatriz) throw new Error(`${semMatriz} filial(is) ainda sem busca da matriz; rode scripts/build-rouanet-matrizes.ts.`)
   console.log(`revisar: ${linhas.filter((l) => l.revisar).length}`)
   console.log(`pessoa_fisica: ${linhas.filter((l) => l.pessoa_fisica).length}`)
   console.log(`filiais: ${linhas.filter((l) => l.matriz_filial === 'Filial').length} · com matriz conhecida: ${linhas.filter((l) => l.matriz_cidade).length}`)

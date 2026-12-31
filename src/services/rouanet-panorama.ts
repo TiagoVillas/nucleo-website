@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { RouanetOportunidadeRow, RouanetOportunidades, RouanetOportunidadeTipo, RouanetOutraLei, RouanetOutraLeiRow } from '@/types'
 import { ECF_LEIS, type EcfCampo } from '@/utils/rouanet-ecf'
 import { agregarPanorama, type Panorama } from '@/utils/rouanet-panorama'
-import { anoValido, colunaApoio, type RouanetAno } from '@/utils/rouanet-anos'
+import { anoValido, colunaApoio, RECORTE_DA_LISTA, type RouanetAno } from '@/utils/rouanet-anos'
 import { aplicarRecorte2025 } from './rouanet-queries'
 
 const TABELA = 'rouanet_companies'
@@ -60,7 +60,7 @@ export async function queryPanorama(db: SupabaseClient, filtro: unknown): Promis
 }
 
 const COLUNAS =
-  'cnpj, nome, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, apoio_2024, apoio_2025, apoio_2026, variacao_2025_planilha, variacao_2026, grupo_em_2025, total_2025, anos_ativos_4, pct_dezembro, andamento'
+  'cnpj, nome, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, apoio_2024, apoio_2025, apoio_2026, variacao_2025_planilha, variacao_2026, grupo_em_2024, grupo_em_2025, total_2025, anos_ativos_4, pct_dezembro, andamento'
 
 /**
  * Critério de cada lista. As de 2025 e 2026 comparam o valor das planilhas com o
@@ -78,11 +78,11 @@ export function criterio(q: any, tipo: RouanetOportunidadeTipo) {
     case 'abaixo_2025':
       return q.gt('apoio_2026', 0).lt('variacao_2026', 0).order('apoio_2025', { ascending: false })
     case 'novas':
-      return aplicarRecorte2025(q, 'entraram').order('apoio_2025', { ascending: false })
+      return aplicarRecorte2025(q, RECORTE_DA_LISTA.novas).order('apoio_2025', { ascending: false })
     case 'cresceram':
-      return aplicarRecorte2025(q, 'cresceram').order('apoio_2025', { ascending: false })
+      return aplicarRecorte2025(q, RECORTE_DA_LISTA.cresceram).order('apoio_2025', { ascending: false })
     case 'encolheram': // as que mais davam em 2024 primeiro
-      return aplicarRecorte2025(q, 'encolheram').order('apoio_2024', { ascending: false })
+      return aplicarRecorte2025(q, RECORTE_DA_LISTA.encolheram).order('apoio_2024', { ascending: false })
   }
   const comHistorico = q.not('historico_carregado_em', 'is', null)
   switch (tipo) {

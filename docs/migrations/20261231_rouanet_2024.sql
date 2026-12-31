@@ -9,7 +9,8 @@
 -- Rodar ANTES de publicar o código que lê estas colunas.
 
 alter table public.rouanet_companies
-  add column if not exists apoio_2024 numeric(16,2) not null default 0;  -- "Apoio Real" de 2024 da planilha (Salic); zero = não aportou
+  add column if not exists apoio_2024    numeric(16,2) not null default 0,  -- "Apoio Real" de 2024 da planilha (Salic); zero = não aportou
+  add column if not exists grupo_em_2024 boolean not null default false;    -- entrou em 2025, mas outro CNPJ da mesma raiz aportou em 2024
 
 -- 2025 contra 2024, pelas planilhas. Nula para quem não aportou em 2024.
 -- `variacao_2025` continua existindo: é a do histórico do Salic, só para quem o tem carregado.
@@ -19,11 +20,11 @@ alter table public.rouanet_companies
 
 create index if not exists rouanet_companies_apoio_2024_idx on public.rouanet_companies (apoio_2024 desc);
 
--- conferência: deve listar as duas colunas, e o RLS continua ligado e sem policy
+-- conferência: deve listar as três colunas, e o RLS continua ligado e sem policy
 select column_name, data_type, is_generated
 from information_schema.columns
 where table_schema = 'public' and table_name = 'rouanet_companies'
-  and column_name in ('apoio_2024', 'variacao_2025_planilha')
+  and column_name in ('apoio_2024', 'grupo_em_2024', 'variacao_2025_planilha')
 order by column_name;
 
 select c.relrowsecurity as rls, (select count(*) from pg_policies p where p.tablename = 'rouanet_companies') as policies

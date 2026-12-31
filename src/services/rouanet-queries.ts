@@ -79,10 +79,14 @@ export function aplicarFiltros<Q extends { [k: string]: any }>(query: Q, f: Filt
   const apoio = colunaApoio(f.ano)
   // A lista do ano só traz quem aportou nele (a tabela guarda zero no ano em que a
   // empresa não aparece). Quem procura uma empresa pelo nome, pelo andamento ou
-  // por "patrocinou o Núcleo" quer achá-la em qualquer ano.
-  const procuraEmpresa = !!f.q || !!f.andamento || !!f.soNucleo
+  // por "patrocinou o Núcleo" quer achá-la em qualquer ano. "Não abordada" não
+  // conta como procura: é o estado de quase todas.
+  const procuraEmpresa = !!f.q || (!!f.andamento && f.andamento !== 'nao_abordada') || !!f.soNucleo
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let q: any = f.todosOsAnos || procuraEmpresa ? query : query.gt(apoio, 0)
+  let q: any = query
+  // opções dos filtros: só 2025 e 2026; cidade que só existe em 2024 não daria resultado
+  if (f.todosOsAnos) q = q.or('apoio_2025.gt.0,apoio_2026.gt.0')
+  else if (!procuraEmpresa) q = q.gt(apoio, 0)
   if (!f.incluirPF) q = q.eq('pessoa_fisica', false).eq('sem_cadastro', false)
   const busca = f.q ? interpretarBusca(f.q) : null
   if (busca?.tipo === 'cnpj') q = q.like('cnpj', `%${busca.digitos}%`)
@@ -164,7 +168,7 @@ export async function queryRouanetCompanies(db: SupabaseClient, filtros: Rouanet
 }
 
 export async function queryRouanetFilterOptions(db: SupabaseClient): Promise<RouanetFilterOptions> {
-  // opções dos filtros: de todas as empresas, de qualquer ano
+  // opções dos filtros: de todas as empresas de 2025 ou 2026
   const f = { ...sanearFiltros({ sort: 'apoio_desc' }), todosOsAnos: true }
   const total = await contar(db, f)
   const linhas = await buscarTudo<{ macro_efetivo: string | null; segmento_efetivo: string | null; uf: string | null; cidade: string | null }>(

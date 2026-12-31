@@ -54,6 +54,8 @@ async function buscarCadastro(l: Linha) {
 
 async function main() {
   const entrada = process.argv[3]
+  // sem isso, um caminho errado gravaria o arquivo do ano vazio
+  if (entrada && !existsSync(entrada)) throw new Error(`não achei a planilha convertida: ${entrada}`)
   if (!ANOS.includes(ano) || !entrada) throw new Error('Uso: npx tsx scripts/build-rouanet-ano.ts <2024|2026> <csv da planilha>')
   const base2025 = new Map(ler(BASE_2025).map((l) => [l.cnpj, l]))
   // a rodada anterior deste ano vence a do outro ano; só vale cadastro já buscado
@@ -73,6 +75,8 @@ async function main() {
     const atual = porCnpj.get(doc)
     porCnpj.set(doc, { nome: atual?.nome ?? semCpf(l.Incentivador ?? ''), centavos: (atual?.centavos ?? 0) + valor })
   }
+
+  if (porCnpj.size === 0) throw new Error('a planilha não tem nenhuma empresa; nada foi gravado')
 
   const linhas: Linha[] = [...porCnpj].sort((a, b) => b[1].centavos - a[1].centavos).map(([cnpj, v]) => {
     const fonte = base2025.get(cnpj) ?? buscados.get(cnpj)
