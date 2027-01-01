@@ -3,7 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { RouanetOportunidadeRow, RouanetOportunidades, RouanetOportunidadeTipo, RouanetOutraLei, RouanetOutraLeiRow } from '@/types'
 import { ECF_LEIS, type EcfCampo } from '@/utils/rouanet-ecf'
 import { agregarPanorama, type Panorama } from '@/utils/rouanet-panorama'
-import { anoValido, colunaApoio, type RouanetAno } from '@/utils/rouanet-anos'
+import { anoValido, colunaApoio, RECORTE_DA_LISTA, type RouanetAno } from '@/utils/rouanet-anos'
+import { aplicarRecorte2025 } from './rouanet-queries'
 
 const TABELA = 'rouanet_companies'
 const LOTE = 1000
@@ -12,9 +13,9 @@ export const OPORTUNIDADE_TIPOS: RouanetOportunidadeTipo[] = [
   'novas_2026', 'sem_2026', 'acima_2025', 'abaixo_2025',
   'encolheram', 'cresceram', 'novas', 'fieis', 'fora_dezembro',
 ]
-const TIPOS_PLANILHA: RouanetOportunidadeTipo[] = ['novas_2026', 'sem_2026', 'acima_2025', 'abaixo_2025']
-/** As listas de 2026 comparam as duas planilhas e valem para todas as empresas; as outras só para quem tem histórico do Salic carregado. */
-export const usaHistorico = (tipo: RouanetOportunidadeTipo) => !TIPOS_PLANILHA.includes(tipo)
+const TIPOS_HISTORICO: RouanetOportunidadeTipo[] = ['fieis', 'fora_dezembro']
+/** Estas valem só para quem tem histórico do Salic carregado; as outras comparam planilhas e valem para todas as empresas. */
+export const usaHistorico = (tipo: RouanetOportunidadeTipo) => TIPOS_HISTORICO.includes(tipo)
 
 export type FiltroRegiao = { uf?: string; macro?: string }
 
@@ -59,12 +60,11 @@ export async function queryPanorama(db: SupabaseClient, filtro: unknown): Promis
 }
 
 const COLUNAS =
-  'cnpj, nome, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, apoio_2025, apoio_2026, variacao_2026, grupo_em_2025, total_2024, total_2025, variacao_2025, anos_ativos_4, pct_dezembro, andamento'
+  'cnpj, nome, macro_efetivo, segmento_efetivo, cidade, uf, matriz_cidade, matriz_uf, apoio_2024, apoio_2025, apoio_2026, variacao_2025_planilha, variacao_2026, grupo_em_2024, grupo_em_2025, total_2025, anos_ativos_4, pct_dezembro, andamento'
 
 /**
- * Critério de cada lista. As de 2026 comparam o valor das duas planilhas
- * (`apoio_2026` contra `apoio_2025`) e valem para todas as empresas. As outras
- * valem só para empresas com histórico carregado e usam os totais do Salic.
+ * Critério de cada lista. As de 2025 e 2026 comparam o valor das planilhas com o
+ * do ano anterior e valem para todas as empresas. As outras valem só para empresas com histórico carregado e usam os totais do Salic.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function criterio(q: any, tipo: RouanetOportunidadeTipo) {
@@ -77,15 +77,15 @@ export function criterio(q: any, tipo: RouanetOportunidadeTipo) {
       return q.gt('apoio_2026', 0).gt('variacao_2026', 0).order('apoio_2026', { ascending: false })
     case 'abaixo_2025':
       return q.gt('apoio_2026', 0).lt('variacao_2026', 0).order('apoio_2025', { ascending: false })
+    case 'novas':
+      return aplicarRecorte2025(q, RECORTE_DA_LISTA.novas).order('apoio_2025', { ascending: false })
+    case 'cresceram':
+      return aplicarRecorte2025(q, RECORTE_DA_LISTA.cresceram).order('apoio_2025', { ascending: false })
+    case 'encolheram': // as que mais davam em 2024 primeiro
+      return aplicarRecorte2025(q, RECORTE_DA_LISTA.encolheram).order('apoio_2024', { ascending: false })
   }
   const comHistorico = q.not('historico_carregado_em', 'is', null)
   switch (tipo) {
-    case 'encolheram': // aportou menos em 2025 que em 2024; as que mais davam primeiro
-      return comHistorico.lt('variacao_2025', 0).order('total_2024', { ascending: false })
-    case 'cresceram':
-      return comHistorico.gt('variacao_2025', 0).order('total_2025', { ascending: false })
-    case 'novas': // aportou em 2025 e em nenhum dos três anos anteriores
-      return comHistorico.eq('anos_ativos_4', 1).gt('total_2025', 0).order('total_2025', { ascending: false })
     case 'fieis': // aportou em pelo menos 3 dos 4 anos de 2022 a 2025
       return comHistorico.gte('anos_ativos_4', 3).order('total_2025', { ascending: false })
     case 'fora_dezembro': // no máximo um quarto do valor de 2022–2025 foi pago em dezembro
@@ -109,12 +109,12 @@ export async function queryOportunidades(db: SupabaseClient, tipo: unknown, filt
 
   const rows = ((linhas.data ?? []) as Record<string, unknown>[]).map((r) => ({
     ...(r as unknown as RouanetOportunidadeRow),
+    apoio_2024: Number(r.apoio_2024),
     apoio_2025: Number(r.apoio_2025),
+    variacao_2025_planilha: num(r.variacao_2025_planilha),
     apoio_2026: Number(r.apoio_2026),
     variacao_2026: num(r.variacao_2026),
-    total_2024: num(r.total_2024),
     total_2025: num(r.total_2025),
-    variacao_2025: num(r.variacao_2025),
     pct_dezembro: num(r.pct_dezembro),
   }))
   return { tipo: t, rows, total: total.count ?? 0, comHistorico: comHistorico.count ?? 0 }

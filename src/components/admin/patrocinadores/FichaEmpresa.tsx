@@ -19,7 +19,7 @@ import { CHAVE_FILTROS_LISTA } from '@/utils/rouanet-url'
 import { produtoresQueMaisRecebem, projetosPatrocinados, resumoHistorico } from '@/utils/rouanet-historico'
 import { carregarHistoricoPeloNavegador, ErroExplicado } from './carregar-historico'
 import LocalEmpresa from './LocalEmpresa'
-import { rotuloAno } from '@/utils/rouanet-anos'
+import { rotuloAno, situacaoEm2026 } from '@/utils/rouanet-anos'
 
 const VERDE = '#95c13d'
 const cartao: React.CSSProperties = { background: 'white', border: '1px solid #e0e0e0', borderRadius: 8, padding: 16, marginBottom: 16 }
@@ -123,7 +123,7 @@ export default function FichaEmpresa({ cnpj }: { cnpj: string }) {
             {ficha.unidadesDoGrupo.map((u) => (
               <li key={u.cnpj}>
                 <Link href={`/admin/patrocinadores/${u.cnpj}`} style={{ color: '#1a1a1a', fontWeight: 600 }}>{u.nome}</Link>
-                {' · '}{formatarCnpj(u.cnpj)} · {[u.cidade, u.uf].filter(Boolean).join(' – ') || 'sem local'} · {[u.apoio_2025 > 0 && `${formatarReais(u.apoio_2025)} em 2025`, u.apoio_2026 > 0 && `${formatarReais(u.apoio_2026)} em 2026`].filter(Boolean).join(' · ') || 'sem aporte nos dois anos'}
+                {' · '}{formatarCnpj(u.cnpj)} · {[u.cidade, u.uf].filter(Boolean).join(' – ') || 'sem local'} · {[u.apoio_2024 > 0 && `${formatarReais(u.apoio_2024)} em 2024`, u.apoio_2025 > 0 && `${formatarReais(u.apoio_2025)} em 2025`, u.apoio_2026 > 0 && `${formatarReais(u.apoio_2026)} em 2026`].filter(Boolean).join(' · ') || 'sem aporte de 2024 a 2026'}
               </li>
             ))}
           </ul>
@@ -179,11 +179,12 @@ function Cabecalho({ ficha, aoMudar }: { ficha: RouanetFicha; aoMudar: () => Pro
       </p>
       <p style={{ fontSize: 14, color: '#555', margin: '0 0 12px' }}>
         Via Lei Rouanet:{' '}
-        2025 <strong style={{ color: '#1a1a1a' }}>{ficha.apoio_2025 > 0 ? formatarReais(ficha.apoio_2025) : 'sem aporte'}</strong>
+        2024 <strong style={{ color: '#1a1a1a' }}>{ficha.apoio_2024 > 0 ? formatarReais(ficha.apoio_2024) : 'sem aporte'}</strong>
+        {' · '}2025 <strong style={{ color: '#1a1a1a' }}>{ficha.apoio_2025 > 0 ? formatarReais(ficha.apoio_2025) : 'sem aporte'}</strong>
         {' · '}{rotuloAno(2026)} <strong style={{ color: '#1a1a1a' }}>{ficha.apoio_2026 > 0 ? formatarReais(ficha.apoio_2026) : 'sem aporte'}</strong>
-        {ficha.apoio_2025 === 0 && ficha.apoio_2026 > 0 && (
+        {situacaoEm2026(ficha) && (
           <span style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, background: '#e6f0ff', color: '#1d4ed8' }}>
-            nova em 2026{ficha.grupo_em_2025 ? ' (grupo já aportava em 2025)' : ''}
+            {situacaoEm2026(ficha) === 'voltou' ? 'voltou em 2026' : 'nova em 2026'}{ficha.grupo_em_2025 ? ' (grupo já aportava em 2025)' : ''}
           </span>
         )}
       </p>

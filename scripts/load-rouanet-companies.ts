@@ -1,5 +1,5 @@
 /**
- * Carrega o cadastro das empresas patrocinadoras de 2025 e 2026 em `rouanet_companies`.
+ * Carrega o cadastro das empresas patrocinadoras de 2024, 2025 e 2026 em `rouanet_companies`.
  *
  *   npx tsx scripts/load-rouanet-companies.ts --dry-run   # só confere, não grava
  *   npx tsx scripts/load-rouanet-companies.ts             # grava (upsert por CNPJ)
@@ -14,7 +14,7 @@
  *
  * Cada empresa é uma linha, com o valor de cada ano; zero no ano em que não
  * aparece na planilha. Quem saiu da planilha de 2026 de uma versão para a
- * outra volta a zero: a carga envia o valor dos dois anos e, no fim, zera quem
+ * outra volta a zero: a carga envia o valor dos três anos e, no fim, zera quem
  * está no banco e não está mais em nenhum arquivo (a linha fica, porque pode
  * ter andamento e anotações).
  */
@@ -28,6 +28,8 @@ import { classificarCnae } from '../src/utils/cnae-segmentos'
 import { normalizarBusca, semCpf } from '../src/utils/rouanet-format'
 
 type Linha = Record<string, string>
+const COLUNAS_APOIO = ['apoio_2024', 'apoio_2025', 'apoio_2026'] as const
+type Coluna = (typeof COLUNAS_APOIO)[number]
 const ler = (arquivo: string): Linha[] =>
   parse(readFileSync(`scripts/data/${arquivo}`, 'utf8'), { columns: true, skip_empty_lines: true })
 
@@ -42,18 +44,24 @@ function montar() {
   const ajustes = new Map(ler('rouanet-ajustes-segmento.csv').map((a) => [a.cnpj, a]))
 
   // cidade da matriz, só para as filiais: scripts/build-rouanet-matrizes.ts
-  const matrizes = new Map(ler('rouanet-matrizes.csv').filter((m) => m.resultado === 'ok').map((m) => [m.cnpj_raiz, m]))
+  const buscadas = ler('rouanet-matrizes.csv').filter((m) => m.resultado)
+  const raizesBuscadas = new Set(buscadas.map((m) => m.cnpj_raiz))
+  const matrizes = new Map(buscadas.filter((m) => m.resultado === 'ok').map((m) => [m.cnpj_raiz, m]))
   const nomeCidade = (cidade: string, uf: string) => municipios.get(`${chaveCidade(cidade)}|${uf}`) ?? tituloSimples(cidade)
 
-  // uma linha por CNPJ: o cadastro vem do arquivo de 2025 quando a empresa está nos dois
+  // uma linha por CNPJ: o cadastro vem do arquivo de 2025, depois do de 2026, depois do de 2024
   const de2025 = ler('rouanet-2025-empresas.csv')
   const de2026 = ler('rouanet-2026-empresas.csv')
+  const de2024 = ler('rouanet-2024-empresas.csv')
+  const valor2024 = new Map(de2024.map((l) => [l.cnpj, Number(l.apoio_2024)]))
   const valor2026 = new Map(de2026.map((l) => [l.cnpj, Number(l.apoio_2026)]))
   const cnpjs2025 = new Set(de2025.map((l) => l.cnpj))
+  const raizes2024 = new Set(de2024.map((l) => l.cnpj.slice(0, 8)))
   const raizes2025 = new Set(de2025.map((l) => l.cnpj.slice(0, 8)))
   const soDe2026 = de2026.filter((l) => !cnpjs2025.has(l.cnpj)).map((l): Linha => ({ ...l, apoio_2025: '0' }))
+  const soDe2024 = de2024.filter((l) => !cnpjs2025.has(l.cnpj) && !valor2026.has(l.cnpj)).map((l): Linha => ({ ...l, apoio_2025: '0' }))
 
-  const linhas = [...de2025, ...soDe2026].map((l) => {
+  const linhas = [...de2025, ...soDe2026, ...soDe2024].map((l) => {
     const semCadastro = !l.razao_social
     const classe = classificarCnae(l.cnae || null)
     const ajuste = ajustes.get(l.cnpj)
@@ -76,9 +84,11 @@ function montar() {
       cnpj_raiz: l.cnpj.slice(0, 8),
       nome,
       nome_busca: normalizarBusca(nome),
+      apoio_2024: valor2024.get(l.cnpj) ?? 0,
       apoio_2025: Number(l.apoio_2025),
       apoio_2026: valor2026.get(l.cnpj) ?? 0,
-      grupo_em_2025: !cnpjs2025.has(l.cnpj) && raizes2025.has(l.cnpj.slice(0, 8)),
+      grupo_em_2025: valor2026.has(l.cnpj) && !cnpjs2025.has(l.cnpj) && raizes2025.has(l.cnpj.slice(0, 8)),
+      grupo_em_2024: cnpjs2025.has(l.cnpj) && !valor2024.has(l.cnpj) && raizes2024.has(l.cnpj.slice(0, 8)),
       cnae: classe?.cnae ?? null,
       cnae_descricao: l.cnae_descricao || null,
       cidade,
@@ -96,27 +106,29 @@ function montar() {
       sem_cadastro: semCadastro,
     }
   })
-  return { linhas, ajustes: [...ajustes.values()], semBusca: de2026.filter((l) => !l.cadastro).length }
+  const semMatriz = linhas.filter((l) => l.matriz_filial === 'Filial' && !raizesBuscadas.has(l.cnpj_raiz)).length
+  return { linhas, semMatriz, ajustes: [...ajustes.values()], semBusca: [...de2024, ...de2026].filter((l) => !l.cadastro).length }
 }
 
 async function main() {
   const dryRun = process.argv.includes('--dry-run')
-  const { linhas, ajustes, semBusca } = montar()
+  const { linhas, ajustes, semBusca, semMatriz } = montar()
 
   const invalidos = linhas.filter((l) => !/^\d{14}$/.test(l.cnpj))
   const porMacro = new Map<string, number>()
   for (const l of linhas) if (l.macro_segmento) porMacro.set(l.macro_segmento, (porMacro.get(l.macro_segmento) ?? 0) + 1)
   // soma em centavos para não acumular erro de ponto flutuante
-  const soma = linhas.reduce((s, l) => s + Math.round(l.apoio_2025 * 100), 0) / 100
-  const soma2026 = linhas.reduce((s, l) => s + Math.round(l.apoio_2026 * 100), 0) / 100
+  const somaDe = (c: Coluna) => linhas.reduce((s, l) => s + Math.round(l[c] * 100), 0) / 100
+  const quantas = (f: (l: (typeof linhas)[number]) => boolean) => linhas.filter(f).length
 
   console.log(`linhas: ${linhas.length}`)
-  console.log(`soma apoio_2025: ${soma.toFixed(2)} · em ${linhas.filter((l) => l.apoio_2025 > 0).length} empresas`)
-  console.log(`soma apoio_2026: ${soma2026.toFixed(2)} · em ${linhas.filter((l) => l.apoio_2026 > 0).length} empresas`)
-  console.log(`novas em 2026: ${linhas.filter((l) => l.apoio_2025 === 0).length} · delas, de grupo que já aportava em 2025: ${linhas.filter((l) => l.grupo_em_2025).length}`)
-  const semValor = linhas.filter((l) => !Number.isFinite(l.apoio_2025) || !Number.isFinite(l.apoio_2026))
+  for (const c of COLUNAS_APOIO) console.log(`soma ${c}: ${somaDe(c).toFixed(2)} · em ${quantas((l) => l[c] > 0)} empresas`)
+  console.log(`entraram em 2025: ${quantas((l) => l.apoio_2025 > 0 && l.apoio_2024 === 0)} (de grupo que já aportava em 2024: ${quantas((l) => l.grupo_em_2024)}) · cresceram: ${quantas((l) => l.apoio_2024 > 0 && l.apoio_2025 > l.apoio_2024)} · encolheram: ${quantas((l) => l.apoio_2025 > 0 && l.apoio_2025 < l.apoio_2024)} · saíram em 2025: ${quantas((l) => l.apoio_2024 > 0 && l.apoio_2025 === 0)}`)
+  console.log(`2026 e não 2025: ${quantas((l) => l.apoio_2026 > 0 && l.apoio_2025 === 0)} · delas, voltaram (2024): ${quantas((l) => l.apoio_2026 > 0 && l.apoio_2025 === 0 && l.apoio_2024 > 0)} · de grupo que já aportava em 2025: ${quantas((l) => l.grupo_em_2025)} · 2025 e não 2026: ${quantas((l) => l.apoio_2025 > 0 && l.apoio_2026 === 0)}`)
+  const semValor = linhas.filter((l) => COLUNAS_APOIO.some((c) => !Number.isFinite(l[c])))
   if (semValor.length) throw new Error(`${semValor.length} linha(s) com valor inválido.`)
-  if (semBusca) throw new Error(`${semBusca} empresa(s) de 2026 ainda sem busca de cadastro; rode scripts/build-rouanet-2026.ts de novo.`)
+  if (semBusca) throw new Error(`${semBusca} empresa(s) de 2024 ou 2026 ainda sem busca de cadastro; rode scripts/build-rouanet-ano.ts de novo.`)
+  if (semMatriz) throw new Error(`${semMatriz} filial(is) ainda sem busca da matriz; rode scripts/build-rouanet-matrizes.ts.`)
   console.log(`revisar: ${linhas.filter((l) => l.revisar).length}`)
   console.log(`pessoa_fisica: ${linhas.filter((l) => l.pessoa_fisica).length}`)
   console.log(`filiais: ${linhas.filter((l) => l.matriz_filial === 'Filial').length} · com matriz conhecida: ${linhas.filter((l) => l.matriz_cidade).length}`)
@@ -134,17 +146,17 @@ async function main() {
     process.stdout.write(`\rgravadas ${Math.min(i + 500, validos.length)}/${validos.length}`)
   }
 
-  // quem está no banco e saiu dos dois arquivos: zera os valores, mantém a linha
+  // quem está no banco e saiu dos três arquivos: zera os valores, mantém a linha
   const noArquivo = new Set(validos.map((l) => l.cnpj))
   const orfaos: string[] = []
   for (let de = 0; ; de += 1000) {
-    const { data, error } = await supabase.from('rouanet_companies').select('cnpj, apoio_2025, apoio_2026').order('cnpj').range(de, de + 999)
+    const { data, error } = await supabase.from('rouanet_companies').select('cnpj, apoio_2024, apoio_2025, apoio_2026').order('cnpj').range(de, de + 999)
     if (error) throw new Error(error.message)
-    for (const r of data ?? []) if (!noArquivo.has(r.cnpj) && (Number(r.apoio_2025) !== 0 || Number(r.apoio_2026) !== 0)) orfaos.push(r.cnpj)
+    for (const r of data ?? []) if (!noArquivo.has(r.cnpj) && COLUNAS_APOIO.some((c) => Number(r[c]) !== 0)) orfaos.push(r.cnpj)
     if (!data || data.length < 1000) break
   }
   for (let i = 0; i < orfaos.length; i += 200) {
-    const { error } = await supabase.from('rouanet_companies').update({ apoio_2025: 0, apoio_2026: 0 }).in('cnpj', orfaos.slice(i, i + 200))
+    const { error } = await supabase.from('rouanet_companies').update({ apoio_2024: 0, apoio_2025: 0, apoio_2026: 0 }).in('cnpj', orfaos.slice(i, i + 200))
     if (error) throw new Error(`zerar órfãos: ${error.message}`)
   }
   console.log(`\nfora dos arquivos, zeradas: ${orfaos.length}`)
@@ -161,19 +173,15 @@ async function main() {
 
   const { count, error } = await supabase.from('rouanet_companies').select('cnpj', { count: 'exact', head: true })
   if (error) throw new Error(error.message)
-  let somaBanco = 0
-  let soma2026Banco = 0
+  const centavos: Record<Coluna, number> = { apoio_2024: 0, apoio_2025: 0, apoio_2026: 0 }
   for (let de = 0; ; de += 1000) {
-    const { data, error: e } = await supabase.from('rouanet_companies').select('apoio_2025, apoio_2026').order('cnpj').range(de, de + 999)
+    const { data, error: e } = await supabase.from('rouanet_companies').select('apoio_2024, apoio_2025, apoio_2026').order('cnpj').range(de, de + 999)
     if (e) throw new Error(e.message)
-    for (const r of data ?? []) {
-      somaBanco += Math.round(Number(r.apoio_2025) * 100)
-      soma2026Banco += Math.round(Number(r.apoio_2026) * 100)
-    }
+    for (const r of data ?? []) for (const c of COLUNAS_APOIO) centavos[c] += Math.round(Number(r[c]) * 100)
     if (!data || data.length < 1000) break
   }
-  console.log(`\nno banco: ${count} linhas · soma 2025 ${(somaBanco / 100).toFixed(2)} · soma 2026 ${(soma2026Banco / 100).toFixed(2)}`)
-  if ((count ?? 0) < linhas.length || somaBanco / 100 !== soma || soma2026Banco / 100 !== soma2026) throw new Error('O banco não bate com os arquivos.')
+  console.log(`\nno banco: ${count} linhas · ${COLUNAS_APOIO.map((c) => `${c} ${(centavos[c] / 100).toFixed(2)}`).join(' · ')}`)
+  if ((count ?? 0) < linhas.length || COLUNAS_APOIO.some((c) => centavos[c] / 100 !== somaDe(c))) throw new Error('O banco não bate com os arquivos.')
 }
 
 main().catch((e) => { console.error(e); process.exit(1) })

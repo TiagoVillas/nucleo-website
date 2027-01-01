@@ -18,7 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parse } from 'csv-parse/sync'
 import { cnpjDoEstabelecimento } from '../src/utils/rouanet-format'
 
-const ENTRADAS = ['scripts/data/rouanet-2025-empresas.csv', 'scripts/data/rouanet-2026-empresas.csv']
+const ENTRADAS = [2025, 2026, 2024].map((ano) => `scripts/data/rouanet-${ano}-empresas.csv`)
 const SAIDA = 'scripts/data/rouanet-matrizes.csv'
 const COLUNAS = ['cnpj_raiz', 'cidade', 'uf', 'resultado']
 type Linha = Record<string, string>

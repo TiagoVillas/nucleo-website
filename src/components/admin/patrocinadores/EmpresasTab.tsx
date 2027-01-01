@@ -19,7 +19,7 @@ import type {
 } from '@/types'
 import { formatarCnpj, formatarReais, parseValorBR } from '@/utils/rouanet-format'
 import { filtrosDaUrl, mesclarFiltros, urlDosFiltros } from '@/utils/rouanet-url'
-import { anoEhParcial, ROUANET_ANO_PADRAO, ROUANET_PARCIAL, rotuloAno, type RouanetAno } from '@/utils/rouanet-anos'
+import { anoEhParcial, ROUANET_ANO_PADRAO, ROUANET_PARCIAL, rotuloAno, situacaoEm2026, type Recorte2025, type RouanetAno } from '@/utils/rouanet-anos'
 import LocalEmpresa from './LocalEmpresa'
 import SeletorAno from './SeletorAno'
 
@@ -38,6 +38,12 @@ const ANDAMENTO_COR: Record<RouanetAndamento, { bg: string; fg: string }> = {
   fechou: { bg: '#e3f4d0', fg: '#3f6212' },
   recusou: { bg: '#fde2e2', fg: '#b91c1c' },
   nao_faz_sentido: { bg: '#f1f1f1', fg: '#999' },
+}
+
+const RECORTE_LABEL: Record<Recorte2025, string> = {
+  entraram: 'Entraram em 2025',
+  cresceram: 'Cresceram em 2025',
+  encolheram: 'Encolheram em 2025',
 }
 
 const campo: React.CSSProperties = {
@@ -161,15 +167,22 @@ export default function EmpresasTab() {
 
   const ano = filtros.ano ?? ROUANET_ANO_PADRAO
   const SORT_LABEL = sortLabel(ano)
-  // em 2026 a comparação é entre as duas planilhas; em 2025, pelo histórico do Salic
   const apoioDe = (r: RouanetListResult['rows'][number]) => (ano === 2026 ? r.apoio_2026 : r.apoio_2025)
   // a busca acha empresas de qualquer ano; quem não aportou no ano escolhido aparece sem valor
   const valorDe = (r: RouanetListResult['rows'][number]) => (apoioDe(r) > 0 ? formatarReais(apoioDe(r)) : `sem aporte em ${ano}`)
-  const variacaoDe = (r: RouanetListResult['rows'][number]) => (ano === 2026 ? r.variacao_2026 : r.variacao_2025)
-  const semVariacao = ano === 2026 ? 'Não aportou em 2025' : 'Histórico ainda não carregado'
+  const variacaoDe = (r: RouanetListResult['rows'][number]) => (ano === 2026 ? r.variacao_2026 : r.variacao_2025_planilha)
+  const anterior = ano - 1
+  const apoioAnterior = (r: RouanetListResult['rows'][number]) => (ano === 2026 ? r.apoio_2025 : r.apoio_2024)
+  // sem aporte no ano anterior: entrou agora ou, em 2026, pode ter voltado depois de um ano fora
+  const chegada = (r: RouanetListResult['rows'][number]) => {
+    if (apoioDe(r) <= 0) return null
+    if (ano === 2025) return 'entrou em 2025'
+    return situacaoEm2026(r) === 'voltou' ? 'voltou em 2026' : 'nova em 2026'
+  }
+  const semVariacao = `Não aportou em ${anterior}`
   const explicaVariacao = ano === 2026
     ? `Apoio de 2026${ROUANET_PARCIAL ? ` (até ${ROUANET_PARCIAL.ate})` : ''} sobre o de 2025, pelas planilhas`
-    : 'Variação do apoio de 2025 sobre 2024 (Salic)'
+    : 'Apoio de 2025 sobre o de 2024, pelas planilhas'
 
   const limpar = () => {
     qEnviado.current = ''
@@ -201,7 +214,7 @@ export default function EmpresasTab() {
 
   return (
     <div>
-      <SeletorAno ano={ano} mudar={(a) => mudar({ ano: a, soNovas: false, sem2026: false })} />
+      <SeletorAno ano={ano} mudar={(a) => mudar({ ano: a, soNovas: false, sem2026: false, recorte2025: undefined })} />
       {/* ── Filtros ── */}
       <div style={{ background: 'white', border: '1px solid #e0e0e0', borderRadius: 8, padding: 16, marginBottom: 16 }}>
         <div style={{ marginBottom: 12 }}>
@@ -281,10 +294,19 @@ export default function EmpresasTab() {
               Só novas em 2026 (não aportaram em 2025)
             </label>
           ) : (
-            <label style={{ fontSize: 13, color: '#444', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-              <input type="checkbox" checked={!!filtros.sem2026} onChange={(e) => mudar({ sem2026: e.target.checked })} />
-              Só quem ainda não aportou em 2026
-            </label>
+            <>
+              <label style={{ fontSize: 13, color: '#444', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                <input type="checkbox" checked={!!filtros.sem2026} onChange={(e) => mudar({ sem2026: e.target.checked })} />
+                Só quem ainda não aportou em 2026
+              </label>
+              <label style={{ fontSize: 13, color: '#444', display: 'flex', alignItems: 'center', gap: 6 }}>
+                Em relação a 2024
+                <select style={{ ...campo, width: 'auto', padding: '6px 8px', fontSize: 13 }} value={filtros.recorte2025 ?? ''} onChange={(e) => mudar({ recorte2025: (e.target.value || undefined) as Recorte2025 | undefined })}>
+                  <option value="">Todas</option>
+                  {(Object.keys(RECORTE_LABEL) as Recorte2025[]).map((r) => <option key={r} value={r}>{RECORTE_LABEL[r]}</option>)}
+                </select>
+              </label>
+            </>
           )}
           <div style={{ marginLeft: isMobile ? 0 : 'auto', display: 'flex', gap: 8 }}>
             {temFiltro && <button type="button" style={botao} onClick={limpar}>Limpar filtros</button>}
@@ -330,7 +352,8 @@ export default function EmpresasTab() {
                   <div style={{ fontSize: 13, color: '#444', marginTop: 6 }}>{[r.macro_efetivo, r.segmento_efetivo].filter(Boolean).join(' · ') || 'Sem segmento'}</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
                     <strong style={{ fontSize: 15 }}>{valorDe(r)}</strong>
-                    {ano === 2026 && <span style={{ fontSize: 12, color: '#666' }}>{r.apoio_2025 > 0 ? `2025: ${formatarReais(r.apoio_2025)}` : 'nova em 2026'}</span>}
+                    {(apoioAnterior(r) > 0 || chegada(r)) && <span style={{ fontSize: 12, color: '#666' }}>{apoioAnterior(r) > 0 ? `${anterior}: ${formatarReais(apoioAnterior(r))}` : chegada(r)}</span>}
+                    {ano === 2026 && r.apoio_2024 > 0 && <span style={{ fontSize: 12, color: '#666' }}>2024: {formatarReais(r.apoio_2024)}</span>}
                     <span style={{ fontSize: 12 }}><Tendencia v={variacaoDe(r)} semDado={semVariacao} /></span>
                     <span style={selo(ANDAMENTO_COR[r.andamento].bg, ANDAMENTO_COR[r.andamento].fg)}>{ROUANET_ANDAMENTO_LABEL[r.andamento]}</span>
                     {r.revisar && <span style={selo('#fff4d6', '#92600a')}>revisar</span>}
@@ -346,7 +369,7 @@ export default function EmpresasTab() {
                   <tr style={{ textAlign: 'left', color: '#666', fontSize: 12, borderBottom: '1px solid #e0e0e0' }}>
                     <th style={{ padding: '10px 14px', fontWeight: 600 }}>Empresa</th>
                     <th style={{ padding: '10px 14px', fontWeight: 600, textAlign: 'right' }}>Apoio {ano}{anoEhParcial(ano) ? ' (parcial)' : ''}</th>
-                    {ano === 2026 && <th style={{ padding: '10px 14px', fontWeight: 600, textAlign: 'right' }}>Apoio 2025</th>}
+                    <th style={{ padding: '10px 14px', fontWeight: 600, textAlign: 'right' }}>Apoio {anterior}</th>
                     <th style={{ padding: '10px 14px', fontWeight: 600 }}>Segmento</th>
                     <th style={{ padding: '10px 14px', fontWeight: 600 }}>Cidade / UF</th>
                     <th style={{ padding: '10px 14px', fontWeight: 600 }} title={explicaVariacao}>Tendência</th>
@@ -362,11 +385,10 @@ export default function EmpresasTab() {
                         <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>{formatarCnpj(r.cnpj)}</div>
                       </td>
                       <td style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{valorDe(r)}</td>
-                      {ano === 2026 && (
-                        <td style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: '#666' }}>
-                          {r.apoio_2025 > 0 ? formatarReais(r.apoio_2025) : <span style={selo('#e6f0ff', '#1d4ed8')}>nova em 2026</span>}
-                        </td>
-                      )}
+                      <td style={{ padding: '10px 14px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: '#666' }}>
+                        {apoioAnterior(r) > 0 ? formatarReais(apoioAnterior(r)) : chegada(r) ? <span style={selo('#e6f0ff', '#1d4ed8')}>{chegada(r)}</span> : '—'}
+                        {ano === 2026 && r.apoio_2024 > 0 && <div style={{ fontSize: 12, color: '#777', marginTop: 2 }}>2024: {formatarReais(r.apoio_2024)}</div>}
+                      </td>
                       <td style={{ padding: '10px 14px' }}>
                         <div style={{ fontSize: 12, color: '#888' }}>{r.macro_efetivo ?? '—'}</div>
                         <div>
