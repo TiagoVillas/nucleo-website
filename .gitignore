@@ -42,3 +42,6 @@ next-env.d.ts
 
 # superpowers workspace
 .superpowers/
+
+# planilhas brutas do SalicNet (têm nomes de pessoas físicas; o repo pode estar público)
+scripts/data/brutos/
