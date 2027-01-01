@@ -34,6 +34,7 @@ src/
 | `/acompanhamento` | público |
 | `/acompanhamento/instancia/[id]` | público |
 | `/login` | público (só admin — signup desabilitado) |
+| `/redefinir-senha` | admin com sessão (link do e-mail de reset ou já logado) |
 | `/admin/*` | autenticado (admin) |
 | `/api/cron/editais` | só a Vercel (cron; exige `CRON_SECRET`) |
 

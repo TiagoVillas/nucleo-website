@@ -59,10 +59,11 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
-  // --- NÍVEL 2: Público — livre ---
+  // --- NÍVEL 2: demais rotas do matcher — só renova a sessão ---
+  // /redefinir-senha confere a role na própria página.
   return response
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*'],
+  matcher: ['/admin', '/admin/:path*', '/redefinir-senha'],
 }
